@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -267,8 +267,7 @@ function shNote(c) {
     <div class="edr"><label>종일</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="종일"></button></div>
     <div class="edr"><label>시작</label><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="시작 날짜"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="시작 시간"></div>
     <div class="edr"><label>끝</label><input type="date" value="${e.end || ''}" data-ef="${e.id}|end" aria-label="끝나는 날"><input type="time" value="${e.endTime || ''}" data-ef="${e.id}|endTime" aria-label="끝나는 시간"></div>
-    <div class="edr"><label>반복</label><select class="${e.repeat ? '' : 'none'}" data-ef="${e.id}|repeat" aria-label="반복">
-      ${[['', '반복 안 함'], ['daily', '매일'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매달'], ['yearly', '매년']].map(([v, l]) => `<option value="${v}" ${(e.repeat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="edr"><label>반복</label><div class="reps">${[['', '안 함'], ['daily', '매일'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매달'], ['yearly', '매년']].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}</div></div>
     <div class="edb"><button class="btn sm line" data-ics="${e.id}">내 캘린더에 넣기</button><button class="btn sm ghost" data-unev="${e.id}">일정에서 빼기</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
 }
@@ -587,6 +586,7 @@ document.addEventListener('click', ev => {
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = '로그인하지 못했어요. (' + (e.code || e.message) + ')'; render(); }); break;
     case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
+    case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
     case 'logout': Cloud.signOut().then(() => location.reload()); break;
     case 'delAcct': if (el.dataset.sure) { el.textContent = '삭제하는 중…'; Cloud.deleteAccount().then(() => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }, e => toast('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (' + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = '노트와 계정을 모두 지울까요?'; } break;
     case 'copy': { const tx = $('#expTx'); tx.select(); (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).then(() => toast('복사했어요.'), () => toast('텍스트를 길게 눌러 직접 복사해 주세요.')); break; }
