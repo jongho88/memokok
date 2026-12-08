@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.18';
+const APP_VERSION = '1.1.19';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -202,7 +202,7 @@ function vCal() {
   <div class="grid">${cells}</div>
   <h2><b>${esc(fullDay(calSel))}</b><button class="link" data-cal="0">오늘로</button></h2>
   ${evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : '<div class="empty">이날은 일정이 없어요.</div>'}
-  ${made.length ? `<h2><b>이날 쓴 노트</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`;
+  ${made.length ? `<h2><b>${(d => `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 노트`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`;
 }
 function vCol() {
   const tags = allTags(), ppl = allPeople(), t = todayD();
