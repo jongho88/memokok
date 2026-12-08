@@ -130,7 +130,7 @@ function noteRow(n) {
   const when = sameDay ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : `${d.getMonth() + 1}/${d.getDate()}`;
   const nev = evLive().filter(e => e.noteId === n.id).length;
   return `<button class="note" data-note="${n.id}"><div class="h"><span>${esc(h)}</span><small>${when}</small></div>
-    ${rest.trim() ? `<div class="s">${esc(rest)}</div>` : ''}<div class="chips">${nev ? `<span class="chip ev">일정 ${nev}</span>` : ''}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div></button>`;
+    ${rest.trim() ? `<div class="s">${esc(rest)}</div>` : ''}<div class="chips">${nev ? `<span class="evc" role="img" aria-label="일정 ${nev}개"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>${nev}</b></span>` : ''}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {
   const over = t.due && !t.done && t.due < MK.ymd(todayD());
