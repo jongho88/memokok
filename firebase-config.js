@@ -15,3 +15,10 @@ export const firebaseConfig = {
 // 애플 로그인은 Apple Developer 계정(연 $99)이 있어야 켤 수 있어요.
 // Firebase 콘솔에서 Apple 로그인을 설정한 뒤 true로 바꾸세요.
 export const appleSignIn = false;
+
+// 앱 주소 — QR 코드와 카카오톡 공유에 쓰여요.
+export const appUrl = 'https://memokok.pages.dev/';
+
+// 카카오 JavaScript 키 — 카카오디벨로퍼스 > 내 애플리케이션 > [앱] > [플랫폼 키] > JavaScript 키.
+// 비워 두면 "카카오톡으로 보내기" 대신 휴대폰 기본 공유 화면이 열려요.
+export const kakaoJsKey = '';

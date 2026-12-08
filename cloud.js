@@ -1,6 +1,7 @@
 // MemoKok cloud layer: Firebase Auth (Google/Apple) + Firestore sync, one document per note.
 // Loads the Firebase SDK only when firebase-config.js is filled in.
-import { firebaseConfig, appleSignIn } from './firebase-config.js';
+import { firebaseConfig, appleSignIn, appUrl, kakaoJsKey } from './firebase-config.js';
+export { appUrl, kakaoJsKey };
 
 const V = '11.0.2';
 const enabled = !!(firebaseConfig && firebaseConfig.apiKey);

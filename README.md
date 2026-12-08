@@ -1,63 +1,68 @@
 # MemoKok 메모콕
 
-적기만 하면 일정이 되는 노트. 메모 속 날짜(한국어·영어)를 기기 안에서 알아듣고 일정으로 만들어 줍니다.
+적기만 하면 일정이 되는 노트. 주소: **https://memokok.pages.dev**
 
 ## 파일 구성
 
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` | 화면과 디자인 |
-| `app.js` | 앱 동작 (오늘·노트·달력·모음, 할 일, 기념일, 기록, 내보내기, 휴지통) |
+| `app.js` | 앱 동작 (오늘·노트·달력·모음, 할 일, 기념일, 기록, 내보내기, 휴지통, 공유, QR) |
 | `parser.js` | 날짜·시간·반복 인식기 (한국어 + 영어, 기기 안에서만 처리) |
 | `cloud.js` | Firebase 로그인(구글/애플)과 동기화 |
-| `firebase-config.js` | **직접 채워 넣는 설정 파일** |
+| `firebase-config.js` | **설정 파일** — Firebase 값(입력 완료), 앱 주소, 카카오 JavaScript 키 |
 | `firestore.rules` | 내 노트는 나만 읽고 쓰게 하는 보안 규칙 |
-| `manifest.webmanifest`, `sw.js`, `icons/` | 홈 화면 설치와 오프라인 동작 |
-| `firebase.json` | (선택) Firebase Hosting으로 올릴 때 쓰는 설정 |
-
-`firebase-config.js`를 비워 두면 로그인 없이 **이 기기에만 저장** 모드로 동작해요. 먼저 이 상태로 올려서 써 봐도 돼요.
+| `manifest.webmanifest`, `sw.js`, `icons/` | 홈 화면 설치, 오프라인 동작, 공유 이미지 |
 
 ---
 
-## 1. GitHub Pages에 올리기
+## 1. GitHub에 올리기 (Cloudflare가 여기서 가져가요)
 
-1. GitHub에서 새 저장소 `memokok`을 만들어요 (Public).
-2. 이 폴더의 파일을 모두 올려요 (`.nojekyll` 포함, `README.md`는 선택).
-3. 저장소 **Settings → Pages → Build and deployment**에서 Branch를 `main`, 폴더를 `/ (root)`로 고르고 Save.
-4. 1~2분 뒤 `https://jongho88.github.io/memokok/` 에서 열려요.
-5. 아이폰 Safari로 열고 **공유 → 홈 화면에 추가**를 누르면 앱처럼 설치돼요.
+1. GitHub에 `memokok` 저장소를 만들어요 (이미 있으면 그대로 사용).
+2. 이 폴더의 파일을 전부 올려요 (기존 파일은 덮어쓰기).
+   - 저장소 화면 **Add file → Upload files** → 파일과 `icons` 폴더를 끌어다 놓기 → **Commit changes**
 
-## 2. Firebase 연결 (구글 로그인 + 동기화)
+## 2. Cloudflare Pages로 memokok.pages.dev 만들기 (무료)
 
-1. [Firebase 콘솔](https://console.firebase.google.com)에서 **프로젝트 추가** → 이름 `memokok` (Google 애널리틱스는 꺼도 돼요).
-2. **빌드 → Authentication → 시작하기 → Sign-in method**에서 **Google**을 사용 설정해요 (지원 이메일 선택).
-3. **Authentication → 설정 → 승인된 도메인**에 `jongho88.github.io`를 추가해요.
-4. **빌드 → Firestore Database → 데이터베이스 만들기** → 위치는 `nam5 (United States)` → **프로덕션 모드**로 시작.
-5. Firestore의 **규칙** 탭에 `firestore.rules` 내용을 그대로 붙여 넣고 **게시**.
-6. **프로젝트 설정(톱니바퀴) → 일반 → 내 앱 → 웹(`</>`)** 으로 앱을 추가해요 (이름 `MemoKok`, Hosting 체크는 안 해도 돼요).
-7. 화면에 나오는 `firebaseConfig`의 값들을 `firebase-config.js`에 복사해 넣고 GitHub에 다시 올려요.
+1. dash.cloudflare.com 에 가입/로그인해요.
+2. 왼쪽 메뉴 **Workers & Pages** → **Create** (만들기) → **Pages** 탭 → **Import an existing Git repository** (Git에 연결).
+3. **GitHub 연결**을 허용하고 `memokok` 저장소를 골라요.
+4. 설정 화면에서:
+   - Project name: `memokok` → 주소가 `memokok.pages.dev`가 돼요 (이미 쓰는 사람이 있으면 다른 이름이 붙어요).
+   - Framework preset: **None**
+   - Build command: **비워 두기**
+   - Build output directory: **비워 두기** (또는 `/`)
+5. **Save and Deploy** → 1분쯤 뒤 `https://memokok.pages.dev` 에서 열려요.
+6. 이제부터 GitHub에 파일을 올리면 Cloudflare가 **자동으로 다시 배포**해요.
 
-이제 앱을 열면 로그인 화면이 나오고, 로그인하면 폰·아이패드·맥에서 같은 노트가 보여요.
-모두 Firebase **무료(Spark) 플랜** 안에서 동작해요. 결제 카드 등록은 필요 없어요.
+> GitHub Pages(Settings → Pages)를 켜 두었다면 꺼도 돼요. 주소가 두 개면 헷갈려요.
 
-### 아이폰 홈 화면 앱에서 로그인이 잘 안 될 때
+## 3. Firebase에 새 주소 허용하기
 
-아이폰은 홈 화면에 설치한 웹앱에서 다른 도메인으로 로그인 창을 여는 것을 가끔 막아요.
-그럴 때는 앱을 **Firebase Hosting**에 올리면 로그인 창과 앱이 같은 도메인이라 안정적이에요 (무료):
+Firebase 콘솔 → **Authentication → Settings → Authorized domains → Add domain** → `memokok.pages.dev` 추가.
 
-```
-npm install -g firebase-tools
-firebase login
-firebase use --add        # memokok 프로젝트 선택
-firebase deploy           # https://<프로젝트ID>.web.app 에 올라가요 (보안 규칙도 함께 적용)
-```
+(이걸 빼먹으면 로그인 때 `auth/unauthorized-domain` 오류가 나요.)
 
-## 3. 애플 로그인 (나중에, 앱스토어 단계)
+## 4. 카카오톡 공유 켜기
 
-Apple Developer 계정(연 $99)이 생기면 Firebase Authentication에서 **Apple**을 설정하고,
-`firebase-config.js`의 `appleSignIn`을 `true`로 바꾸면 버튼이 나타나요.
+1. developers.kakao.com → **내 애플리케이션** → 메모콕에 쓸 앱 선택 (없으면 **애플리케이션 추가하기**, 앱 이름 `메모콕`).
+2. **[앱] → [플랫폼 키] → JavaScript 키**에서:
+   - **JavaScript SDK 도메인**에 `https://memokok.pages.dev` 를 등록해요.
+   - **JavaScript 키**를 복사해요.
+3. 같은 앱의 **플랫폼 → Web → 사이트 도메인**에도 `https://memokok.pages.dev` 가 있어야 메시지 속 링크가 열려요. (메뉴 이름은 콘솔 업데이트에 따라 조금 다를 수 있어요.)
+4. `firebase-config.js`의 `kakaoJsKey = ''` 따옴표 안에 JavaScript 키를 넣고 GitHub에 다시 올려요.
 
-## 데이터 구조
+키를 넣기 전에는 "카카오톡으로 보내기"를 누르면 휴대폰 기본 공유 화면이 떠요 (거기서 카카오톡을 골라도 돼요).
 
-`users/{uid}/notes/{noteId}` 문서 하나에 노트 한 개와 그 노트에서 만든 일정이 함께 들어가요.
-인터넷이 없을 때 쓴 내용은 기기에 저장해 뒀다가, 연결되면 자동으로 올라가요.
+## 5. 아이폰에 설치
+
+Safari로 `https://memokok.pages.dev` 열기 → **공유 → 홈 화면에 추가**.
+
+---
+
+## 참고
+
+- **QR 코드**: 오른쪽 위 QR 아이콘이나 설정 → 메모콕 공유하기 → QR 코드 보기. 다른 폰 카메라로 찍으면 앱이 열려요.
+- **예시 데이터 없음**: 새 사용자는 빈 화면에서 시작해요.
+- **애플 로그인**: Apple Developer 계정이 생기면 Firebase에서 Apple을 켜고 `appleSignIn = true`.
+- **데이터 구조**: `users/{uid}/notes/{noteId}` 문서 하나에 노트와 그 노트의 일정이 함께 저장돼요.

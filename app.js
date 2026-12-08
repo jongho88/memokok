@@ -1,4 +1,4 @@
-import { Cloud } from './cloud.js';
+import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,7 +178,7 @@ function vCal() {
   for (let i = 0; i < 42; i++) {
     const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d);
     if (i >= 35 && d.getMonth() !== calM.getMonth()) break;
-    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${evs.slice(0, 3).map(e => `<i class="${e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}</div></button>`;
+    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${evs.slice(0, 3).map(e => `<i class="${e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${evs.length > 3 ? '<b class="more">+</b>' : ''}</div></button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
   const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
@@ -263,6 +263,8 @@ function shSettings() {
   const skins = [['auto', '자동', 'linear-gradient(90deg,#fff 50%,#111 50%)'], ['light', '기본', '#fff'], ['dark', '다크', '#16171a'], ['paper', '종이', '#f7f2e6'], ['mint', '민트', '#dcf3e8']];
   const tr = S.notes.filter(n => n.del).sort((a, b) => b.del - a.del);
   return `<div class="sh-top">${back}<div class="sp"></div></div><h1>설정</h1>
+  <div class="set"><h3>메모콕 공유하기</h3><p>가족이나 친구에게 메모콕을 알려 주세요.</p>
+    <div class="btns"><button class="btn sm kakao" data-act="kakao">카카오톡으로 보내기</button><button class="btn line sm" data-act="qr">QR 코드 보기</button><button class="btn line sm" data-act="copyLink">링크 복사</button></div></div>
   <div class="set"><h3>계정과 동기화</h3>${user ? `<p>${esc(user.email || user.name || '로그인됨')} · ${user.provider === 'apple.com' ? 'Apple' : 'Google'} 계정으로 로그인했어요. 폰, 아이패드, 맥에서 같은 노트가 보여요.</p><div class="btns"><button class="btn line sm" data-act="logout">로그아웃</button></div>` : `<p>지금은 이 기기에만 저장하는 모드예요. Firebase를 연결하면 구글/애플 로그인과 기기 간 동기화가 켜져요.</p>`}</div>
   <div class="set"><h3>화면 테마</h3><p>자동은 기기 설정을 따라가요.</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
   <div class="set help"><h3>쓰는 법</h3><ul>
@@ -276,7 +278,7 @@ function shSettings() {
   <div class="set"><h3>휴지통</h3><p>지운 노트는 30일 뒤에 완전히 사라져요.</p>
     ${tr.length ? `<div class="list">${tr.map(n => `<div class="todo"><span class="tx">${esc(n.text.split('\n')[0] || '빈 노트')}<br><span class="muted">${Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5))}일 남음</span></span><button class="btn sm ghost" data-restore="${n.id}">복원</button><button class="btn sm danger" data-purge="${n.id}">영구 삭제</button></div>`).join('')}</div>` : '<div class="empty">휴지통이 비어 있어요.</div>'}</div>
   <div class="set"><h3>메모콕 응원하기</h3><p>메모콕은 광고 없이 무료예요. 마음에 드시면 커피 한 잔으로 응원해 주세요. (출시 때 실제 링크로 연결돼요.)</p><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.buymeacoffee.com" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
-  <div class="set"><h3>초기화</h3><p>이 기기에 저장된 내용을 지워요.</p><div class="btns"><button class="btn sm ghost" data-act="reseed">예시 다시 넣기</button><button class="btn sm danger" data-act="wipe">모두 지우기</button>${user ? '<button class="btn sm danger" data-act="delAcct">계정 삭제</button>' : ''}</div></div>
+  <div class="set"><h3>초기화</h3><p>이 기기에 저장된 내용을 지워요.</p><div class="btns"><button class="btn sm danger" data-act="wipe">모두 지우기</button>${user ? '<button class="btn sm danger" data-act="delAcct">계정 삭제</button>' : ''}</div></div>
   <p class="muted">MemoKok · 날짜 인식은 기기 안에서만 처리돼요.</p>`;
 }
 
@@ -305,6 +307,39 @@ function showExport(title, text, hint, file) {
   $('#dlgIn').innerHTML = `<h3 style="margin:0 0 4px">${esc(title)}</h3><p class="muted" style="margin:0 0 10px">${esc(hint)}</p><textarea readonly id="expTx"></textarea>
     <div class="btns" style="margin-top:10px">${expFile ? '<button class="btn sm" data-act="dl">파일로 받기</button>' : ''}<button class="btn sm ${expFile ? 'ghost' : ''}" data-act="copy">복사</button><button class="btn sm ghost" data-act="dlgClose">닫기</button></div>`;
   $('#expTx').value = text; $('#dlg').hidden = false;
+}
+
+/* ---------- share ---------- */
+const APP = (appUrl || location.origin + location.pathname).replace(/index\.html$/, '');
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function shareKakao() {
+  if (kakaoJsKey) {
+    try {
+      if (!window.Kakao) await loadScript('https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js');
+      if (!Kakao.isInitialized()) Kakao.init(kakaoJsKey);
+      const link = { mobileWebUrl: APP, webUrl: APP };
+      Kakao.Share.sendDefault({
+        objectType: 'feed',
+        content: { title: '메모콕 MemoKok', description: '적기만 하면 일정이 되는 노트. “금요일 7시 모임”이라고 쓰면 달력에 콕!', imageUrl: APP + 'icons/share.png', imageWidth: 800, imageHeight: 400, link },
+        buttons: [{ title: '메모콕 열기', link }]
+      });
+      return;
+    } catch (e) { console.error(e); }
+  }
+  if (navigator.share) { navigator.share({ title: '메모콕', text: '적기만 하면 일정이 되는 노트, 메모콕', url: APP }).catch(() => {}); return; }
+  copyLink();
+}
+function copyLink() { (navigator.clipboard ? navigator.clipboard.writeText(APP) : Promise.reject()).then(() => toast('링크를 복사했어요. 카톡에 붙여 넣으면 돼요.'), () => toast(APP, null, null, 8000)); }
+async function showQR() {
+  $('#dlgIn').innerHTML = `<div class="qrbox"><h3>메모콕 QR 코드</h3><div id="qr" class="qr"><p class="muted">만드는 중…</p></div>
+    <p class="muted">다른 휴대폰 카메라로 찍으면 메모콕이 열려요.</p><p class="qrurl">${esc(APP)}</p>
+    <div class="btns" style="justify-content:center"><button class="btn sm ghost" data-act="dlgClose">닫기</button></div></div>`;
+  $('#dlg').hidden = false;
+  try {
+    if (!window.qrcode) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');
+    const q = qrcode(0, 'M'); q.addData(APP); q.make();
+    $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+  } catch (e) { $('#qr').innerHTML = '<p class="muted">QR 코드를 만들지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; }
 }
 
 /* ---------- toast ---------- */
@@ -413,10 +448,12 @@ document.addEventListener('click', ev => {
     }
     case 'trash': { const id = n.id; n.del = Date.now(); save(); closeSheet(); toast('휴지통으로 옮겼어요.', '되돌리기', () => { noteById(id).del = null; save(); render(); }); break; }
     case 'clearSample': S = { notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }; save(); render(); toast('예시를 지웠어요. 이제 직접 써 보세요.'); break;
-    case 'reseed': seed(); closeSheet(); tab = 'today'; render(); break;
     case 'wipe': if (el.dataset.sure) { S = { notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }; save(); closeSheet(); } else { el.dataset.sure = 1; el.textContent = '정말 모두 지울까요?'; } break;
     case 'expMd': showExport('노트 내보내기', live().sort((a, b) => a.c - b.c).map(x => `## ${new Date(x.c).toLocaleString('ko-KR')}\n\n${x.text}\n`).join('\n'), '모든 노트를 마크다운 텍스트로 모았어요.', { name: 'memokok-notes.md', type: 'text/markdown' }); break;
     case 'expIcs': showExport('일정 내보내기', icsOf(evLive()), '모든 일정(반복 포함)이 캘린더 파일 하나에 들어 있어요. 어떤 캘린더 앱에서든 열려요.', { name: 'memokok-calendar.ics', type: 'text/calendar' }); break;
+    case 'kakao': shareKakao(); break;
+    case 'qr': showQR(); break;
+    case 'copyLink': copyLink(); break;
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = '로그인하지 못했어요. (' + (e.code || e.message) + ')'; render(); }); break;
     case 'logout': Cloud.signOut().then(() => location.reload()); break;
@@ -456,7 +493,6 @@ function applyRemote(list, meta) {
     }
   }
   if (meta.initialServer) {
-    if (meta.empty && !S.notes.length && !S.seeded) { seed(); render(); return; }
     save();
   }
   if (changed) { saveLocal(); render(); }
@@ -465,7 +501,7 @@ function boot(u) {
   user = u; booted = true;
   KEY = 'memokok.v1.' + (u ? u.uid : 'local');
   S = load();
-  if (!S || !S.notes) { S = { notes: [], ev: {}, skin: 'auto', sample: false }; if (!u) seed(); }
+  if (!S || !S.notes) S = { notes: [], ev: {}, skin: 'auto', sample: false, seeded: true };
   const cut = Date.now() - 30 * 864e5;
   S.notes = S.notes.filter(n => !n.del || n.del > cut);
   applySkin(); render();

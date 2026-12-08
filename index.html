@@ -9,6 +9,11 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="theme-color" content="#ec4f2a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="메모콕 MemoKok">
+<meta property="og:description" content="적기만 하면 일정이 되는 노트. “금요일 7시 모임”이라고 쓰면 달력에 콕!">
+<meta property="og:image" content="https://memokok.pages.dev/icons/share.png">
+<meta property="og:url" content="https://memokok.pages.dev/">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="메모콕">
@@ -52,7 +57,8 @@ h2 b{color:var(--ink);font-size:16px}
 <div class="app">
   <header class="top">
     <div class="logo"><i></i>메모콕 <span class="muted" style="font-weight:500">MemoKok</span></div>
-    <button class="iconbtn" data-act="settings" aria-label="설정"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div style="display:flex"><button class="iconbtn" data-act="qr" aria-label="QR 코드"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2"/></svg></button>
+    <button class="iconbtn" data-act="settings" aria-label="설정"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
 
 <style>
@@ -131,6 +137,8 @@ h2 b{color:var(--ink);font-size:16px}
 .day .dots{display:flex;gap:3px;margin-top:4px}
 .day .dots i{width:5px;height:5px;border-radius:50%;background:var(--acc)}
 .day .dots i.a{background:var(--ok)}
+.day .dots{align-items:center;height:7px}
+.day .dots b.more{font-size:12px;line-height:1;font-weight:800;color:var(--acc);margin-left:1px}
 .tagcloud{display:flex;flex-wrap:wrap;gap:8px}
 .tagcloud button{min-height:40px;padding:0 14px;border-radius:12px;background:var(--soft);font-weight:600}
 .tagcloud button small{color:var(--sub);font-weight:500;margin-left:4px}
@@ -200,6 +208,11 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .gate-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin:18px 0 8px}
 .gbtn{width:100%;min-height:52px;font-size:16px}.gbtn.dark{background:#000;color:#fff}
 .err{color:var(--acc);font-size:14px}.small{font-size:12px}
+.btn.kakao{background:#fee500;color:#191600}
+.empty code{background:var(--card);padding:1px 6px;border-radius:6px}
+.qrbox{text-align:center}.qrbox h3{margin:0 0 12px}
+.qr{width:min(260px,70vw);aspect-ratio:1;margin:0 auto 12px;background:#fff;border-radius:16px;padding:8px;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}.qrurl{font-weight:700;margin:4px 0 14px;overflow-wrap:anywhere}
 .toast button{color:var(--acc);font-weight:800;min-height:36px;padding:0 8px;white-space:nowrap}
 </style>
 <div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
