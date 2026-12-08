@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -158,7 +158,7 @@ function todoRow(t) {
 function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
-  const ann = annivSoon(), refl = reflections();
+  const ann = annivSoon();
   const tds = todos().filter(x => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   let up = '';
   for (let i = 1; i <= 7; i++) {
@@ -172,8 +172,6 @@ function vToday() {
     <div class="chips" id="cmpChips"></div>
     <div class="row">${spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>함께</button>` : '<span class="muted">⌘/Ctrl + Enter로 저장</span>'}<button class="btn" data-act="saveCmp">콕 저장</button></div></div>
   ${ann.length ? `<h2><b>다가오는 기념일</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
-  ${refl.length ? `<h2><b>어땠어요?</b><span>지난 일정에 한 줄 남기기</span></h2>${refl.map(r => `<div class="refl"><p>${esc(r.e.title)}<small>${esc(fmtDay(r.ds))} ${esc(tLabel(r.e.time))}</small></p>
-    <div class="r"><input data-rf="${r.e.id}|${r.ds}" placeholder="어땠는지 한 줄로" aria-label="기록"><button class="btn sm" data-rsave="${r.e.id}|${r.ds}">저장</button><button class="btn sm ghost" data-rskip="${r.e.id}|${r.ds}">건너뛰기</button></div></div>`).join('')}` : ''}
   <h2><b>오늘 일정</b><span>${todayEv.length}개</span></h2>
   ${todayEv.length ? `<div class="list">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty">오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.</div>`}
   <h2><b>할 일</b><span>${tds.length}개</span></h2>
@@ -290,6 +288,9 @@ function shSettings() {
   const skins = [['auto', '자동', 'linear-gradient(90deg,#fff 50%,#111 50%)'], ['light', '기본', '#fff'], ['dark', '다크', '#16171a'], ['paper', '종이', '#f7f2e6'], ['mint', '민트', '#dcf3e8']];
   const tr = S.notes.filter(n => n.del).sort((a, b) => b.del - a.del);
   return `<div class="sh-top">${back}<div class="sp"></div></div><h1>설정</h1>
+  <!-- 응원하기(Buy Me a Coffee): 링크 준비되면 다시 켜기
+  <div class="set"><h3>메모콕 응원하기</h3><p>메모콕은 광고 없이 무료예요. 마음에 드시면 커피 한 잔으로 응원해 주세요. (출시 때 실제 링크로 연결돼요.)</p><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.buymeacoffee.com" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
+  -->
   <div class="set"><h3>메모콕 공유하기</h3><p>가족이나 친구에게 메모콕을 알려 주세요.</p>
     <div class="btns"><button class="btn sm kakao" data-act="kakao">카카오톡으로 보내기</button><button class="btn line sm" data-act="qr">QR 코드 보기</button><button class="btn line sm" data-act="copyLink">링크 복사</button></div></div>
   ${user ? shSpace() : ''}
