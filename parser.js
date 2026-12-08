@@ -72,6 +72,13 @@ const MK = (() => {
         s0 = md(today, ME[r[1].slice(0, 3).toLowerCase()], +r[2]);
         const m2 = r[3] ? ME[r[3].slice(0, 3).toLowerCase()] : null; e0 = s0 && fixEnd(s0, m2, +r[4]);
       }
+      // 요일 범위: "다음주 월~금", "월요일~금요일", "Mon - Fri"
+      if (!s0 && (r = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*(?<![가-힣\d])([일월화수목금토])(?:요일|욜)?\s*[~\-–—]\s*([일월화수목금토])(?:요일|욜)?(?![가-힣])/))) {
+        if (WK[r[2]] !== WK[r[3]]) { s0 = wkday(today, WK[r[2]], r[1]); e0 = addDays(s0, (WK[r[3]] - WK[r[2]] + 7) % 7); }
+      } else if (!s0 && (r = hit(new RegExp('\\b(next|this)?\\s*' + WERE + '\\s*[-–~]\\s*' + WERE + '\\b', 'i')))) {
+        const a1 = WE[r[2].toLowerCase()], a2 = WE[r[3].toLowerCase()];
+        if (a1 !== a2) { s0 = wkday(today, a1, r[1]); e0 = addDays(s0, (a2 - a1 + 7) % 7); }
+      }
       if (s0 && e0 && e0 > s0 && (e0 - s0) / 864e5 <= 120) { date = s0; end = e0; }
     }
 
@@ -81,7 +88,7 @@ const MK = (() => {
 
     const koW = line.match(/(?:다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*[일월화수목금토](?:요일|욜)/g) || [];
     const enW = line.match(new RegExp('\\b' + WERE + '\\b', 'gi')) || [];
-    if (koW.length + enW.length > 1) amb = true;
+    if (koW.length + enW.length > 1 && !end) amb = true;
     if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*([일월화수목금토])(?:요일|욜)/))) date = wkday(today, WK[m[2]], m[1]);
     if (!date && (m = hit(new RegExp('\\b(next|this)?\\s*' + WERE + '\\b', 'i')))) date = wkday(today, WE[m[2].toLowerCase()], m[1]);
 
