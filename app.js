@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.17';
+const APP_VERSION = '1.1.18';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -486,7 +486,7 @@ function vGate() {
   return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><h1>메모콕</h1><p class="lead">적기만 하면 일정이 되는 노트</p>
     <p class="muted gtxt">“금요일 7시 교회 모임”이라고 쓰면<br>달력에 콕, 일정이 잡혀요.<br>시간, 요일, 날짜를 자동으로 인식해요.<br>태그(#, @)를 사용하면 더 편해요.</p>
     <div class="gate-btns"><button class="btn gbtn" data-act="login">Google로 계속하기</button>${Cloud.apple ? '<button class="btn gbtn dark" data-act="loginApple">Apple로 계속하기</button>' : ''}</div>
-    ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}<p class="muted small">노트는 내 계정에만 저장되고, 날짜 인식은 기기 안에서 처리돼요.</p></div>`;
+    ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
 function render() {
   const v = $('#view');
