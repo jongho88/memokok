@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.21';
+const APP_VERSION = '1.1.22';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -294,7 +294,6 @@ function shSettings() {
   <div class="set"><h3>메모콕 공유하기</h3><p>가족이나 친구에게 메모콕을 알려 주세요.</p>
     <div class="btns"><button class="btn sm kakao" data-act="kakao">카카오톡으로 보내기</button><button class="btn line sm" data-act="qr">QR 코드 보기</button><button class="btn line sm" data-act="copyLink">링크 복사</button></div></div>
   ${user ? shSpace() : ''}
-  <div class="set"><h3>계정과 동기화</h3>${user ? `<p>${esc(user.email || user.name || '로그인됨')} · ${user.provider === 'apple.com' ? 'Apple' : 'Google'} 계정으로 로그인했어요. 폰, 아이패드, 맥에서 같은 노트가 보여요.</p><div class="btns"><button class="btn line sm" data-act="logout">로그아웃</button></div>` : `<p>지금은 이 기기에만 저장하는 모드예요. Firebase를 연결하면 구글/애플 로그인과 기기 간 동기화가 켜져요.</p>`}</div>
   <div class="set"><h3>화면 테마</h3><p>자동은 기기 설정을 따라가요.</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
   <div class="set help"><h3>쓰는 법</h3><ul>
     <li><code>내일 오후 3시 치과</code>, <code>담주 화욜 세시 반</code>, <code>Tuesday 6pm gym</code> → 일정</li>
@@ -307,6 +306,7 @@ function shSettings() {
   <div class="set"><h3>휴지통</h3><p>지운 노트는 30일 뒤에 완전히 사라져요.</p>
     ${tr.length ? `<div class="list">${tr.map(n => `<div class="todo"><span class="tx">${esc(n.text.split('\n')[0] || '빈 노트')}<br><span class="muted">${Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5))}일 남음</span></span><button class="btn sm ghost" data-restore="${n.id}">복원</button><button class="btn sm danger" data-purge="${n.id}">영구 삭제</button></div>`).join('')}</div>` : '<div class="empty">휴지통이 비어 있어요.</div>'}</div>
   <div class="set"><h3>초기화</h3><p>이 기기에 저장된 내용을 지워요.</p><div class="btns"><button class="btn sm danger" data-act="wipe">모두 지우기</button>${user ? '<button class="btn sm danger" data-act="delAcct">계정 삭제</button>' : ''}</div></div>
+  ${user ? `<div class="set"><button class="btn line sm" data-act="logout">로그아웃</button></div>` : ''}
   <p class="muted">MemoKok v${APP_VERSION} · 날짜 인식은 기기 안에서만 처리돼요.</p>`;
 }
 
