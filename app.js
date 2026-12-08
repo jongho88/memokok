@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.0.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -153,7 +153,7 @@ function vToday() {
     if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}<span>${d.getMonth() + 1}/${d.getDate()} ${WD[d.getDay()]}</span></div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
   }
   const recent = live().sort((a, b) => b.u - a.u).slice(0, 3);
-  return `<h1>${esc(fullDay(ts))}</h1>
+  return `<h1>${esc(MK.fromYmd(ts).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))}</h1>
   ${S.sample ? `<div class="sample">예시 노트가 들어 있어요. <button data-act="clearSample">예시 지우기</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" placeholder="생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수"></textarea>
     <div class="chips" id="cmpChips"></div>
