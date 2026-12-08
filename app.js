@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.6.3';
+const APP_VERSION = '1.6.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -228,7 +228,7 @@ function vCal() {
   }
   const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
   return `<div class="cal-h"><button class="iconbtn" data-cal="-1" aria-label="${L('이전 달', 'Previous month')}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
-    <b>${LANG === 'ko' ? `${calM.getFullYear()}년 ${calM.getMonth() + 1}월` : calM.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b>
+    <button class="mt" data-cal="all" aria-pressed="${calAll}" aria-label="${L('이달 일정 전체 보기', 'Show all events this month')}"><b>${LANG === 'ko' ? `${calM.getFullYear()}년 ${calM.getMonth() + 1}월` : calM.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b></button>
     <button class="iconbtn" data-cal="1" aria-label="${L('다음 달', 'Next month')}"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
   <div class="grid">${cells}</div>
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
@@ -570,7 +570,7 @@ document.addEventListener('click', ev => {
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
   if (d.day) { calAll = (calSel === d.day && !calAll); calSel = d.day; render(); return; }
-  if (d.cal) { const t = todayD(); if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); calAll = false; } else moveMonth(+d.cal); render(); return; }
+  if (d.cal) { const t = todayD(); if (d.cal === 'all') calAll = true; else if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); calAll = false; } else moveMonth(+d.cal); render(); return; }
   if (d.rsave || d.rskip) {
     const [id, ds] = (d.rsave || d.rskip).split('|'), e = S.ev[id]; if (!e) return;
     if (d.rsave) { const inp = document.querySelector(`[data-rf="${CSS.escape(id + '|' + ds)}"]`); const v = inp.value.trim(); if (!v) { inp.focus(); return; } e.logs[ds] = v; toast(L('기록했어요. 메모와 사람 페이지에서 볼 수 있어요.', 'Saved. You can see it on the note and person pages.')); }
