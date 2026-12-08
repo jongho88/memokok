@@ -1,9 +1,12 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.22';
+import { holidaysOn } from './holidays.js';
+const APP_VERSION = '1.2.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
+const holPills = ds => holidaysOn(ds, holMode()).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
 let KEY = 'memokok.v1.local', user = null, authErr = '', booted = false;
 let spaceId = null, space = null, cmpShare = false, invite = null;
 const WD = '일월화수목금토';
@@ -172,6 +175,7 @@ function vToday() {
     <div class="chips" id="cmpChips"></div>
     <div class="row">${spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>함께</button>` : '<span class="muted kbhint">⌘/Ctrl + Enter로 저장</span>'}<button class="btn" data-act="saveCmp">콕 저장</button></div></div>
   ${ann.length ? `<h2><b>다가오는 기념일</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
+  ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   <h2><b>오늘 일정</b><span>${todayEv.length}개</span></h2>
   ${todayEv.length ? `<div class="list">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty">오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.</div>`}
   <h2><b>할 일</b><span>${tds.length}개</span></h2>
@@ -192,7 +196,8 @@ function vCal() {
   const cnt = MK.addDays(start, 35).getMonth() === calM.getMonth() ? 42 : 35;
   for (let i = 0; i < cnt; i++) {
     const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d);
-    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${evs.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${evs.length > 3 ? '<b class="more">+</b>' : ''}</div></button>`;
+    const hd = holidaysOn(ds, holMode());
+    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${evs.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${evs.length > 3 ? '<b class="more">+</b>' : ''}</div></button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
   const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
@@ -201,6 +206,7 @@ function vCal() {
     <button class="iconbtn" data-cal="1" aria-label="다음 달"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
   <div class="grid">${cells}</div>
   <h2><b>${esc(fullDay(calSel))}</b><button class="todaybtn${calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="오늘로"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
+  ${holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
   ${evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : '<div class="empty">이날은 일정이 없어요.</div>'}
   ${made.length ? `<h2><b style="font-weight:400">${(d => `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 노트`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`;
 }
@@ -294,6 +300,7 @@ function shSettings() {
   <div class="set"><h3>메모콕 공유하기</h3><p>가족이나 친구에게 메모콕을 알려 주세요.</p>
     <div class="btns"><button class="btn sm kakao" data-act="kakao">카카오톡으로 보내기</button><button class="btn line sm" data-act="qr">QR 코드 보기</button><button class="btn line sm" data-act="copyLink">링크 복사</button></div></div>
   ${user ? shSpace() : ''}
+  <div class="set"><h3>공휴일 표시</h3><p>달력에 공휴일과 기념일을 보여 줘요. 쉬는 날은 빨간 숫자로 나와요.</p><div class="segs">${[['off', '끔'], ['us', '🇺🇸 미국'], ['kr', '🇰🇷 한국'], ['both', '미국+한국']].map(([v, l]) => `<button data-hol="${v}" aria-pressed="${holMode() === v}">${l}</button>`).join('')}</div></div>
   <div class="set"><h3>화면 테마</h3><p>자동은 기기 설정을 따라가요.</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
   <div class="set help"><h3>쓰는 법</h3><ul>
     <li><code>내일 오후 3시 치과</code>, <code>담주 화욜 세시 반</code>, <code>Tuesday 6pm gym</code> → 일정</li>
@@ -503,7 +510,7 @@ function render() {
 }
 
 document.addEventListener('click', ev => {
-  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-restore],[data-purge],[data-rsave],[data-rskip]');
+  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
   const d = el.dataset;
   if (d.tg) { const [id, i] = d.tg.split(':'); toggleTodo(id, +i); return; }
@@ -524,6 +531,7 @@ document.addEventListener('click', ev => {
   if (d.ign && n) { n.ign.push(d.ign); save(); render(); return; }
   if (d.unev) { const e = S.ev[d.unev]; const nn = noteById(e.noteId); nn.ign.push(e.key); delete S.ev[e.id]; save(); render(); toast('일정에서 뺐어요. 노트 글은 그대로예요.'); return; }
   if (d.ics) { const e = S.ev[d.ics]; if (download(fname(e.title) + '.ics', icsOf([e]), 'text/calendar')) toast('캘린더 파일을 열면 내 캘린더에 추가돼요. 10분 전 알림도 함께 들어가요.', null, null, 6000); else showExport('내 캘린더에 넣기', icsOf([e]), '복사해서 .ics 파일로 저장한 뒤 열어 주세요.'); return; }
+  if (d.hol) { try { localStorage.setItem('memokok.hol', d.hol); } catch (e) {} render(); renderSheet(); return; }
   if (d.skin) { S.skin = d.skin; applySkin(); save(); renderSheet(); return; }
   if (d.restore) { noteById(d.restore).del = null; save(); renderSheet(); toast('노트를 복원했어요.'); return; }
   if (d.purge) { if (el.dataset.sure) { S.notes = S.notes.filter(x => x.id !== d.purge); for (const e of Object.values(S.ev)) if (e.noteId === d.purge) delete S.ev[e.id]; save(); renderSheet(); } else { el.dataset.sure = 1; el.textContent = '정말 삭제?'; } return; }
