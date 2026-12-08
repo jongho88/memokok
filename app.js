@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.6.3';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -22,7 +22,7 @@ const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
 const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
-let S = null, tab = 'today', calM = null, calSel = null, calAll = false, query = '', sheetCtx = null;
+let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', sheetCtx = null;
 
 function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; }
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -231,7 +231,7 @@ function vCal() {
     <b>${LANG === 'ko' ? `${calM.getFullYear()}년 ${calM.getMonth() + 1}월` : calM.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b>
     <button class="iconbtn" data-cal="1" aria-label="${L('다음 달', 'Next month')}"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
   <div class="grid">${cells}</div>
-  <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
+  <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
   ${calAll ? (monthN ? monthList : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
   ${!calAll && made.length ? `<h2><b style="font-weight:400">${(d => LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 메모` : `Notes from ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`;
@@ -569,7 +569,7 @@ document.addEventListener('click', ev => {
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
-  if (d.day) { calSel = d.day; calAll = false; render(); return; }
+  if (d.day) { calAll = (calSel === d.day && !calAll); calSel = d.day; render(); return; }
   if (d.cal) { const t = todayD(); if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); calAll = false; } else moveMonth(+d.cal); render(); return; }
   if (d.rsave || d.rskip) {
     const [id, ds] = (d.rsave || d.rskip).split('|'), e = S.ev[id]; if (!e) return;
@@ -666,7 +666,7 @@ function moveMonth(n) {
   calM = new Date(calM.getFullYear(), calM.getMonth() + n, 1);
   const t = todayD();
   const cur = calM.getFullYear() === t.getFullYear() && calM.getMonth() === t.getMonth();
-  calSel = cur ? MK.ymd(t) : MK.ymd(calM); calAll = !cur;
+  calSel = cur ? MK.ymd(t) : MK.ymd(calM); calAll = true;
 }
 
 // 달력 좌우로 밀어서 달 이동
