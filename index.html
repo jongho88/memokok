@@ -151,6 +151,8 @@ h2 b{color:var(--ink);font-size:16px}
 .cb.on{background:var(--acc);border-color:var(--acc)}
 .cb.on::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .todo .tx{flex:1;cursor:pointer}
+.todo.pend .tx{color:var(--sub);text-decoration:line-through}
+.todo .okb{min-height:32px;height:32px;padding:0 14px;font-size:14px;flex:none}
 .todo .due{font-size:13px;color:var(--acc);font-weight:600;white-space:nowrap}
 .todo .due.over{background:var(--acc);color:#fff;border-radius:6px;padding:0 6px}
 .note{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}
@@ -276,7 +278,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.5.7"></script>
-<script type="module" src="app.js?v=1.5.7"></script>
+<script src="parser.js?v=1.5.8"></script>
+<script type="module" src="app.js?v=1.5.8"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.7';
+const APP_VERSION = '1.5.8';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -89,6 +89,7 @@ function todos() {
   });
   return out;
 }
+const pend = new Set();   // 오늘 화면에서 막 체크해서 '확인'을 기다리는 할 일
 function toggleTodo(noteId, i) {
   const n = noteById(noteId); const L = n.text.split('\n');
   L[i] = L[i].replace(MK.TODO_RE, m => /\[\s?\]/.test(m) ? m.replace(/\[\s?\]/, '[x]') : m.replace(/\[[xXvV]\]/, '[ ]'));
@@ -158,6 +159,8 @@ function noteRow(n) {
 }
 function todoRow(t) {
   const over = t.due && !t.done && t.due < MK.ymd(todayD());
+  if (t.done && pend.has(t.n.id + ':' + t.i)) return `<div class="todo pend"><button class="cb on" data-tg="${t.n.id}:${t.i}" aria-label="체크 취소"></button>
+    <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span><button class="btn sm okb" data-ok="${t.n.id}:${t.i}">확인</button></div>`;
   return `<div class="todo"><button class="cb ${t.done ? 'on' : ''}" data-tg="${t.n.id}:${t.i}" aria-label="완료 표시"></button>
     <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span>${t.due ? `<span class="due ${over ? 'over' : ''}">${over ? '지남 · ' : ''}${esc(fmtDay(t.due))}</span>` : ''}</div>`;
 }
@@ -167,7 +170,7 @@ function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
   const ann = annivSoon();
-  const tds = todos().filter(x => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const tds = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   let up = '';
   for (let i = 1; i <= 7; i++) {
     const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
@@ -183,7 +186,7 @@ function vToday() {
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   <h2><b>오늘 일정</b><span>${todayEv.length}개</span></h2>
   ${todayEv.length ? `<div class="list">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty">오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.</div>`}
-  <h2><b>할 일</b><span>${tds.length}개</span></h2>
+  <h2><b>할 일</b><span>${tds.filter(x => !x.done).length}개</span></h2>
   ${tds.length ? `<div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : `<div class="empty">노트에 <code>[ ] 우유 사기</code>처럼 적으면 여기 모여요.</div>`}
   <h2><b>다가오는 한 주 일정</b></h2>${up || '<div class="empty">앞으로 일주일 동안 일정이 없어요.</div>'}
   <h2><b>최근 노트</b><button class="link" data-tab="notes">전체 보기</button></h2><div class="list">${recent.map(noteRow).join('') || '<div class="empty">아직 노트가 없어요.</div>'}</div>`;
@@ -524,10 +527,16 @@ function render() {
 }
 
 document.addEventListener('click', ev => {
-  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip]');
+  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
   const d = el.dataset;
-  if (d.tg) { const [id, i] = d.tg.split(':'); toggleTodo(id, +i); return; }
+  if (d.ok) { pend.delete(d.ok); render(); return; }
+  if (d.tg) {
+    const [id, i] = d.tg.split(':'), inToday = !!el.closest('.todo');
+    toggleTodo(id, +i);
+    if (inToday) { const n = noteById(id), m = n && n.text.split('\n')[+i].match(MK.TODO_RE); if (m && m[1] && m[1].trim()) pend.add(d.tg); else pend.delete(d.tg); render(); }
+    return;
+  }
   if (d.tab) { tab = d.tab; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
