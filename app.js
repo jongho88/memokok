@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.9';
+const APP_VERSION = '1.1.10';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -667,6 +667,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // 상단 고정 높이 측정 (날짜 제목을 헤더 바로 아래에 붙임)
 (function () {
-  const set = () => { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); };
-  window.addEventListener('resize', set); window.addEventListener('load', set); setTimeout(set, 300);
+  const set = () => { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', (Math.ceil(t.getBoundingClientRect().height) - 1) + 'px'); };
+  const t = document.querySelector('.top');
+  if (t && window.ResizeObserver) new ResizeObserver(set).observe(t);
+  window.addEventListener('resize', set); window.addEventListener('load', set); set();
 })();
