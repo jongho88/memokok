@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.6';
+const APP_VERSION = '1.5.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -145,14 +145,16 @@ function evRow(e, ds, opts = {}) {
     <div class="b"><div class="ttl">${esc(e.title)}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 function noteRow(n) {
-  const L = n.text.split('\n'), h = L[0].replace(MK.TODO_RE, '') || '빈 노트', rest = L.slice(1).join(' ');
+  const L = n.text.split('\n'), h = L[0].replace(MK.TODO_RE, '') || '빈 노트';
+  const isDone = l => { const m = l.match(MK.TODO_RE); return !!(m && m[1] && m[1].trim()); };
+  const rest = L.slice(1).map(l => { const m = l.match(MK.TODO_RE); return m ? `<span class="${isDone(l) ? 'dn' : ''}">${m[1] && m[1].trim() ? '☑' : '☐'} ${esc(l.replace(MK.TODO_RE, ''))}</span>` : esc(l); }).join(' ');
   const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
   const when = sameDay ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : `${d.getMonth() + 1}/${d.getDate()}`;
   const nevs = evLive().filter(e => e.noteId === n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="일정 있음"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>공유</span>` : '';
-  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt">${dot}${esc(h)}</span><small>${when}</small></div>
-    ${rest.trim() ? `<div class="s">${esc(rest)}</div>` : ''}<div class="chips">${shc}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div></button>`;
+  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(L[0]) ? ' dn' : ''}">${dot}${esc(h)}</span><small>${when}</small></div>
+    ${L.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {
   const over = t.due && !t.done && t.due < MK.ymd(todayD());
