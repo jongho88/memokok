@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -197,10 +197,16 @@ function vCal() {
   const start = MK.addDays(calM, -calM.getDay());
   let cells = [...WD].map(w => `<div class="wd">${w}</div>`).join('');
   const cnt = MK.addDays(start, 35).getMonth() === calM.getMonth() ? 42 : 35;
+  const gs = MK.ymd(start), ge = MK.ymd(MK.addDays(start, cnt - 1)), slotOf = {}, lastEnd = [];
+  evLive().filter(e => e.end && !e.repeat && e.end >= gs && e.date <= ge).sort((x, y) => x.date.localeCompare(y.date) || y.end.localeCompare(x.end)).forEach(e => {
+    let k = lastEnd.findIndex(le => le < e.date); if (k < 0) k = lastEnd.length;
+    lastEnd[k] = e.end; if (k < 2) slotOf[e.id] = k;
+  });
   for (let i = 0; i < cnt; i++) {
     const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d);
+    const dotEvs = evs.filter(e => !(e.id in slotOf)), bars = evs.filter(e => e.id in slotOf);
     const hd = holidaysOn(ds, holMode());
-    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${evs.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${evs.length > 3 ? '<b class="more">+</b>' : ''}</div></button>`;
+    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${dotEvs.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${dotEvs.length > 3 ? '<b class="more">+</b>' : ''}</div>${bars.map(e => `<i class="rb k${slotOf[e.id]}${ds === e.date ? ' st' : ''}${ds === e.end ? ' en' : ''}${evShared(e) ? ' shd' : ''}"></i>`).join('')}</button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
   const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
