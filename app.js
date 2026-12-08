@@ -1,7 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 {
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 let KEY = 'memokok.v1.local', user = null, authErr = '', booted = false;
 const WD = '일월화수목금토';
 const REP = { daily: '매일', weekly: '매주', biweekly: '격주', monthly: '매달', yearly: '매년' };
@@ -120,7 +120,7 @@ function evRow(e, ds, opts = {}) {
   e.people.forEach(p => meta.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`));
   e.tags.forEach(t => meta.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`));
   const log = e.logs[ds] ? `<div class="log"><b>기록</b>${esc(e.logs[ds])}</div>` : '';
-  return `<div class="ev ${e.kind === 'anniv' ? 'anniv' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
+  return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : '<b class="all">종일</b>'}</div>
     <div class="b"><div class="ttl">${esc(e.title)}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
@@ -175,9 +175,9 @@ function vCal() {
   const t = todayD(); if (!calM) calM = new Date(t.getFullYear(), t.getMonth(), 1); if (!calSel) calSel = MK.ymd(t);
   const start = MK.addDays(calM, -calM.getDay());
   let cells = [...WD].map(w => `<div class="wd">${w}</div>`).join('');
-  for (let i = 0; i < 42; i++) {
+  const cnt = MK.addDays(start, 35).getMonth() === calM.getMonth() ? 42 : 35;
+  for (let i = 0; i < cnt; i++) {
     const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d);
-    if (i >= 35 && d.getMonth() !== calM.getMonth()) break;
     cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${ds === calSel ? 'sel' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}, 일정 ${evs.length}개"><span>${d.getDate()}</span><div class="dots">${evs.slice(0, 3).map(e => `<i class="${e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${evs.length > 3 ? '<b class="more">+</b>' : ''}</div></button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
@@ -382,7 +382,7 @@ function seed() {
   ];
   S = { notes: [], ev: {}, skin: S ? S.skin : 'auto', sample: true, seeded: true };
   texts.forEach((tx, i) => { const n = { id: uid() + i, text: tx, c: base - (texts.length - i) * 3600e3, u: base - (texts.length - i) * 3600e3, del: null, ign: [], acc: [] }; S.notes.unshift(n); });
-  S.notes.forEach(n => { const real = Date.now; syncNote(n); });
+  S.notes.forEach(n => syncNote(n));
   save();
 }
 function applySkin() { const s = S.skin || 'auto'; if (s === 'auto') document.documentElement.removeAttribute('data-skin'); else document.documentElement.dataset.skin = s; }
@@ -465,7 +465,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { if (ev.target.id === 'cmp') { ev.preventDefault(); saveComposer(); } else if (ev.target.id === 'ed') { ev.preventDefault(); document.querySelector('[data-act=saveEdit]').click(); } }
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.rf) { const b = document.querySelector(`[data-rsave="${CSS.escape(ev.target.dataset.rf)}"]`); b && b.click(); }
-  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('ev')) { ev.preventDefault(); ev.target.click(); }
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('evr')) { ev.preventDefault(); ev.target.click(); }
   if (ev.key === 'Escape') { if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
 });
 document.addEventListener('input', ev => {
