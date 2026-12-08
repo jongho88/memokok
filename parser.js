@@ -1,0 +1,125 @@
+const MK = (() => {
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromYmd = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c); };
+  const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const WK = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
+  const WE = { sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6 };
+  const ME = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const MONRE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+  const WERE = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)';
+  const NAT = { '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5, '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9, '열': 10, '열한': 11, '열두': 12 };
+  const TODO_RE = /^\s*(?:[-*•]\s*)?\[( |x|X|v|V)?\]\s*/;
+  const TAG_RE = /#([\p{L}\p{N}_]+)/gu;
+  const PPL_RE = /@([\p{L}\p{N}_]+)/gu;
+
+  const weekOf = (today, k, wd) => { const mon = addDays(today, -((today.getDay() + 6) % 7)); return addDays(mon, 7 * k + ((wd + 6) % 7)); };
+  function wkday(today, wd, mod) {
+    mod = (mod || '').replace(/\s/g, '').toLowerCase();
+    if (/다다음주/.test(mod)) return weekOf(today, 2, wd);
+    if (/다음주|담주|next/.test(mod)) return weekOf(today, 1, wd);
+    if (/이번주|금주|this/.test(mod)) return weekOf(today, 0, wd);
+    return addDays(today, (wd - today.getDay() + 7) % 7);
+  }
+  function md(today, mo, d) {
+    if (!(mo >= 0 && mo < 12 && d >= 1 && d <= 31)) return null;
+    let x = new Date(today.getFullYear(), mo, d);
+    if (x.getMonth() !== mo) return null;
+    if (x < addDays(today, -7)) x = new Date(today.getFullYear() + 1, mo, d);
+    return x;
+  }
+  function dayOnly(today, d) {
+    if (!(d >= 1 && d <= 31)) return null;
+    let x = new Date(today.getFullYear(), today.getMonth(), d);
+    if (x < today) x = new Date(today.getFullYear(), today.getMonth() + 1, d);
+    return x;
+  }
+
+  function parse(line, now = new Date()) {
+    if (!line || !line.trim()) return null;
+    const today = sod(now), spans = [];
+    let date = null, time = null, repeat = null, amb = false, kind = 'event', m;
+    const hit = re => { const r = line.match(re); if (r) spans.push(r[0].trim()); return r; };
+    if (/어제|그저께|지난\s*주|yesterday|last\s+week/i.test(line)) return null;
+
+    if (hit(/매일|날마다|every\s*day|\bdaily\b/i)) repeat = 'daily';
+    if (hit(/격주|every\s+other\s+week|\bbi-?weekly\b/i)) repeat = 'biweekly';
+    else if (hit(/매주|every\s+week\b|\bweekly\b/i)) repeat = 'weekly';
+    if (hit(/매달|매월|every\s+month|\bmonthly\b/i)) repeat = 'monthly';
+    if (hit(/매년|해마다|every\s+year|\byearly\b|\bannually\b/i)) repeat = 'yearly';
+    if (new RegExp('every\\s+' + WERE + '\\b', 'i').test(line)) { if (!repeat) repeat = 'weekly'; spans.push('every'); }
+    if (/(생일|생신|기념일|birthday|b-?day|anniversary)/i.test(line)) kind = 'anniv';
+
+    const rels = [[/글피/, 3], [/(?:내일\s*)?모레/, 2], [/내일|tomorrow|\btmrw?\b/i, 1], [/오늘|today|tonight/i, 0]];
+    for (const [re, n] of rels) if (hit(re)) { date = addDays(today, n); break; }
+    if (!date && (m = hit(/(\d{1,3})\s*일\s*(?:후|뒤)|in\s+(\d{1,3})\s+days?/i))) date = addDays(today, +(m[1] || m[2]));
+
+    const koW = line.match(/(?:다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*[일월화수목금토](?:요일|욜)/g) || [];
+    const enW = line.match(new RegExp('\\b' + WERE + '\\b', 'gi')) || [];
+    if (koW.length + enW.length > 1) amb = true;
+    if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*([일월화수목금토])(?:요일|욜)/))) date = wkday(today, WK[m[2]], m[1]);
+    if (!date && (m = hit(new RegExp('\\b(next|this)?\\s*' + WERE + '\\b', 'i')))) date = wkday(today, WE[m[2].toLowerCase()], m[1]);
+
+    if (!date && (m = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) date = new Date(+m[1], m[2] - 1, +m[3]);
+    if (!date && (m = hit(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/))) date = md(today, m[1] - 1, +m[2]);
+    if (!date && (m = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])/))) date = md(today, m[1] - 1, +m[2]);
+    if (!date && (m = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) date = md(today, ME[m[1].slice(0, 3).toLowerCase()], +m[2]);
+    if (!date && (m = hit(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i')))) date = md(today, ME[m[2].slice(0, 3).toLowerCase()], +m[1]);
+    if (!date && (m = hit(/(?<![\d월])(\d{1,2})\s*일(?!\s*(?:후|뒤|간|동안|째|요일))/))) date = dayOnly(today, +m[1]);
+    if (!date && repeat === 'monthly' && (m = hit(/\b(\d{1,2})(?:st|nd|rd|th)\b/i))) date = dayOnly(today, +m[1]);
+
+    if ((m = hit(/(오전|오후|아침|점심|저녁|밤|새벽|낮)?\s*(\d{1,2}|열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*시(?!간|즌|리즈|작|험|장|청|계|댁|골|민|설|절)\s*(반|(\d{1,2})\s*분)?/))) {
+      let h = NAT[m[2]] || +m[2], mi = m[3] === '반' ? 30 : (+m[4] || 0); const p = m[1] || '';
+      if (/오후|저녁|밤|낮/.test(p) && h < 12) h += 12;
+      else if (/오전|아침|새벽/.test(p) && h === 12) h = 0;
+      else if (p === '점심' && h < 6) h += 12;
+      else if (!p && h >= 1 && h <= 7) h += 12;
+      if (p === '밤' && h === 24) h = 0;
+      if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
+    } else if ((m = hit(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i))) {
+      let h = +m[1]; const mi = +(m[2] || 0), pm = /p/i.test(m[3]);
+      if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0;
+      if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
+    } else if ((m = hit(/(?<![\d:/])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/))) {
+      let h = +m[1]; if (/tonight/i.test(line) && h < 12) h += 12;
+      time = `${pad(h)}:${m[2]}`;
+    } else if (hit(/정오|\bnoon\b/i)) time = '12:00';
+
+    if (/쯤|\?|아니면|또는|\bor\b|\babout\b|\baround\b|정도|미정|\btbd\b|(요일|욜)이나/i.test(line)) amb = true;
+    if (!date && !time && !repeat) return null;
+    if (!date && time) { date = time < `${pad(now.getHours())}:${pad(now.getMinutes())}` ? addDays(today, 1) : today; if (!repeat) amb = true; }
+    if (!date) date = today;
+    if (kind === 'anniv' && !repeat) repeat = 'yearly';
+    return { date: ymd(date), time, repeat, amb, kind, spans };
+  }
+
+  function title(line, p) {
+    let t = line.replace(TODO_RE, '');
+    for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
+    t = t.replace(TAG_RE, ' ').replace(PPL_RE, '$1')
+      .replace(/\b(at|on|by)\b/gi, ' ')
+      .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
+      .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();
+    return t || '일정';
+  }
+  const tags = s => [...new Set([...s.matchAll(TAG_RE)].map(x => x[1]))];
+  const people = s => [...new Set([...s.matchAll(PPL_RE)].map(x => x[1]))];
+  const hash = s => { let h = 5381; for (const c of s.trim()) h = ((h << 5) + h + c.codePointAt(0)) | 0; return (h >>> 0).toString(36); };
+
+  function occurs(ev, d) {
+    const s = fromYmd(ev.date);
+    if (d < s) return false;
+    const same = ymd(d) === ev.date;
+    switch (ev.repeat) {
+      case 'daily': return true;
+      case 'weekly': return d.getDay() === s.getDay();
+      case 'biweekly': return d.getDay() === s.getDay() && Math.round((d - s) / 864e5) % 14 === 0;
+      case 'monthly': return d.getDate() === s.getDate();
+      case 'yearly': return d.getDate() === s.getDate() && d.getMonth() === s.getMonth();
+      default: return same;
+    }
+  }
+  return { parse, title, tags, people, hash, occurs, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+})();
+if (typeof module !== 'undefined') module.exports = MK;

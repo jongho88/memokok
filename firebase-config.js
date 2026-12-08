@@ -1,0 +1,17 @@
+// Firebase 설정 — README의 "2. Firebase 연결" 순서대로 값을 채워 넣으세요.
+// Firebase 콘솔 > 프로젝트 설정(톱니바퀴) > 일반 > 내 앱 > "SDK 설정 및 구성"에 있는 값을 그대로 복사하면 돼요.
+// apiKey를 비워 두면 로그인 없이 "이 기기에만 저장" 모드로 동작해요.
+// (이 값들은 공개되어도 괜찮은 값이에요. 데이터 보호는 firestore.rules가 맡아요.)
+
+export const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+// 애플 로그인은 Apple Developer 계정(연 $99)이 있어야 켤 수 있어요.
+// Firebase 콘솔에서 Apple 로그인을 설정한 뒤 true로 바꾸세요.
+export const appleSignIn = false;
