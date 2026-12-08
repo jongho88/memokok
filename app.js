@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.12';
+const APP_VERSION = '1.1.13';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -636,7 +636,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 (function quickBar() {
   const bar = document.createElement('div');
   bar.id = 'qbar'; bar.hidden = true;
-  bar.innerHTML = '<button type="button" data-q="chk" aria-label="체크박스">☐ 할 일</button><button type="button" data-q="#" aria-label="해시태그">#</button><button type="button" data-q="@" aria-label="사람">@</button>';
+  bar.innerHTML = '<button type="button" data-q="chk" aria-label="체크박스">☐ 할 일</button><button type="button" data-q="#" aria-label="분류">#<small>분류</small></button><button type="button" data-q="@" aria-label="사람">@<small>사람</small></button>';
   document.body.appendChild(bar);
   let cur = null;
   const isEd = el => el && el.tagName === 'TEXTAREA' && (el.id === 'cmp' || el.id === 'ed');
