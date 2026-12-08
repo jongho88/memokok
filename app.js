@@ -1,10 +1,10 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
-const hasShTag = t => MK.tags(t).some(x => x === '우리' || x === '함께');
+const hasShTag = t => MK.tags(t).some(x => x === '우리' || x === '함께' || x === '공유');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => holidaysOn(ds, holMode()).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
@@ -257,7 +257,7 @@ function shNote(c) {
   <div class="nbody">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}</p>
   ${spaceId ? (n.by && user && n.by !== user.uid ? `<div class="sharebox on"><div><b>공유된 노트</b><span>${esc(nameOf(n.by))}님이 공유한 노트예요. 같이 고칠 수 있어요.</span></div></div>`
-    : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? '공유 중' : '나만 보는 노트'}</b><span>${hasShTag(n.text) ? '#우리 또는 #함께 태그가 있어서 공유돼요.' : isShared(n) ? (space ? esc(space.name) : '일정 공유') + ' 사람들이 함께 봐요.' : '켜면 가족 공간 사람들도 보고 고칠 수 있어요.'}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>함께</button></div>`) : ''}
+    : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? '공유 중' : '나만 보는 노트'}</b><span>${hasShTag(n.text) ? '#우리, #함께, #공유 태그가 있어서 공유돼요.' : isShared(n) ? (space ? esc(space.name) : '일정 공유') + ' 사람들이 함께 봐요.' : '켜면 가족 공간 사람들도 보고 고칠 수 있어요.'}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>함께</button></div>`) : ''}
   ${sg.map(s => `<div class="box"><div class="tt">애매한 날짜가 있어요</div><div class="muted" style="margin-bottom:8px">“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">일정으로 추가</button><button class="btn sm ghost" data-ign="${s.key}">무시</button></div></div>`).join('')}
   ${evs.length ? `<h2><b>이 노트에서 만든 일정</b><span>${evs.length}개</span></h2>` : ''}
@@ -282,11 +282,11 @@ function shCol(c) {
   <h2><b>노트</b><span>${ns.length}개</span></h2><div class="list">${ns.map(noteRow).join('')}</div>`;
 }
 function shSpace() {
-  if (!spaceId) return `<div class="set"><h3>일정 공유</h3><p>일정 공유를 만들고 초대하면, "공유"를 켠 노트나 "#우리" "#함께"를 붙인 노트를 서로 보고 고칠 수 있어요. 최대 6명.</p>
+  if (!spaceId) return `<div class="set"><h3>일정 공유</h3><p>일정 공유를 만들고 초대하면, "공유"를 켠 노트나 "#우리" "#함께" "#공유"를 붙인 노트를 서로 보고 고칠 수 있어요. 최대 6명.</p>
     <div class="btns"><input class="search" id="spName" value="우리 가족" aria-label="공간 이름" style="margin:0;flex:1;min-width:140px"><button class="btn sm" data-act="spCreate">일정 공유 만들기</button></div></div>`;
   const mem = space ? space.members.map(id => `<span class="mem"><b class="ini big">${esc(initialOf(id))}</b>${esc(nameOf(id))}${id === user.uid ? ' (나)' : ''}</span>`).join('') : '<span class="muted">불러오는 중…</span>';
   const full = space && space.members.length >= 6;
-  return `<div class="set"><h3>일정 공유 · ${esc(space ? space.name : '')}</h3><p>"공유"를 켠 노트와 #우리, #함께 노트가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.</p>
+  return `<div class="set"><h3>일정 공유 · ${esc(space ? space.name : '')}</h3><p>"공유"를 켠 노트와 #우리, #함께, #공유 노트가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.</p>
     <div class="mems">${mem}</div>
     <div class="btns" style="margin-top:10px">${full ? '<span class="muted">6명이 모두 찼어요.</span>' : '<button class="btn sm kakao" data-act="spInvite">카톡으로 초대</button><button class="btn line sm" data-act="spInviteLink">초대 링크 복사</button>'}<button class="btn sm danger" data-act="spLeave">공간 나가기</button></div></div>`;
 }
@@ -555,7 +555,7 @@ document.addEventListener('click', ev => {
     case 'expIcs': showExport('일정 내보내기', icsOf(evLive()), '모든 일정(반복 포함)이 캘린더 파일 하나에 들어 있어요. 어떤 캘린더 앱에서든 열려요.', { name: 'memokok-calendar.ics', type: 'text/calendar' }); break;
     case 'cmpShare': cmpShare = !cmpShare; el.setAttribute('aria-pressed', cmpShare); break;
     case 'noteShare': {
-      if (hasShTag(n.text) && n.shared) { toast('#우리, #함께 태그를 지우면 나만 보는 노트가 돼요.'); break; }
+      if (hasShTag(n.text) && n.shared) { toast('#우리, #함께, #공유 태그를 지우면 나만 보는 노트가 돼요.'); break; }
       n.shareOn = !isShared(n); shareRule(n); n.u = Date.now(); save(); render();
       toast(n.shared ? '공유하는 노트가 됐어요.' : '나만 보는 노트로 바꿨어요.'); break;
     }
