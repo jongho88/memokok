@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -631,3 +631,36 @@ if (Cloud.enabled) {
 } else boot(null);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+// ── 빠른 입력 바: 키보드 위에 [ ] # @ 버튼 ──
+(function quickBar() {
+  const bar = document.createElement('div');
+  bar.id = 'qbar'; bar.hidden = true;
+  bar.innerHTML = '<button type="button" data-q="chk" aria-label="체크박스">☐ 할 일</button><button type="button" data-q="#" aria-label="해시태그">#</button><button type="button" data-q="@" aria-label="사람">@</button>';
+  document.body.appendChild(bar);
+  let cur = null;
+  const isEd = el => el && el.tagName === 'TEXTAREA' && (el.id === 'cmp' || el.id === 'ed');
+  const place = () => {
+    const vv = window.visualViewport;
+    const off = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    bar.style.bottom = off + 'px';
+  };
+  document.addEventListener('focusin', e => { if (isEd(e.target)) { cur = e.target; bar.hidden = false; place(); } });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!isEd(document.activeElement)) { bar.hidden = true; cur = null; } }, 150));
+  if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
+  bar.addEventListener('pointerdown', e => e.preventDefault());
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !cur) return;
+    const t = cur, v = t.value, a = t.selectionStart, z = t.selectionEnd;
+    let ins, pos;
+    if (b.dataset.q === 'chk') {
+      const ls = v.lastIndexOf('\n', a - 1) + 1;
+      if (/^\s*\[( |x|X|v|V)?\]/.test(v.slice(ls))) return;
+      t.value = v.slice(0, ls) + '[ ] ' + v.slice(ls); pos = a + 4;
+    } else {
+      ins = b.dataset.q; t.value = v.slice(0, a) + ins + v.slice(z); pos = a + 1;
+    }
+    t.setSelectionRange(pos, pos); t.focus();
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+})();
