@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);

@@ -132,7 +132,7 @@ h2 b{color:var(--ink);font-size:16px}
 .refl .r{display:flex;gap:6px}
 .refl input{flex:1;min-height:44px;border:1.5px solid transparent;border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
 .refl input:focus{border-color:var(--acc);outline:none}
-.todo{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.todo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--line);background:rgba(255,226,102,.22);border-radius:10px}
 .todo:first-child{border-top:0}
 .cb{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;margin-top:1px}
 .cb.on{background:var(--acc);border-color:var(--acc)}
@@ -142,7 +142,7 @@ h2 b{color:var(--ink);font-size:16px}
 .todo .due.over{background:var(--acc);color:#fff;border-radius:6px;padding:0 6px}
 .note{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}
 .list>.note:first-child{border-top:0}
-.note .h{font-weight:700;display:flex;justify-content:space-between;gap:10px}
+.note .h{font-weight:400;display:flex;justify-content:space-between;gap:10px}
 .note .h small{color:var(--sub);font-weight:500;font-size:13px;white-space:nowrap}
 .note .s{color:var(--sub);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
 .search{width:100%;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin-bottom:6px}
@@ -245,7 +245,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.1.4"></script>
-<script type="module" src="app.js?v=1.1.4"></script>
+<script src="parser.js?v=1.1.5"></script>
+<script type="module" src="app.js?v=1.1.5"></script>
 </body>
 </html>
