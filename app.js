@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -611,6 +611,14 @@ document.addEventListener('change', ev => {
   if (k === 'end' && (!v || v <= e.date)) { e.end = null; e.manual = true; save(); render(); toast('하루 일정으로 바꿨어요.'); return; }
   e[k] = v || null; e.manual = true; save(); render(); toast('일정을 고쳤어요.');
 });
+
+// 노트 편집칸: 글 길이에 맞게 높이 조절
+(function () {
+  const fit = el => { if (el && el.id === 'ed') { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, window.innerHeight * 0.45) + 'px'; } };
+  document.addEventListener('input', e => fit(e.target));
+  document.addEventListener('focusin', e => fit(e.target));
+  new MutationObserver(() => fit(document.getElementById('ed'))).observe(document.body, { childList: true, subtree: true });
+})();
 
 // 달력 좌우로 밀어서 달 이동
 (function () {
