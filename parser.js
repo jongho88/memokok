@@ -36,6 +36,14 @@ const MK = (() => {
     return x;
   }
 
+  // 끝나는 날 계산: 월이 없으면 시작과 같은 달(끝 날이 더 작으면 다음 달), 월이 있으면 시작 이후로 맞춤
+  function fixEnd(s, mo, d) {
+    if (!s) return null;
+    let y = s.getFullYear(), m = mo == null ? s.getMonth() : mo, e = new Date(y, m, d);
+    if (e.getMonth() !== m) return null;
+    if (e <= s) { e = mo == null ? new Date(y, m + 1, d) : new Date(y + 1, m, d); }
+    return e;
+  }
   function parse(line, now = new Date()) {
     if (!line || !line.trim()) return null;
     const today = sod(now), spans = [];
@@ -50,6 +58,22 @@ const MK = (() => {
     if (hit(/매년|해마다|every\s+year|\byearly\b|\bannually\b/i)) repeat = 'yearly';
     if (new RegExp('every\\s+' + WERE + '\\b', 'i').test(line)) { if (!repeat) repeat = 'weekly'; spans.push('every'); }
     if (/(생일|생신|기념일|birthday|b-?day|anniversary)/i.test(line)) kind = 'anniv';
+
+    // 기간 일정: "1월 23일 ~ 30일", "1/23-1/30", "23일부터 30일까지", "Jan 23 - 30"
+    let end = null;
+    if (!repeat) {
+      const A = '[~\\-–—]', rng = (a, b) => { const s = a, e0 = b; return s && e0 ? [s, e0] : null; };
+      let r, s0 = null, e0 = null, mo2;
+      if ((r = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})\s*[~–—]\s*(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) { s0 = new Date(+r[1], r[2] - 1, +r[3]); e0 = new Date(+r[4], r[5] - 1, +r[6]); }
+      else if ((r = hit(new RegExp('(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일?\\s*(?:' + A + '|부터)\\s*(?:(\\d{1,2})\\s*월\\s*)?(\\d{1,2})\\s*일?(?:\\s*까지)?')))) { s0 = md(today, r[1] - 1, +r[2]); e0 = fixEnd(s0, r[3] ? r[3] - 1 : null, +r[4]); }
+      else if ((r = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})\s*[~\-–—]\s*(?:(\d{1,2})\/)?(\d{1,2})(?![\d/])/))) { s0 = md(today, r[1] - 1, +r[2]); e0 = fixEnd(s0, r[3] ? r[3] - 1 : null, +r[4]); }
+      else if ((r = hit(/(?<![\d월])(\d{1,2})\s*일\s*부터\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일\s*까지/))) { s0 = dayOnly(today, +r[1]); e0 = s0 && fixEnd(s0, r[2] ? r[2] - 1 : null, +r[3]); }
+      else if ((r = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s*' + A + '\\s*(?:' + MONRE + '\\.?\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) {
+        s0 = md(today, ME[r[1].slice(0, 3).toLowerCase()], +r[2]);
+        const m2 = r[3] ? ME[r[3].slice(0, 3).toLowerCase()] : null; e0 = s0 && fixEnd(s0, m2, +r[4]);
+      }
+      if (s0 && e0 && e0 > s0 && (e0 - s0) / 864e5 <= 120) { date = s0; end = e0; }
+    }
 
     const rels = [[/글피/, 3], [/(?:내일\s*)?모레/, 2], [/내일|tomorrow|\btmrw?\b/i, 1], [/오늘|today|tonight/i, 0]];
     for (const [re, n] of rels) if (hit(re)) { date = addDays(today, n); break; }
@@ -91,7 +115,7 @@ const MK = (() => {
     if (!date && time) { date = time < `${pad(now.getHours())}:${pad(now.getMinutes())}` ? addDays(today, 1) : today; if (!repeat) amb = true; }
     if (!date) date = today;
     if (kind === 'anniv' && !repeat) repeat = 'yearly';
-    return { date: ymd(date), time, repeat, amb, kind, spans };
+    return { date: ymd(date), end: end ? ymd(end) : null, time, repeat, amb, kind, spans };
   }
 
   function title(line, p) {
@@ -111,6 +135,7 @@ const MK = (() => {
     const s = fromYmd(ev.date);
     if (d < s) return false;
     const same = ymd(d) === ev.date;
+    if (ev.end && !ev.repeat) return d <= fromYmd(ev.end);
     switch (ev.repeat) {
       case 'daily': return true;
       case 'weekly': return d.getDay() === s.getDay();

@@ -1,10 +1,11 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.3.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
 const hasShTag = t => MK.tags(t).some(x => x === '우리' || x === '함께' || x === '공유');
+const shortD = s => `${+s.slice(5, 7)}/${+s.slice(8)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => holidaysOn(ds, holMode()).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
@@ -59,7 +60,7 @@ function syncNote(n) {
     keys.add(key);
     const id = n.id + ':' + key;
     if (!S.ev[id]) {
-      S.ev[id] = { id, noteId: n.id, key, title: MK.title(line, p), date: p.date, time: p.time, repeat: p.repeat, kind: p.kind, tags: MK.tags(line), people: MK.people(line), logs: {}, skips: [], manual: false };
+      S.ev[id] = { id, noteId: n.id, key, title: MK.title(line, p), date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: MK.tags(line), people: MK.people(line), logs: {}, skips: [], manual: false };
       created.push(S.ev[id]);
     }
   });
@@ -121,7 +122,7 @@ function chipsFor(text, base) {
     const p = MK.parse(line, base || now());
     if (td) { out.push(`<span class="chip todo">할 일${p ? ' · ' + esc(fmtDay(p.date)) + '까지' : ''}</span>`); return; }
     if (!p) return;
-    const lab = `${fmtDay(p.date)} ${p.time ? tLabel(p.time) : '종일'}${p.repeat ? ' · ' + REP[p.repeat] : ''}`;
+    const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${Math.round((MK.fromYmd(p.end) - MK.fromYmd(p.date)) / 864e5) + 1}일)` : `${fmtDay(p.date)} ${p.time ? tLabel(p.time) : '종일'}${p.repeat ? ' · ' + REP[p.repeat] : ''}`;
     out.push(p.amb ? `<span class="chip amb">확인 필요 · ${esc(lab)}</span>` : `<span class="chip ev">${p.kind === 'anniv' ? '기념일' : '일정'} · ${esc(lab)}</span>`);
   });
   for (const t of MK.tags(text)) out.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`);
@@ -135,6 +136,7 @@ function evRow(e, ds, opts = {}) {
   if (opts.showDay) meta.push(`<span class="chip">${esc(fmtDay(ds))}</span>`);
   if (e.repeat && e.kind !== 'anniv') meta.push(`<span class="chip">${REP[e.repeat]}</span>`);
   if (e.kind === 'anniv') meta.push(`<span class="chip">기념일</span>`);
+  if (e.end && !e.repeat) { const tot = Math.round((MK.fromYmd(e.end) - MK.fromYmd(e.date)) / 864e5) + 1, nth = Math.round((MK.fromYmd(ds) - MK.fromYmd(e.date)) / 864e5) + 1; meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${nth}/${tot}일째</span>`); }
   e.people.forEach(p => meta.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`));
   e.tags.forEach(t => meta.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`));
   const log = e.logs[ds] ? `<div class="log"><b>기록</b>${esc(e.logs[ds])}</div>` : '';
@@ -262,7 +264,7 @@ function shNote(c) {
     <div class="btns"><button class="btn sm" data-acc="${s.key}">일정으로 추가</button><button class="btn sm ghost" data-ign="${s.key}">무시</button></div></div>`).join('')}
   ${evs.length ? `<h2><b>이 노트에서 만든 일정</b><span>${evs.length}개</span></h2>` : ''}
   ${evs.map(e => `<div class="box"><div class="tt">${esc(e.title)}</div>
-    <div class="ctl"><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="날짜"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="시간"><select data-ef="${e.id}|repeat" aria-label="반복">
+    <div class="ctl"><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="날짜">${e.end ? `<input type="date" value="${e.end}" data-ef="${e.id}|end" aria-label="끝나는 날">` : ''}<input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="시간"><select data-ef="${e.id}|repeat" aria-label="반복">
       ${[['', '반복 없음'], ['daily', '매일'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매달'], ['yearly', '매년']].map(([v, l]) => `<option value="${v}" ${(e.repeat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="btns"><button class="btn sm line" data-ics="${e.id}">내 캘린더에 넣기</button><button class="btn sm ghost" data-unev="${e.id}">일정에서 빼기</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
@@ -326,7 +328,8 @@ function icsOf(evs) {
   for (const e of evs) {
     const d = e.date.replace(/-/g, '');
     L.push('BEGIN:VEVENT', `UID:${e.id}@memokok`, `DTSTAMP:${st}`, `SUMMARY:${e.title.replace(/[\\;,]/g, m => '\\' + m)}`);
-    if (e.time) { const [h, m] = e.time.split(':').map(Number), eh = Math.min(23, h + 1); L.push(`DTSTART:${d}T${MK.pad(h)}${MK.pad(m)}00`, `DTEND:${d}T${MK.pad(eh)}${MK.pad(eh === h ? 59 : m)}00`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e.title.replace(/[\\;,]/g, m => '\\' + m), 'TRIGGER:-PT10M', 'END:VALARM'); }
+    if (e.end && !e.repeat) L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.end), 1)).replace(/-/g, '')}`);
+    else if (e.time) { const [h, m] = e.time.split(':').map(Number), eh = Math.min(23, h + 1); L.push(`DTSTART:${d}T${MK.pad(h)}${MK.pad(m)}00`, `DTEND:${d}T${MK.pad(eh)}${MK.pad(eh === h ? 59 : m)}00`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e.title.replace(/[\\;,]/g, m => '\\' + m), 'TRIGGER:-PT10M', 'END:VALARM'); }
     else L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.date), 1)).replace(/-/g, '')}`);
     if (e.repeat) L.push('RRULE:' + fr[e.repeat]);
     L.push('END:VEVENT');
@@ -459,7 +462,7 @@ function saveComposer() {
   shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = ''; render();
   if (r.created.length) {
     const e = r.created[0];
-    toast(`${e.kind === 'anniv' ? '기념일' : '일정'} 추가: ${fmtDay(e.date)} ${e.time ? tLabel(e.time) : ''} ${e.title}${r.created.length > 1 ? ` 외 ${r.created.length - 1}개` : ''}`, '취소', () => {
+    toast(`${e.kind === 'anniv' ? '기념일' : '일정'} 추가: ${fmtDay(e.date)}${e.end ? ' ~ ' + shortD(e.end) : ''} ${e.time ? tLabel(e.time) : ''} ${e.title}${r.created.length > 1 ? ` 외 ${r.created.length - 1}개` : ''}`, '취소', () => {
       for (const x of r.created) { n.ign.push(x.key); delete S.ev[x.id]; } save(); render(); toast('일정을 뺐어요. 노트는 그대로 있어요.');
     });
   } else if (r.sugg.length) {
@@ -596,6 +599,8 @@ document.addEventListener('change', ev => {
   const [id, k] = f.split('|'), e = S.ev[id]; if (!e) return;
   const v = ev.target.value;
   if (k === 'date' && !v) return;
+  if (k === 'date' && e.end && v >= e.end) e.end = null;
+  if (k === 'end' && (!v || v <= e.date)) { e.end = null; e.manual = true; save(); render(); toast('하루 일정으로 바꿨어요.'); return; }
   e[k] = v || null; e.manual = true; save(); render(); toast('일정을 고쳤어요.');
 });
 
