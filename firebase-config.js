@@ -4,12 +4,12 @@
 // (이 값들은 공개되어도 괜찮은 값이에요. 데이터 보호는 firestore.rules가 맡아요.)
 
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyDa0HWPAHTkLmkrUvdF3qZuSjLnwGcKx2g",
+  authDomain: "memokok.firebaseapp.com",
+  projectId: "memokok",
+  storageBucket: "memokok.firebasestorage.app",
+  messagingSenderId: "503948526148",
+  appId: "1:503948526148:web:a3e4496f1c2e3ccef8b211"
 };
 
 // 애플 로그인은 Apple Developer 계정(연 $99)이 있어야 켤 수 있어요.
