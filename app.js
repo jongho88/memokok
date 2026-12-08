@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -603,6 +603,21 @@ document.addEventListener('change', ev => {
   if (k === 'end' && (!v || v <= e.date)) { e.end = null; e.manual = true; save(); render(); toast('하루 일정으로 바꿨어요.'); return; }
   e[k] = v || null; e.manual = true; save(); render(); toast('일정을 고쳤어요.');
 });
+
+// 달력 좌우로 밀어서 달 이동
+(function () {
+  let sx = 0, sy = 0, on = false;
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0]; on = e.touches.length === 1 && !!e.target.closest('.grid, .cal-h'); sx = t.clientX; sy = t.clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!on) return; on = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (!calM) return;
+    calM = new Date(calM.getFullYear(), calM.getMonth() + (dx < 0 ? 1 : -1), 1); render();
+  }, { passive: true });
+})();
 
 function applyRemote(list, meta) {
   let changed = false;
