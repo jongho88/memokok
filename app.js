@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -717,7 +717,7 @@ function applyLang() {
   const tb = $('.tabs'); if (tb) tb.setAttribute('aria-label', L('메뉴', 'Menu'));
   const v = $('#ver'); if (v) v.setAttribute('aria-label', L('버전', 'Version'));
   const st = document.querySelector('[data-act=settings]'); if (st) st.setAttribute('aria-label', L('설정', 'Settings'));
-  document.querySelectorAll('.langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  const lb = $('#langBtn'); if (lb) { lb.textContent = LANG === 'ko' ? '🇰🇷' : '🇺🇸'; lb.dataset.lang = LANG === 'ko' ? 'en' : 'ko'; lb.setAttribute('aria-label', LANG === 'ko' ? 'English로 바꾸기' : 'Switch to Korean'); }
   document.dispatchEvent(new Event('mk:lang'));
 }
 function setLang(l) {

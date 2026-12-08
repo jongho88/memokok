@@ -51,8 +51,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .logo{font-weight:800;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
 .logo i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block;box-shadow:0 0 0 4px var(--accs)}
 .langs{display:flex;gap:2px;margin-right:2px}
-.langs button{width:34px;height:36px;border-radius:10px;font-size:20px;line-height:1;display:grid;place-items:center;opacity:.4;filter:grayscale(.5)}
-.langs button[aria-pressed=true]{opacity:1;filter:none;background:var(--soft)}
+.langs button{width:34px;height:36px;border-radius:10px;font-size:22px;line-height:1;display:grid;place-items:center}
 html[lang=en] .edr label{width:54px}
 .iconbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--sub)}
 .iconbtn:hover{background:var(--soft);color:var(--ink)}
@@ -78,7 +77,7 @@ h2 b{color:var(--ink);font-size:16px}
   <header class="top">
     <div class="logo"><i></i><span id="logoT">메모콕 <span class="muted" style="font-weight:500">MemoKok</span></span></div>
     <div style="display:flex;align-items:center"><span class="ver" id="ver" aria-label="버전"></span>
-    <div class="langs" role="group" aria-label="Language"><button type="button" data-lang="ko" aria-label="한국어" aria-pressed="true">🇰🇷</button><button type="button" data-lang="en" aria-label="English" aria-pressed="false">🇺🇸</button></div>
+    <div class="langs"><button type="button" id="langBtn" data-lang="en" aria-label="Switch to English">🇰🇷</button></div>
     <button class="iconbtn" data-act="settings" aria-label="설정"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
 
@@ -285,7 +284,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.6.0"></script>
-<script type="module" src="app.js?v=1.6.0"></script>
+<script src="parser.js?v=1.6.1"></script>
+<script type="module" src="app.js?v=1.6.1"></script>
 </body>
 </html>
