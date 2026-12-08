@@ -25,7 +25,7 @@
    PICTURE: the working app itself — composer on top, hanging-time schedule below
    COLOUR and TYPE: white or ink-dark ground, one coral accent for anything scheduled; Pretendard
    LAYOUT: phone column ≤560px, bottom tab bar, full-screen sheets for detail */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--card:light-dark(#fff,#1a1c1f);--soft:light-dark(#f5f5f2,#212328);--ink:light-dark(#16171a,#ecedee);--sub:light-dark(#6b6e75,#9a9da4);--line:light-dark(#e8e8e4,#2d3035);--acc:light-dark(#ec4f2a,#ff7a55);--accs:light-dark(#ffece5,#3a2119);--mark:light-dark(#ffe1d6,#4a2a1f);--ok:light-dark(#1f8a5b,#4cc38a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--card:light-dark(#fff,#1a1c1f);--soft:light-dark(#f5f5f2,#212328);--ink:light-dark(#16171a,#ecedee);--sub:light-dark(#6b6e75,#9a9da4);--line:light-dark(#e8e8e4,#2d3035);--acc:light-dark(#ec4f2a,#ff7a55);--accs:light-dark(#ffece5,#3a2119);--mark:light-dark(#ffe1d6,#4a2a1f);--ok:light-dark(#1f8a5b,#4cc38a);--sh:light-dark(#2f6fde,#6ea4ff);--shs:light-dark(#e6eefc,#1c2a44)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-skin=light]{color-scheme:light}:root[data-skin=dark]{color-scheme:dark}
 :root[data-skin=paper]{color-scheme:light;--bg:#f7f2e6;--card:#fffcf4;--soft:#efe8d8;--line:#e3d9c3;--ink:#2a2620;--sub:#7a7262;--acc:#c64f2d;--accs:#f6e2d6;--mark:#f2d8c6}
@@ -79,6 +79,22 @@ h2 b{color:var(--ink);font-size:16px}
 .chip.tag,.chip.per{cursor:pointer}
 .ndot{width:9px;height:9px;border-radius:50%;background:var(--acc);display:inline-block;margin-right:8px;vertical-align:middle;position:relative;top:-1px}
 .ndot.a{background:var(--ok)}
+.ndot.shd{background:var(--sh)}
+.day .dots i.shd{background:var(--sh)}
+.evr.sh .b{border-left-color:var(--sh)}
+.chip.shc{background:var(--shs);color:var(--sh);font-weight:600;display:inline-flex;align-items:center;gap:4px;padding-left:3px}
+.ini{width:18px;height:18px;border-radius:50%;background:var(--sh);color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1;flex:none}
+.ini.big{width:32px;height:32px;font-size:14px}
+.share-tg{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 8px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;color:var(--sub);font-size:14px}
+.share-tg i{width:30px;height:18px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}
+.share-tg i::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.share-tg[aria-pressed=true]{border-color:var(--sh);color:var(--sh);background:var(--shs)}
+.share-tg[aria-pressed=true] i{background:var(--sh)}.share-tg[aria-pressed=true] i::after{transform:translateX(12px)}
+.sharebox{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+.sharebox.on{border-color:var(--sh);background:var(--shs)}
+.sharebox b{display:block;font-size:14px}.sharebox span{font-size:13px;color:var(--sub)}
+.mems{display:flex;flex-wrap:wrap;gap:10px}.mem{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+
 .evc{display:inline-flex;align-items:center;gap:3px;color:var(--acc)}
 .evc svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .evc b{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;line-height:1}
@@ -225,7 +241,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.0.11"></script>
-<script type="module" src="app.js?v=1.0.11"></script>
+<script src="parser.js?v=1.1.0"></script>
+<script type="module" src="app.js?v=1.1.0"></script>
 </body>
 </html>
