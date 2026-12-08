@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.20';
+const APP_VERSION = '1.1.21';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -200,7 +200,7 @@ function vCal() {
     <b>${calM.getFullYear()}년 ${calM.getMonth() + 1}월</b>
     <button class="iconbtn" data-cal="1" aria-label="다음 달"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
   <div class="grid">${cells}</div>
-  <h2><b>${esc(fullDay(calSel))}</b><button class="link" data-cal="0">오늘로</button></h2>
+  <h2><b>${esc(fullDay(calSel))}</b><button class="todaybtn${calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="오늘로"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : '<div class="empty">이날은 일정이 없어요.</div>'}
   ${made.length ? `<h2><b style="font-weight:400">${(d => `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 노트`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`;
 }
