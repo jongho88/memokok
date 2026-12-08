@@ -217,6 +217,16 @@ h2 b{color:var(--ink);font-size:16px}
 .nl a{color:var(--acc);font-weight:600;cursor:pointer;text-decoration:none}
 .editor{min-height:45vh;font-size:17px;border:1.5px solid var(--line);border-radius:16px;padding:14px;background:var(--card)}
 .editor:focus{border-color:var(--acc)}
+.edh{font-size:13px;color:var(--sub);margin:26px 0 0;font-weight:500}
+.edc{background:var(--soft);border-radius:16px;padding:14px 16px 12px;margin-top:8px}
+.edt{font-size:17px;font-weight:600;line-height:1.35;margin-bottom:8px}
+.edr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.edr label{width:34px;flex:none;font-size:13px;color:var(--sub)}
+.edr input,.edr select{height:38px;min-width:0;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 10px;-webkit-appearance:none;appearance:none;text-align:left}
+.edr input[type=date]{flex:1.7 1 0;width:0}.edr input[type=time]{flex:1 1 0;width:0}
+.edr select{flex:1;width:0}.edr select.none{color:var(--sub)}
+.edb{display:flex;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.edb .btn{min-height:38px;font-size:14px;padding:0 14px}
 .box{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}
 .box .tt{font-weight:700;margin-bottom:8px}
 .ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}.ctl select{grid-column:1/-1}
@@ -259,7 +269,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.4.2"></script>
-<script type="module" src="app.js?v=1.4.2"></script>
+<script src="parser.js?v=1.5.0"></script>
+<script type="module" src="app.js?v=1.5.0"></script>
 </body>
 </html>

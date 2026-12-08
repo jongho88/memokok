@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.5.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -141,7 +141,7 @@ function evRow(e, ds, opts = {}) {
   e.tags.forEach(t => meta.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`));
   const log = e.logs[ds] ? `<div class="log"><b>기록</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
-    <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : '<b class="all">종일</b>'}</div>
+    <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : '<b class="all">종일</b>'}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
     <div class="b"><div class="ttl">${esc(e.title)}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 function noteRow(n) {
@@ -262,11 +262,13 @@ function shNote(c) {
     : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? '공유 중' : '나만 보는 노트'}</b><span>${hasShTag(n.text) ? '#우리, #함께, #공유 태그가 있어서 공유돼요.' : isShared(n) ? (space ? esc(space.name) : '일정 공유') + ' 사람들이 함께 봐요.' : '켜면 가족 공간 사람들도 보고 고칠 수 있어요.'}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>함께</button></div>`) : ''}
   ${sg.map(s => `<div class="box"><div class="tt">애매한 날짜가 있어요</div><div class="muted" style="margin-bottom:8px">“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">일정으로 추가</button><button class="btn sm ghost" data-ign="${s.key}">무시</button></div></div>`).join('')}
-  ${evs.length ? `<h2><b>이 노트에서 만든 일정</b><span>${evs.length}개</span></h2>` : ''}
-  ${evs.map(e => `<div class="box"><div class="tt">${esc(e.title)}</div>
-    <div class="ctl"><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="날짜">${e.end ? `<input type="date" value="${e.end}" data-ef="${e.id}|end" aria-label="끝나는 날">` : ''}<input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="시간"><select data-ef="${e.id}|repeat" aria-label="반복">
-      ${[['', '반복 없음'], ['daily', '매일'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매달'], ['yearly', '매년']].map(([v, l]) => `<option value="${v}" ${(e.repeat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div class="btns"><button class="btn sm line" data-ics="${e.id}">내 캘린더에 넣기</button><button class="btn sm ghost" data-unev="${e.id}">일정에서 빼기</button></div>
+  ${evs.length ? `<div class="edh">이 노트에서 만든 일정 · ${evs.length}개</div>` : ''}
+  ${evs.map(e => `<div class="edc"><div class="edt">${esc(e.title)}</div>
+    <div class="edr"><label>시작</label><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="시작 날짜"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="시작 시간"></div>
+    <div class="edr"><label>끝</label><input type="date" value="${e.end || ''}" data-ef="${e.id}|end" aria-label="끝나는 날"><input type="time" value="${e.endTime || ''}" data-ef="${e.id}|endTime" aria-label="끝나는 시간"></div>
+    <div class="edr"><label>반복</label><select class="${e.repeat ? '' : 'none'}" data-ef="${e.id}|repeat" aria-label="반복">
+      ${[['', '반복 안 함'], ['daily', '매일'], ['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매달'], ['yearly', '매년']].map(([v, l]) => `<option value="${v}" ${(e.repeat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="edb"><button class="btn sm line" data-ics="${e.id}">내 캘린더에 넣기</button><button class="btn sm ghost" data-unev="${e.id}">일정에서 빼기</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
 }
 function shCol(c) {
@@ -328,8 +330,14 @@ function icsOf(evs) {
   for (const e of evs) {
     const d = e.date.replace(/-/g, '');
     L.push('BEGIN:VEVENT', `UID:${e.id}@memokok`, `DTSTAMP:${st}`, `SUMMARY:${e.title.replace(/[\\;,]/g, m => '\\' + m)}`);
-    if (e.end && !e.repeat) L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.end), 1)).replace(/-/g, '')}`);
-    else if (e.time) { const [h, m] = e.time.split(':').map(Number), eh = Math.min(23, h + 1); L.push(`DTSTART:${d}T${MK.pad(h)}${MK.pad(m)}00`, `DTEND:${d}T${MK.pad(eh)}${MK.pad(eh === h ? 59 : m)}00`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e.title.replace(/[\\;,]/g, m => '\\' + m), 'TRIGGER:-PT10M', 'END:VALARM'); }
+    const multi = e.end && !e.repeat, ed = (multi ? e.end : e.date).replace(/-/g, ''), hm = t => t.replace(':', '') + '00';
+    if (e.time || e.endTime) {
+      const st = e.time || '00:00'; let et = e.endTime;
+      if (!et) { if (multi) et = '23:59'; else { const [h, m] = st.split(':').map(Number), eh = Math.min(23, h + 1); et = `${MK.pad(eh)}:${MK.pad(eh === h ? 59 : m)}`; } }
+      L.push(`DTSTART:${d}T${hm(st)}`, `DTEND:${ed}T${hm(et)}`);
+      if (e.time) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e.title.replace(/[\\;,]/g, m => '\\' + m), 'TRIGGER:-PT10M', 'END:VALARM');
+    }
+    else if (multi) L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.end), 1)).replace(/-/g, '')}`);
     else L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.date), 1)).replace(/-/g, '')}`);
     if (e.repeat) L.push('RRULE:' + fr[e.repeat]);
     L.push('END:VEVENT');
