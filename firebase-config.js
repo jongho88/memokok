@@ -21,4 +21,4 @@ export const appUrl = 'https://memokok.pages.dev/';
 
 // 카카오 JavaScript 키 — 카카오디벨로퍼스 > 내 애플리케이션 > [앱] > [플랫폼 키] > JavaScript 키.
 // 비워 두면 "카카오톡으로 보내기" 대신 휴대폰 기본 공유 화면이 열려요.
-export const kakaoJsKey = '';
+export const kakaoJsKey = 'f15dc7f92a79c3dae7855c1140eb819b';
