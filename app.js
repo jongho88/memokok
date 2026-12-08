@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -263,7 +263,8 @@ function shNote(c) {
   ${sg.map(s => `<div class="box"><div class="tt">애매한 날짜가 있어요</div><div class="muted" style="margin-bottom:8px">“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">일정으로 추가</button><button class="btn sm ghost" data-ign="${s.key}">무시</button></div></div>`).join('')}
   ${evs.length ? `<div class="edh">이 노트에서 만든 일정 · ${evs.length}개</div>` : ''}
-  ${evs.map(e => `<div class="edc"><div class="edt">${esc(e.title)}</div>
+  ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${esc(e.title)}</div>
+    <div class="edr"><label>종일</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="종일"></button></div>
     <div class="edr"><label>시작</label><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="시작 날짜"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="시작 시간"></div>
     <div class="edr"><label>끝</label><input type="date" value="${e.end || ''}" data-ef="${e.id}|end" aria-label="끝나는 날"><input type="time" value="${e.endTime || ''}" data-ef="${e.id}|endTime" aria-label="끝나는 시간"></div>
     <div class="edr"><label>반복</label><select class="${e.repeat ? '' : 'none'}" data-ef="${e.id}|repeat" aria-label="반복">
@@ -585,6 +586,7 @@ document.addEventListener('click', ev => {
     case 'copyLink': copyLink(); break;
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = '로그인하지 못했어요. (' + (e.code || e.message) + ')'; render(); }); break;
+    case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
     case 'logout': Cloud.signOut().then(() => location.reload()); break;
     case 'delAcct': if (el.dataset.sure) { el.textContent = '삭제하는 중…'; Cloud.deleteAccount().then(() => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }, e => toast('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (' + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = '노트와 계정을 모두 지울까요?'; } break;
     case 'copy': { const tx = $('#expTx'); tx.select(); (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).then(() => toast('복사했어요.'), () => toast('텍스트를 길게 눌러 직접 복사해 주세요.')); break; }
