@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.8';
+const APP_VERSION = '1.1.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -166,7 +166,7 @@ function vToday() {
     if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}<span>${d.getMonth() + 1}/${d.getDate()} ${WD[d.getDay()]}</span></div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
   }
   const recent = live().sort((a, b) => b.u - a.u).slice(0, 3);
-  return `<h1>${(d => esc(`${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`))(MK.fromYmd(ts))}</h1>
+  return `<h1 class="stk">${(d => esc(`${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">예시 노트가 들어 있어요. <button data-act="clearSample">예시 지우기</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" placeholder="생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수"></textarea>
     <div class="chips" id="cmpChips"></div>
@@ -663,4 +663,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     t.setSelectionRange(pos, pos); t.focus();
     t.dispatchEvent(new Event('input', { bubbles: true }));
   });
+})();
+
+// 상단 고정 높이 측정 (날짜 제목을 헤더 바로 아래에 붙임)
+(function () {
+  const set = () => { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); };
+  window.addEventListener('resize', set); window.addEventListener('load', set); setTimeout(set, 300);
 })();
