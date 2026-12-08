@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.4';
+const APP_VERSION = '1.5.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -531,7 +531,7 @@ document.addEventListener('click', ev => {
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
   if (d.day) { calSel = d.day; render(); return; }
-  if (d.cal) { const t = todayD(); if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); } else calM = new Date(calM.getFullYear(), calM.getMonth() + +d.cal, 1); render(); return; }
+  if (d.cal) { const t = todayD(); if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); } else moveMonth(+d.cal); render(); return; }
   if (d.rsave || d.rskip) {
     const [id, ds] = (d.rsave || d.rskip).split('|'), e = S.ev[id]; if (!e) return;
     if (d.rsave) { const inp = document.querySelector(`[data-rf="${CSS.escape(id + '|' + ds)}"]`); const v = inp.value.trim(); if (!v) { inp.focus(); return; } e.logs[ds] = v; toast('기록했어요. 노트와 사람 페이지에서 볼 수 있어요.'); }
@@ -622,6 +622,13 @@ document.addEventListener('change', ev => {
   new MutationObserver(() => fit(document.getElementById('ed'))).observe(document.body, { childList: true, subtree: true });
 })();
 
+// 달을 넘기면 아래 일정 목록도 그 달로: 오늘이 있는 달이면 오늘, 아니면 1일 선택
+function moveMonth(n) {
+  calM = new Date(calM.getFullYear(), calM.getMonth() + n, 1);
+  const t = todayD();
+  calSel = (calM.getFullYear() === t.getFullYear() && calM.getMonth() === t.getMonth()) ? MK.ymd(t) : MK.ymd(calM);
+}
+
 // 달력 좌우로 밀어서 달 이동
 (function () {
   let sx = 0, sy = 0, on = false;
@@ -633,7 +640,7 @@ document.addEventListener('change', ev => {
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     if (!calM) return;
-    calM = new Date(calM.getFullYear(), calM.getMonth() + (dx < 0 ? 1 : -1), 1); render();
+    moveMonth(dx < 0 ? 1 : -1); render();
   }, { passive: true });
 })();
 
