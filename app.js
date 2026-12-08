@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.14';
+const APP_VERSION = '1.1.15';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -176,7 +176,7 @@ function vToday() {
   ${todayEv.length ? `<div class="list">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty">오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.</div>`}
   <h2><b>할 일</b><span>${tds.length}개</span></h2>
   ${tds.length ? `<div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : `<div class="empty">노트에 <code>[ ] 우유 사기</code>처럼 적으면 여기 모여요.</div>`}
-  <h2><b>다가오는 일정</b><span>7일</span></h2>${up || '<div class="empty">앞으로 7일 동안 일정이 없어요.</div>'}
+  <h2><b>다가오는 한 주 일정</b></h2>${up || '<div class="empty">앞으로 일주일 동안 일정이 없어요.</div>'}
   <h2><b>최근 노트</b><button class="link" data-tab="notes">전체 보기</button></h2><div class="list">${recent.map(noteRow).join('') || '<div class="empty">아직 노트가 없어요.</div>'}</div>`;
 }
 function vNotes() {
