@@ -1,5 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
+const APP_VERSION = '1.0.8';
 {
+document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 let KEY = 'memokok.v1.local', user = null, authErr = '', booted = false;
@@ -280,7 +282,7 @@ function shSettings() {
     ${tr.length ? `<div class="list">${tr.map(n => `<div class="todo"><span class="tx">${esc(n.text.split('\n')[0] || '빈 노트')}<br><span class="muted">${Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5))}일 남음</span></span><button class="btn sm ghost" data-restore="${n.id}">복원</button><button class="btn sm danger" data-purge="${n.id}">영구 삭제</button></div>`).join('')}</div>` : '<div class="empty">휴지통이 비어 있어요.</div>'}</div>
   <div class="set"><h3>메모콕 응원하기</h3><p>메모콕은 광고 없이 무료예요. 마음에 드시면 커피 한 잔으로 응원해 주세요. (출시 때 실제 링크로 연결돼요.)</p><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.buymeacoffee.com" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
   <div class="set"><h3>초기화</h3><p>이 기기에 저장된 내용을 지워요.</p><div class="btns"><button class="btn sm danger" data-act="wipe">모두 지우기</button>${user ? '<button class="btn sm danger" data-act="delAcct">계정 삭제</button>' : ''}</div></div>
-  <p class="muted">MemoKok · 날짜 인식은 기기 안에서만 처리돼요.</p>`;
+  <p class="muted">MemoKok v${APP_VERSION} · 날짜 인식은 기기 안에서만 처리돼요.</p>`;
 }
 
 /* ---------- export ---------- */
