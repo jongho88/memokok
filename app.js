@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.5.8';
+const APP_VERSION = '1.5.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -241,7 +241,8 @@ function renderSheet() {
   $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : shSettings();
   if (c.type === 'note' && c.edit) { const ta = $('#ed'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
-const back = `<button class="iconbtn" data-act="close" aria-label="뒤로"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>`;
+const backLabel = () => ({ today: '오늘', notes: '노트', cal: '달력', col: '모음' }[tab] || '뒤로');
+const backBtn = () => `<button class="backb" data-act="close" aria-label="${backLabel()}(으)로 돌아가기"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
 function lineHTML(line, i, n) {
   const m = line.match(MK.TODO_RE);
   const p = m ? null : MK.parse(line, new Date(n.c));
@@ -254,13 +255,13 @@ function lineHTML(line, i, n) {
 }
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
-  if (c.edit) return `<div class="sh-top">${back}<div class="sp"></div><button class="btn ghost sm" data-act="cancelEdit">취소</button><button class="btn sm" data-act="saveEdit">저장</button></div>
+  if (c.edit) return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn ghost sm" data-act="cancelEdit">취소</button><button class="btn sm" data-act="saveEdit">저장</button></div>
     <textarea class="editor" id="ed" aria-label="노트 내용">${esc(n.text)}</textarea><div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>
     <p class="muted">날짜를 고쳐 쓴 줄은 새 일정으로 다시 만들어져요.</p>`;
   const evs = evLive().filter(e => e.noteId === n.id).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
   const d = new Date(n.c), u = new Date(n.u);
-  return `<div class="sh-top">${back}<div class="sp"></div><button class="btn line sm" data-act="edit">편집</button><button class="btn danger sm" data-act="trash">삭제</button></div>
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm" data-act="edit">편집</button><button class="btn danger sm" data-act="trash">삭제</button></div>
   <div class="nbody">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}</p>
   ${spaceId ? (n.by && user && n.by !== user.uid ? `<div class="sharebox on"><div><b>공유된 노트</b><span>${esc(nameOf(n.by))}님이 공유한 노트예요. 같이 고칠 수 있어요.</span></div></div>`
@@ -284,7 +285,7 @@ function shCol(c) {
   const logs = evs.flatMap(e => Object.entries(e.logs).map(([ds, tx]) => ({ e, ds, tx }))).sort((a, b) => b.ds.localeCompare(a.ds));
   const re = new RegExp((isT ? '#' : '@') + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'u');
   const ns = live().filter(n => re.test(n.text)).sort((a, b) => b.u - a.u);
-  return `<div class="sh-top">${back}<div class="sp"></div></div>
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div></div>
   <h1>${isT ? '#' : '@'}${esc(key)}</h1>
   <h2><b>다가오는 일정</b><span>60일</span></h2>${occ.length ? `<div class="list">${occ.map(o => evRow(o.e, o.ds, { showDay: true })).join('')}</div>` : '<div class="empty">다가오는 일정이 없어요.</div>'}
   ${logs.length ? `<h2><b>지난 기록</b></h2>${logs.map(l => `<div class="log"><b>${esc(fmtDay(l.ds))} · ${esc(l.e.title)}</b>${esc(l.tx)}</div>`).join('')}` : ''}
@@ -303,7 +304,7 @@ function shSettings() {
   const sk = S.skin || 'auto';
   const skins = [['auto', '자동', 'linear-gradient(90deg,#fff 50%,#111 50%)'], ['light', '기본', '#fff'], ['dark', '다크', '#16171a'], ['paper', '종이', '#f7f2e6'], ['mint', '민트', '#dcf3e8']];
   const tr = S.notes.filter(n => n.del).sort((a, b) => b.del - a.del);
-  return `<div class="sh-top">${back}<div class="sp"></div></div><h1>설정</h1>
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div></div><h1>설정</h1>
   <!-- 응원하기(Buy Me a Coffee): 링크 준비되면 다시 켜기
   <div class="set"><h3>메모콕 응원하기</h3><p>메모콕은 광고 없이 무료예요. 마음에 드시면 커피 한 잔으로 응원해 주세요. (출시 때 실제 링크로 연결돼요.)</p><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.buymeacoffee.com" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
   -->
