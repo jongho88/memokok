@@ -1,5 +1,5 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
-const APP_VERSION = '1.1.15';
+const APP_VERSION = '1.1.16';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -163,7 +163,7 @@ function vToday() {
   let up = '';
   for (let i = 1; i <= 7; i++) {
     const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
-    if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}<span>${d.getMonth() + 1}/${d.getDate()} ${WD[d.getDay()]}</span></div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
+    if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}${i <= 2 ? `<span>${d.getMonth() + 1}/${d.getDate()} ${WD[d.getDay()]}</span>` : ''}</div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
   }
   const recent = live().sort((a, b) => b.u - a.u).slice(0, 3);
   return `<h1 class="stk">${(d => esc(`${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`))(MK.fromYmd(ts))}</h1>
