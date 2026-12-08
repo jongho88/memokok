@@ -1,17 +1,17 @@
 # MemoKok 메모콕
 
-적기만 하면 일정이 되는 노트. 주소: **https://memokok.pages.dev**
+적기만 하면 일정이 되는 메모. 주소: **https://memokok.pages.dev**
 
 ## 파일 구성
 
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` | 화면과 디자인 |
-| `app.js` | 앱 동작 (오늘·노트·달력·모음, 할 일, 기념일, 기록, 내보내기, 휴지통, 공유, QR) |
+| `app.js` | 앱 동작 (오늘·메모·달력·모음, 할 일, 기념일, 기록, 내보내기, 휴지통, 공유, QR) |
 | `parser.js` | 날짜·시간·반복 인식기 (한국어 + 영어, 기기 안에서만 처리) |
 | `cloud.js` | Firebase 로그인(구글/애플)과 동기화 |
 | `firebase-config.js` | **설정 파일** — Firebase 값(입력 완료), 앱 주소, 카카오 JavaScript 키 |
-| `firestore.rules` | 내 노트는 나만 읽고 쓰게 하는 보안 규칙 |
+| `firestore.rules` | 내 메모는 나만 읽고 쓰게 하는 보안 규칙 |
 | `manifest.webmanifest`, `sw.js`, `icons/` | 홈 화면 설치, 오프라인 동작, 공유 이미지 |
 
 ---
@@ -65,4 +65,4 @@ Safari로 `https://memokok.pages.dev` 열기 → **공유 → 홈 화면에 추�
 - **QR 코드**: 오른쪽 위 QR 아이콘이나 설정 → 메모콕 공유하기 → QR 코드 보기. 다른 폰 카메라로 찍으면 앱이 열려요.
 - **예시 데이터 없음**: 새 사용자는 빈 화면에서 시작해요.
 - **애플 로그인**: Apple Developer 계정이 생기면 Firebase에서 Apple을 켜고 `appleSignIn = true`.
-- **데이터 구조**: `users/{uid}/notes/{noteId}` 문서 하나에 노트와 그 노트의 일정이 함께 저장돼요.
+- **데이터 구조**: `users/{uid}/notes/{noteId}` 문서 하나에 메모와 그 메모의 일정이 함께 저장돼요.

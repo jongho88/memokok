@@ -85,8 +85,18 @@ function build(y) {
   return out;
 }
 
-// mode: 'off' | 'us' | 'kr' | 'both'
-function holidaysOn(ds, mode) {
+const EN = {
+  '새해 첫날': "New Year's Day", '마틴 루터 킹 데이': 'Martin Luther King Jr. Day', '대통령의 날': "Presidents' Day", '메모리얼 데이': 'Memorial Day', '준틴스': 'Juneteenth',
+  '독립기념일': 'Independence Day', '노동절': 'Labor Day', '콜럼버스 데이': 'Columbus Day', '재향군인의 날': 'Veterans Day', '추수감사절': 'Thanksgiving', '크리스마스': 'Christmas',
+  '밸런타인데이': "Valentine's Day", '부활절': 'Easter', '어머니의 날': "Mother's Day", '아버지의 날': "Father's Day", '핼러윈': 'Halloween',
+  '삼일절': 'Independence Movement Day', '어린이날': "Children's Day", '현충일': 'Korean Memorial Day', '광복절': 'Liberation Day', '개천절': 'National Foundation Day', '한글날': 'Hangul Day',
+  '설날': 'Seollal (Lunar New Year)', '설날 연휴': 'Seollal holiday', '부처님오신날': "Buddha's Birthday", '추석': 'Chuseok', '추석 연휴': 'Chuseok holiday',
+  '근로자의 날': 'Workers\' Day', '어버이날': "Parents' Day", '스승의 날': "Teachers' Day", '제헌절': 'Constitution Day'
+};
+const trName = n => n.endsWith(' 대체공휴일') ? (EN[n.slice(0, -6)] || n.slice(0, -6)) + ' (observed)' : (EN[n] || n);
+
+// mode: 'off' | 'us' | 'kr' | 'both'  /  lang: 'ko' | 'en'
+function holidaysOn(ds, mode, lang) {
   if (!mode || mode === 'off') return [];
   const y = +ds.slice(0, 4);
   if (!cache[y]) cache[y] = build(y);
@@ -96,6 +106,6 @@ function holidaysOn(ds, mode) {
     if (seen.has(h.name)) { const f = res.find(x => x.name === h.name); if (f) f.c = 'both'; return; }
     seen.add(h.name); res.push({ ...h });
   });
-  return res;
+  return lang === 'en' ? res.map(h => ({ ...h, name: trName(h.name) })) : res;
 }
 export { holidaysOn };

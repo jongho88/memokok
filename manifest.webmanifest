@@ -1,7 +1,7 @@
 {
   "name": "MemoKok 메모콕",
   "short_name": "메모콕",
-  "description": "적기만 하면 일정이 되는 노트",
+  "description": "적기만 하면 일정이 되는 메모",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
