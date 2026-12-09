@@ -1,6 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.8.0';
+import { createStore, browserStorage } from './store.js';
+const APP_VERSION = '1.8.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -12,7 +13,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hols = ds => holidaysOn(ds, holMode(), LANG);
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
-let repCustom = null, KEY = 'memokok.v1.local', user = null, authErr = '', booted = false, pendingUser = false;
+let repCustom = null, user = null, authErr = '';
 let spaceId = null, space = null, cmpShare = false, invite = null;
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const rep = k => MK.Repeat.label(k, LANG);
@@ -23,9 +24,9 @@ const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
 let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', sheetCtx = null;
 
-function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; }
-function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function save() { saveLocal(); if (user && !pendingUser) Cloud.push(S, user.uid, saveLocal, spaceId); }
+// 기기 저장·로그인 기다리기·동기화는 store.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
+const store = createStore({ storage: browserStorage(), cloud: Cloud, normalize: D => refreshTitles(D), spaceId: () => spaceId });
+const save = () => store.save(), saveLocal = () => store.saveLocal();
 const me = () => ({ name: (user && (user.name || (user.email || '').split('@')[0])) || L('나', 'Me') });
 const initialOf = uid => { const m = space && space.memberInfo && space.memberInfo[uid]; return [...((m && m.name) || '?')][0]; };
 const nameOf = uid => { const m = space && space.memberInfo && space.memberInfo[uid]; return (m && m.name) || L('가족', 'Member'); };
@@ -75,10 +76,10 @@ function syncNote(n) {
   return { created, sugg };
 }
 // 예전에 저장된 일정 제목·태그·사람을 지금 읽기 규칙으로 다시 맞춰요. (제목은 직접 고칠 수 없어서 항상 메모 글에서 나와요)
-function refreshTitles() {
+function refreshTitles(D = S) {
   let ch = false;
-  for (const e of Object.values(S.ev)) {
-    const n = noteById(e.noteId); if (!n) continue;
+  for (const e of Object.values(D.ev)) {
+    const n = D.notes.find(x => x.id === e.noteId); if (!n) continue;
     const line = n.text.split('\n').find(l => MK.hash(l) === e.key); if (line == null) continue;
     const r = MK.read(line, new Date(n.c)); if (!r.when || r.todo) continue;
     if (r.title !== e.title || JSON.stringify(r.tags) !== JSON.stringify(e.tags) || JSON.stringify(r.people) !== JSON.stringify(e.people)) { e.title = r.title; e.tags = r.tags; e.people = r.people; ch = true; }
@@ -571,7 +572,7 @@ function seed() {
     '매주 수요일 저녁 7시 성경공부 #교회\n이번 주 범위는 요한복음 3장',
     '내일 오후 3시 치과 정기검진 #건강\n[ ] 보험카드 챙기기'
   ];
-  S = { notes: [], ev: {}, skin: S ? S.skin : 'auto', sample: true, seeded: true };
+  S = store.reset({ notes: [], ev: {}, skin: S ? S.skin : 'auto', sample: true, seeded: true });
   texts.forEach((tx, i) => { const n = { id: uid() + i, text: tx, c: base - (texts.length - i) * 3600e3, u: base - (texts.length - i) * 3600e3, del: null, ign: [], acc: [] }; S.notes.unshift(n); });
   S.notes.forEach(n => syncNote(n));
   save();
@@ -580,7 +581,7 @@ function applySkin() { const s = S.skin || 'auto'; if (s === 'auto') document.do
 
 /* ---------- render ---------- */
 function vGate() {
-  if (!booted && !authErr) return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><p class="muted">${L('불러오는 중…', 'Loading…')}</p></div>`;
+  if (!store.ready && !authErr) return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><p class="muted">${L('불러오는 중…', 'Loading…')}</p></div>`;
   return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><h1>${L('메모콕', 'MemoKok')}</h1><p class="lead">${L('적기만 하면 일정이 되는 메모', 'Write it, and it’s scheduled')}</p>
     <p class="muted gtxt">${L('“금요일 7시 교회 모임”이라고 쓰면<br>달력에 콕, 일정이 잡혀요.<br>시간, 요일, 날짜를 자동으로 인식해요.<br>태그(#, @)를 사용하면 더 편해요.', 'Type “Friday 7pm church meetup” and<br>it lands on your calendar.<br>Times, weekdays and dates are recognized automatically.<br>Tags (#, @) make it even easier.')}</p>
     <div class="gate-btns"><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
@@ -654,8 +655,8 @@ document.addEventListener('click', ev => {
       toast(r.created.length ? L(`일정 ${r.created.length}개를 새로 만들었어요.`, `${r.created.length} new event${r.created.length > 1 ? 's' : ''} created.`) : L('저장했어요.', 'Saved.')); break;
     }
     case 'trash': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = L('정말 삭제할까요?', 'Delete this note?'); setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = L('삭제', 'Delete'); } }, 4000); break; } const id = n.id; n.del = Date.now(); save(); closeSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }
-    case 'clearSample': S = { notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }; save(); render(); toast(L('예시를 지웠어요. 이제 직접 써 보세요.', 'Samples cleared. Now write your own!')); break;
-    case 'wipe': if (el.dataset.sure) { S = { notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }; save(); closeSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 모두 지울까요?', 'Erase everything?'); } break;
+    case 'clearSample': S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); render(); toast(L('예시를 지웠어요. 이제 직접 써 보세요.', 'Samples cleared. Now write your own!')); break;
+    case 'wipe': if (el.dataset.sure) { S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); closeSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 모두 지울까요?', 'Erase everything?'); } break;
     case 'expMd': showExport(L('메모 내보내기', 'Export notes'), live().sort((a, b) => a.c - b.c).map(x => `## ${new Date(x.c).toLocaleString(LOC())}\n\n${x.text}\n`).join('\n'), L('모든 메모를 마크다운 텍스트로 모았어요.', 'All your notes gathered as Markdown text.'), { name: 'memokok-notes.md', type: 'text/markdown' }); break;
     case 'expIcs': showExport(L('일정 내보내기', 'Export events'), icsOf(evLive()), L('모든 일정(반복 포함)이 캘린더 파일 하나에 들어 있어요. 어떤 캘린더 앱에서든 열려요.', 'All events (including repeats) in one calendar file. Opens in any calendar app.'), { name: 'memokok-calendar.ics', type: 'text/calendar' }); break;
     case 'cmpShare': cmpShare = !cmpShare; el.setAttribute('aria-pressed', cmpShare); break;
@@ -681,8 +682,8 @@ document.addEventListener('click', ev => {
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.Repeat.make(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
     case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; repCustom = null; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
-    case 'logout': try { localStorage.removeItem('memokok.lastUser'); } catch (e) {} Cloud.signOut().then(() => location.reload()); break;
-    case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); Cloud.deleteAccount().then(() => { try { localStorage.removeItem(KEY); localStorage.removeItem('memokok.lastUser'); } catch (e) {} location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); } break;
+    case 'logout': store.signOut().then(() => location.reload()); break;
+    case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); store.deleteAccount().then(() => { location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); } break;
     case 'copy': { const tx = $('#expTx'); tx.select(); (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).then(() => toast(L('복사했어요.', 'Copied.')), () => toast(L('텍스트를 길게 눌러 직접 복사해 주세요.', 'Press and hold the text to copy it.'))); break; }
     case 'dlgClose': $('#dlg').hidden = true; break;
   }
@@ -739,42 +740,7 @@ function moveMonth(n) {
   }, { passive: true });
 })();
 
-function applyRemote(list, meta) {
-  let changed = false;
-  const fromSpace = meta.src === 's';
-  for (const c of list) {
-    const loc = noteById(c.id);
-    if (c.type === 'removed') {
-      if (loc && isShared(loc) === fromSpace) { S.notes = S.notes.filter(n => n.id !== c.id); dropEv(c.id); changed = true; }
-      continue;
-    }
-    const r = c.data;
-    if (!loc || (r.rev || 0) > (loc.rev || 0)) {
-      if (loc) S.notes = S.notes.filter(n => n.id !== c.id);
-      const note = r.note; if (fromSpace) { note.shared = true; if (!note.by) note.by = r.by; }
-      S.notes.push(note); dropEv(c.id); for (const e of r.ev || []) S.ev[e.id] = e; changed = true;
-    }
-  }
-  if (meta.initialServer) {
-    save();
-  }
-  if (changed) { refreshTitles(); saveLocal(); render(); }
-}
-function startSync(u) {
-  Cloud.subscribe(u.uid, applyRemote);
-  Cloud.getSpaceId(u.uid).then(id => { if (id) attachSpace(id); else if (S.notes.some(n => n.shared)) detachSpace(); }).finally(checkInvite);
-}
-function boot(u, cached) {
-  user = u; booted = true;
-  KEY = 'memokok.v1.' + (u ? u.uid : 'local');
-  S = load();
-  if (!S || !S.notes) S = { notes: [], ev: {}, skin: 'auto', sample: false, seeded: true };
-  const cut = Date.now() - 30 * 864e5;
-  S.notes = S.notes.filter(n => !n.del || n.del > cut);
-  if (refreshTitles()) saveLocal();
-  applySkin(); render();
-  if (u && !cached) startSync(u);
-}
+const applyRemote = (list, meta) => store.applyRemote(list, meta);
 function applyLang() {
   document.documentElement.lang = LANG;
   document.title = L('MemoKok 메모콕', 'MemoKok');
@@ -794,18 +760,10 @@ function setLang(l) {
 }
 applyLang();
 { const m = location.hash.match(/^#join-([A-Z0-9]{6,20})$/); if (m) { try { localStorage.setItem('mk.join', m[1]); } catch (e) {} history.replaceState(null, '', location.pathname); } }
-if (Cloud.enabled) {
-  // 마지막으로 로그인한 계정을 기억해 두었다가, 로그인 확인을 기다리지 않고 기기에 저장된 메모를 바로 보여줘요.
-  let lu = null; try { lu = JSON.parse(localStorage.getItem('memokok.lastUser') || 'null'); } catch (e) {}
-  if (lu && lu.uid) { pendingUser = true; boot(lu, true); } else { S = { notes: [], ev: {}, skin: 'auto' }; render(); }
-  Cloud.init((u, err) => {
-    if (u) {
-      try { localStorage.setItem('memokok.lastUser', JSON.stringify(u)); } catch (e) {}
-      if (pendingUser && user && user.uid === u.uid) { pendingUser = false; user = u; startSync(u); } else { pendingUser = false; boot(u); }
-    } else if (err && pendingUser) { /* 인터넷이 안 될 때는 기기에 저장된 메모를 그대로 써요 */ }
-    else { pendingUser = false; user = null; booted = true; authErr = err || authErr; try { localStorage.removeItem('memokok.lastUser'); } catch (e) {} render(); }
-  });
-} else boot(null);
+store.start({
+  onChange() { S = store.data; user = store.user; authErr = store.authErr || authErr; applySkin(); render(); },
+  onSync(u) { Cloud.getSpaceId(u.uid).then(id => { if (id) attachSpace(id); else if (S.notes.some(n => n.shared)) detachSpace(); }).finally(checkInvite); }
+});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
