@@ -235,7 +235,7 @@ const MK = (() => {
     const tm = line.match(TODO_RE), raw = tm ? line.replace(TODO_RE, '') : line;
     const todo = tm ? { done: !!(tm[1] && tm[1].trim()) } : null;
     const when = parse(raw, now);
-    const sureRepeat = !todo && when && !when.amb && when.repeat && when.kind !== 'anniv';
+    const sureRepeat = !todo && when && !when.amb && when.repeat;
     const title = todo
       ? (t => t === '일정' ? raw : t)(title_(line, when && !when.amb ? when : null))
       : when ? title_(line, when) : null;
