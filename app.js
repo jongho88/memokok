@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.9';
+const APP_VERSION = '1.10.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -17,6 +17,7 @@ const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}
 let repCustom = null, user = null, authErr = '', trashAll = false, resetOpen = false;
 let cmpShare = false;
 let backToCal = null; // 달력 '일정 추가'로 왔으면 저장 후 달력으로 돌아감
+let wheel = null; // 일정 날짜·시간 바퀴: { id, which: 'start'|'end', timed, d, h12, ap, mi, dur }
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const rep = k => MK.Repeat.label(k, LANG);
 const evTitle = s => s === '일정' ? L('일정', 'Event') : s;
@@ -289,14 +290,15 @@ function vCol() {
 }
 
 /* ---------- sheets ---------- */
-function openSheet(ctx) { sheetCtx = ctx; $('#sheet').hidden = false; renderSheet(); $('#sheet').scrollTop = 0; }
-function closeSheet() { sheetCtx = null; $('#sheet').hidden = true; render(); }
+function openSheet(ctx) { sheetCtx = ctx; wheel = null; $('#sheet').hidden = false; renderSheet(); $('#sheet').scrollTop = 0; }
+function closeSheet() { sheetCtx = null; wheel = null; $('#sheet').hidden = true; render(); }
 function renderSheet() {
   bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
   $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : shSettings();
   if (c.type === 'note' && c.edit) { const ta = $('#ed'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (wheel) wheelInit();
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
@@ -331,12 +333,106 @@ function shNote(c) {
   ${evs.length ? `<div class="edh">${L('이 메모에서 만든 일정 · ' + evs.length + '개', 'Events from this note · ' + evs.length)}</div>` : ''}
   ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${esc(evTitle(e.title))}</div>
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
-    <div class="edr"><label>${L('시작', 'Start')}</label><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="${L('시작 날짜', 'Start date')}"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="${L('시작 시간', 'Start time')}"></div>
-    <div class="edr"><label>${L('끝', 'End')}</label><input type="date" value="${e.end || ''}" data-ef="${e.id}|end" aria-label="${L('끝나는 날', 'End date')}"><input type="time" value="${e.endTime || ''}" data-ef="${e.id}|endTime" aria-label="${L('끝나는 시간', 'End time')}"></div>
+    <div class="edr"><label>${L('시작', 'Start')}</label>${whBtn(e, 'start')}</div>${wheel && wheel.id === e.id && wheel.which === 'start' ? wheelHTML() : ''}
+    <div class="edr"><label>${L('끝', 'End')}</label>${whBtn(e, 'end')}</div>${wheel && wheel.id === e.id && wheel.which === 'end' ? wheelHTML() : ''}
     <div class="edr"><label>${L('반복', 'Repeat')}</label><div class="reps">${[['', L('안 함', 'None')], ...MK.Repeat.choices.map(r => [r, rep(r)])].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}<button data-act="repCustom" data-id="${e.id}" aria-pressed="${!!MK.Repeat.custom(e.repeat) || repCustom === e.id}">${MK.Repeat.custom(e.repeat) ? rep(e.repeat) : L('직접 입력', 'Custom')}</button></div></div>
     ${repCustom === e.id ? (c => `<div class="edr"><label></label><div class="repc"><input id="repN" type="number" inputmode="numeric" min="1" max="99" value="${c ? c.n : 3}" aria-label="${L('간격', 'Interval')}"><select id="repU" aria-label="${L('단위', 'Unit')}">${MK.Repeat.units.map(u => `<option value="${u}" ${(c ? c.u : 'm') === u ? 'selected' : ''}>${MK.Repeat.unitLabel(u, LANG)}</option>`).join('')}</select><span class="muted">${L('마다', 'each')}</span><button class="btn sm" data-act="repApply" data-id="${e.id}">${L('적용', 'Apply')}</button></div></div>`)(MK.Repeat.custom(e.repeat)) : ''}
     <div class="edb"><button class="btn sm line" data-ics="${e.id}">${L('내 캘린더에 넣기', 'Add to my calendar')}</button><button class="btn sm ghost" data-unev="${e.id}">${L('일정에서 빼기', 'Remove event')}</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
+}
+/* ---------- 날짜·시간 바퀴 (손가락으로 돌려서 고르기) ---------- */
+const WH = 40; // 바퀴 한 칸 높이(px). CSS .wi 높이와 같아야 해요.
+const hm = (h, m) => MK.pad(h) + ':' + MK.pad(m);
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const addMin = (t, m) => { const x = toMin(t) + m; return x < 24 * 60 ? hm(Math.floor(x / 60), x % 60) : null; };
+const durLabel = m => !m ? L('끝 시간 없음', 'No end') : LANG === 'ko' ? (m >= 60 ? `${Math.floor(m / 60)}시간` : '') + (m % 60 ? ` ${m % 60}분` : '') : (m >= 60 ? `${Math.floor(m / 60)} hr` : '') + (m % 60 ? ` ${m % 60} min` : '');
+function wDay(ds) {
+  const d = MK.fromYmd(ds), y = d.getFullYear() !== todayD().getFullYear();
+  if (ds === MK.ymd(todayD())) return L('오늘', 'Today');
+  return LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 (${WDS()[d.getDay()]})` : `${WDS()[d.getDay()]} ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) })}`;
+}
+// 고르는 중인 값(바퀴)에서 24시간 "HH:MM"
+const whTime = w => w.timed ? hm((+w.h12 % 12) + (w.ap === '1' ? 12 : 0), +w.mi) : null;
+function whText(e, which, w) {
+  if (which === 'start') {
+    const d = w ? w.d : e.date, t = w ? whTime(w) : e.time;
+    const et = w ? (w.timed && w.dur && !e.end ? addMin(t, w.dur) : null) : (!e.end ? e.endTime : null);
+    return `${fmtDay(d)} · ${tLabel(t)}${et ? ' – ' + tLabel(et) : ''}`;
+  }
+  const d = w ? w.d : e.end, t = w ? whTime(w) : e.endTime;
+  if (!w && !e.end && !(e.endTime && e.time)) return L('없음', 'None');
+  if (!w && !e.end) return tLabel(e.endTime);
+  return `${fmtDay(d)}${t ? ' · ' + tLabel(t) : ''}`;
+}
+const whBtn = (e, which) => `<button class="edv" data-act="whOpen" data-id="${e.id}" data-which="${which}" aria-expanded="${!!(wheel && wheel.id === e.id && wheel.which === which)}"><span id="${wheel && wheel.id === e.id && wheel.which === which ? 'whPrev' : ''}">${esc(whText(e, which))}</span></button>`;
+function wheelOpen(e, which) {
+  const timed = !!e.time, st = which === 'start';
+  const t = st ? e.time : (e.endTime || (e.time && addMin(e.time, 60)) || e.time);
+  const h = t ? +t.slice(0, 2) : 9, mi = t ? +t.slice(3, 5) : 0;
+  wheel = { id: e.id, which, timed, d: st ? e.date : (e.end || e.date), h12: String(h % 12 || 12), ap: String(+(h >= 12)), mi: String(mi),
+    dur: st && e.time && e.endTime && !e.end ? Math.max(0, toMin(e.endTime) - toMin(e.time)) : 0 };
+}
+function wheelHTML() {
+  const w = wheel, e = S.ev[w.id]; if (!e) return '';
+  const col = (k, items, v, cls = '') => `<div class="wc${cls}" data-wk="${k}" role="listbox">${items.map(([val, lab]) => `<div class="wi${val === v ? ' on' : ''}" data-wv="${val}" role="option">${esc(lab)}</div>`).join('')}</div>`;
+  const t = todayD(), cur = MK.fromYmd(w.d), from = MK.addDays(cur < t ? cur : t, -60), to = MK.addDays(cur > t ? cur : t, 400), days = [];
+  for (let d = from; d <= to; d = MK.addDays(d, 1)) days.push(MK.ymd(d));
+  let cols = col('d', days.map(ds => [ds, wDay(ds)]), w.d, ' wd');
+  if (w.timed) {
+    const ap = col('ap', [['0', L('오전', 'AM')], ['1', L('오후', 'PM')]], w.ap);
+    const hh = col('h12', Array.from({ length: 12 }, (_, i) => [String(i + 1), String(i + 1)]), w.h12);
+    const mins = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), +w.mi])].sort((a, b) => a - b);
+    const mm = col('mi', mins.map(m => [String(m), MK.pad(m)]), w.mi);
+    cols += LANG === 'ko' ? ap + hh + mm : hh + mm + ap;
+  }
+  const durs = [...new Set([0, 30, 60, 120, w.dur])].sort((a, b) => a - b);
+  return `<div class="whp">
+    <div class="whl">${cols}</div>
+    ${w.which === 'start' && w.timed && !e.end ? `<div class="reps durs">${durs.map(m => `<button data-act="whDur" data-v="${m}" aria-pressed="${m === w.dur}">${esc(durLabel(m))}</button>`).join('')}</div>` : ''}
+    <div class="btns">${w.which === 'end' && (e.end || e.endTime) ? `<button class="btn sm ghost" data-act="whNoEnd">${L('끝 지우기', 'Clear end')}</button>` : ''}<div class="sp"></div><button class="btn sm ghost" data-act="whCancel">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="whDone">${L('완료', 'Done')}</button></div></div>`;
+}
+// 바퀴를 그린 뒤 고른 칸이 가운데 오게
+function wheelInit() {
+  for (const c of document.querySelectorAll('.wc')) { const i = [...c.children].findIndex(x => x.classList.contains('on')); c.scrollTop = Math.max(0, i) * WH; }
+}
+function wheelRead(c) {
+  const i = Math.min(c.children.length - 1, Math.max(0, Math.round(c.scrollTop / WH))), it = c.children[i];
+  if (!it || !wheel) return;
+  if (!it.classList.contains('on')) { c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); it.classList.add('on'); }
+  wheel[c.dataset.wk] = it.dataset.wv;
+  const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, wheel.which, wheel);
+}
+let whRaf = 0;
+document.addEventListener('scroll', ev => {
+  const c = ev.target; if (!c.classList || !c.classList.contains('wc')) return;
+  cancelAnimationFrame(whRaf); whRaf = requestAnimationFrame(() => wheelRead(c));
+}, true);
+// 날짜를 옮기면 메모 글의 날짜도 같이 고쳐요. 일정은 메모 줄에 묶여 있어서 글이 바뀌면 새 줄로 옮겨 달아요.
+function moveEvDate(e, v) {
+  const n = noteById(e.noteId), lines = n ? n.text.split('\n') : [], i = lines.findIndex(l => MK.hash(l) === e.key);
+  const nl = i >= 0 ? MK.moveDate(lines[i], v, now()) : null;
+  if (nl && nl !== lines[i]) {
+    lines[i] = nl; n.text = lines.join('\n'); n.u = Date.now();
+    const key = MK.hash(nl), id = n.id + ':' + key;
+    delete S.ev[e.id]; S.ev[id] = { ...e, id, key, date: v };
+    n.acc = n.acc.map(x => x === e.key ? key : x);
+    bump(); return { e: S.ev[id], rewrote: true };
+  }
+  if (e.end && v >= e.end) e.end = null;
+  e.date = v; e.manual = true; return { e, rewrote: false };
+}
+function wheelDone() {
+  const w = wheel; let e = S.ev[w.id]; wheel = null;
+  if (!e) { renderSheet(); return; }
+  const t = whTime(w); let msg = L('일정을 고쳤어요.', 'Event updated.');
+  if (w.which === 'start') {
+    if (w.d !== e.date) { const r = moveEvDate(e, w.d); e = r.e; msg = r.rewrote ? L('날짜를 옮기고 메모 글도 고쳤어요.', 'Date moved, and the note updated too.') : L('날짜를 옮겼어요. 메모 글은 그대로예요.', 'Date moved. The note text is unchanged.'); }
+    if (w.timed) { e.time = t; if (!e.end) e.endTime = w.dur ? addMin(t, w.dur) : null; }
+  } else {
+    if (w.d < e.date || (w.d === e.date && t && e.time && t <= e.time)) { wheel = w; toast(L('끝이 시작보다 빨라요.', 'The end is before the start.')); return; }
+    e.end = w.d > e.date ? w.d : null; e.endTime = t;
+  }
+  e.manual = true; save(); render(); toast(msg);
 }
 function shCol(c) {
   const isT = c.kind === 'tag', key = c.key, t = todayD();
@@ -611,6 +707,7 @@ function render() {
 // 확인 단계: 4초 안에 다시 안 누르면 원래 버튼으로
 const unsure = (el, label) => setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = label; } }, 4000);
 document.addEventListener('click', ev => {
+  const wi = ev.target.closest && ev.target.closest('.wi'); if (wi) { const c = wi.parentNode; c.scrollTo({ top: [...c.children].indexOf(wi) * WH, behavior: 'smooth' }); return; }
   const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang],[data-nf]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
   const d = el.dataset;
@@ -687,7 +784,12 @@ document.addEventListener('click', ev => {
     case 'copyLink': copyLink(); break;
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
-    case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
+    case 'whOpen': { const e = S.ev[el.dataset.id]; if (!e) break; if (wheel && wheel.id === e.id && wheel.which === el.dataset.which) wheel = null; else wheelOpen(e, el.dataset.which); renderSheet(); if (wheel) document.querySelector('.whp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
+    case 'whCancel': wheel = null; renderSheet(); break;
+    case 'whDone': wheelDone(); break;
+    case 'whDur': { if (!wheel) break; wheel.dur = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, 'start', wheel); break; }
+    case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
+    case 'allday': { wheel = null; const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
     case 'resetTgl': resetOpen = !resetOpen; renderSheet(); break;
     case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
@@ -710,28 +812,6 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'ed') { const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; render(); }
 });
-document.addEventListener('change', ev => {
-  const f = ev.target.dataset && ev.target.dataset.ef; if (!f) return;
-  const [id, k] = f.split('|'), e = S.ev[id]; if (!e) return;
-  const v = ev.target.value;
-  if (k === 'date' && !v) return;
-  // 날짜를 옮기면 메모 글의 날짜("12/20", "12월 20일" 등)도 같이 고쳐요. 일정은 메모 줄에 묶여 있어서 새 줄로 옮겨 달아요.
-  if (k === 'date') {
-    const n = noteById(e.noteId), lines = n ? n.text.split('\n') : [], i = lines.findIndex(l => MK.hash(l) === e.key);
-    const nl = i >= 0 ? MK.moveDate(lines[i], v, now()) : null;
-    if (nl && nl !== lines[i]) {
-      lines[i] = nl; n.text = lines.join('\n'); n.u = Date.now();
-      const key = MK.hash(nl), id = n.id + ':' + key;
-      delete S.ev[e.id]; S.ev[id] = { ...e, id, key, date: v };
-      n.acc = n.acc.map(x => x === e.key ? key : x);
-      bump(); save(); render(); toast(L('날짜를 옮기고 메모 글도 고쳤어요.', 'Date moved, and the note updated too.')); return;
-    }
-  }
-  if (k === 'date' && e.end && v >= e.end) e.end = null;
-  if (k === 'end' && (!v || v <= e.date)) { e.end = null; e.manual = true; save(); render(); toast(L('하루 일정으로 바꿨어요.', 'Changed to a one-day event.')); return; }
-  e[k] = v || null; e.manual = true; save(); render(); toast(k === 'date' ? L('날짜를 옮겼어요. 메모 글은 그대로예요.', 'Date moved. The note text is unchanged.') : L('일정을 고쳤어요.', 'Event updated.'));
-});
-
 // 메모 편집칸: 글 길이에 맞게 높이 조절
 (function () {
   const fit = el => { if (el && el.id === 'ed') { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, window.innerHeight * 0.45) + 'px'; } };

@@ -83,8 +83,13 @@ def test_old_broken_titles_are_repaired(t):
 
 
 def _move(t, pg, note_text, to):
+    # 날짜 바퀴를 열어 그 날로 돌리고 완료
     t.open_note(pg, note_text)
-    pg.locator('#sheet input[data-ef$="|date"]').first.fill(to)
+    pg.locator('[data-act=whOpen][data-which=start]').first.click()
+    pg.wait_for_timeout(150)
+    pg.evaluate(f"""() => {{ const c = document.querySelector('.wc[data-wk=d]'); c.scrollTop = [...c.children].findIndex(x => x.dataset.wv === '{to}') * 40; }}""")
+    pg.wait_for_timeout(150)
+    pg.click('[data-act=whDone]')
     pg.wait_for_timeout(200)
 
 

@@ -251,6 +251,18 @@ h2 b{color:var(--ink);font-size:16px}
 .edr input,.edr select{height:38px;min-width:0;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 10px;-webkit-appearance:none;appearance:none;text-align:left}
 .edr input[type=date]{flex:1.7 1 0;width:0}.edr input[type=time]{flex:1 1 0;width:0;font-size:14px;padding:0 6px 0 8px}
 .edr select{flex:1;width:0}.edr select.none{color:var(--sub)}
+.edv{flex:1;min-width:0;height:38px;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edv[aria-expanded=true]{color:var(--acc);font-weight:600}
+.whp{padding:6px 0 10px}
+.whl{position:relative;display:flex;gap:2px;height:200px;-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
+.whl::before{content:'';position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:var(--card)}
+.wc{position:relative;flex:1;min-width:0;overflow-y:auto;scroll-snap-type:y mandatory;padding:80px 0;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.wc::-webkit-scrollbar{display:none}
+.wc.wd{flex:2.6}
+.wi{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:17px;color:var(--sub);white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+.wi.on{color:var(--ink);font-weight:600}
+.whp .durs{justify-content:center;margin:10px 0 4px}
+.whp .btns{display:flex;align-items:center;gap:6px;margin-top:8px}.whp .btns .sp{flex:1}
 .sw{margin-left:auto;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
 .sw[aria-pressed=true]{background:var(--acc)}.sw[aria-pressed=true]::after{left:21px}
@@ -307,7 +319,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.9.9"></script>
-<script type="module" src="app.js?v=1.9.9"></script>
+<script src="parser.js?v=1.10.0"></script>
+<script type="module" src="app.js?v=1.10.0"></script>
 </body>
 </html>

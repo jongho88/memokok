@@ -1,0 +1,111 @@
+# 일정 날짜·시간 바퀴: 돌려서 고르기, 길이 버튼, 완료·취소, 끝 날짜
+
+
+def spin(pg, col, steps):
+    """바퀴 한 줄(col: d, ap, h12, mi)을 steps칸 돌려요 (+ 아래로, - 위로)"""
+    pg.evaluate(f"""() => {{ const c = document.querySelector('.wc[data-wk="{col}"]'); c.scrollTop += {steps} * 40; }}""")
+    pg.wait_for_timeout(150)
+
+
+def open_wheel(t, pg, note_text, which='start'):
+    t.open_note(pg, note_text)
+    pg.click(f'[data-act=whOpen][data-which={which}]')
+    pg.wait_for_timeout(200)
+
+
+def picked(pg):
+    return pg.evaluate("[...document.querySelectorAll('.wc')].map(c => c.dataset.wk + '=' + c.querySelector('.wi.on').dataset.wv)")
+
+
+def test_wheel_opens_on_current_values(t):
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속')
+    open_wheel(t, pg, '점심')
+    assert picked(pg) == ['d=2026-12-20', 'ap=1', 'h12=3', 'mi=0']
+    assert pg.inner_text('#whPrev') == '12/20(일) · 오후 3:00'
+
+
+def test_spin_date_moves_event_and_rewrites_note(t):
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속 #교회')
+    open_wheel(t, pg, '점심')
+    spin(pg, 'd', 5)
+    assert pg.inner_text('#whPrev') == '12/25(금) · 오후 3:00'  # 고르는 동안 바로 보여 줌
+    assert t.state(pg)['notes'][0]['text'].startswith('12/20')  # 완료 전엔 그대로
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    s = t.state(pg)
+    assert s['notes'][0]['text'] == '12/25 3시 점심 약속 #교회'
+    assert [(e['date'], e['time']) for e in s['ev'].values()] == [('2026-12-25', '15:00')]
+    assert '메모 글도 고쳤어요' in pg.inner_text('#toast')
+    assert pg.locator('.whp').count() == 0
+
+
+def test_spin_time_and_pick_length(t):
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속')
+    open_wheel(t, pg, '점심')
+    spin(pg, 'ap', -1)   # 오후 → 오전
+    spin(pg, 'h12', 7)   # 3 → 10
+    spin(pg, 'mi', 6)    # 00 → 30
+    pg.click('[data-act=whDur][data-v="60"]')
+    assert pg.inner_text('#whPrev') == '12/20(일) · 오전 10:30 – 오전 11:30'
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    e = list(t.state(pg)['ev'].values())[0]
+    assert (e['date'], e['time'], e['endTime']) == ('2026-12-20', '10:30', '11:30'), e
+    assert pg.inner_text('[data-act=whOpen][data-which=start]') == '12/20(일) · 오전 10:30 – 오전 11:30'
+
+
+def test_cancel_changes_nothing(t):
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속')
+    open_wheel(t, pg, '점심')
+    spin(pg, 'd', 3)
+    spin(pg, 'h12', 2)
+    pg.click('[data-act=whCancel]')
+    pg.wait_for_timeout(150)
+    e = list(t.state(pg)['ev'].values())[0]
+    assert (e['date'], e['time']) == ('2026-12-20', '15:00')
+    assert pg.locator('.whp').count() == 0
+
+
+def test_tap_item_selects_it(t):
+    pg = t.page()
+    t.save(pg, '12/20 점심')
+    open_wheel(t, pg, '점심')
+    assert pg.locator('.wc').count() == 1  # 종일 일정은 날짜 바퀴만
+    pg.locator('.wc[data-wk=d] .wi[data-wv="2026-12-22"]').click()
+    pg.wait_for_timeout(600)
+    assert picked(pg) == ['d=2026-12-22']
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    assert t.state(pg)['notes'][0]['text'] == '12/22 점심'
+
+
+def test_end_date_makes_range_and_can_be_cleared(t):
+    pg = t.page()
+    t.save(pg, '12/20 여행')
+    open_wheel(t, pg, '여행', 'end')
+    spin(pg, 'd', 3)
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    e = list(t.state(pg)['ev'].values())[0]
+    assert (e['date'], e['end']) == ('2026-12-20', '2026-12-23'), e
+    pg.click('[data-act=whOpen][data-which=end]')
+    pg.wait_for_timeout(150)
+    spin(pg, 'd', -5)  # 시작보다 앞 → 안 됨
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    assert '끝이 시작보다 빨라요' in pg.inner_text('#toast')
+    pg.click('[data-act=whNoEnd]')
+    pg.wait_for_timeout(150)
+    assert list(t.state(pg)['ev'].values())[0]['end'] is None
+
+
+def test_english_column_order(t):
+    pg = t.page(lang='en')
+    t.save(pg, 'Dec 20 3pm lunch')
+    open_wheel(t, pg, 'lunch')
+    assert picked(pg) == ['d=2026-12-20', 'h12=3', 'mi=0', 'ap=1']
+    assert pg.inner_text('#whPrev') == 'Sun 12/20 · 3:00 PM'
