@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.7.5';
+const APP_VERSION = '1.7.6';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -164,7 +164,7 @@ function noteRow(n) {
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
   return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${esc(h)}</span><small>${when}</small></div>
-    ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip">@${esc(t)}</span>`).join('')}</div></button>`;
+    ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${MK.tags(n.text).map(t => `<span class="chip tag">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per">@${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {
   const over = t.due && !t.done && t.due < MK.ymd(todayD());

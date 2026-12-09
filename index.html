@@ -104,6 +104,8 @@ h2 b{color:var(--ink);font-size:16px}
 .chip.amb{background:none;border:1.5px dashed var(--acc);color:var(--acc)}
 .chip.todo{background:var(--soft);color:var(--ink)}
 .chip.tag,.chip.per{cursor:pointer}
+.chip.tag{background:light-dark(rgba(29,158,117,.14),rgba(93,202,165,.18));color:light-dark(#0F6E56,#9FE1CB)}
+.chip.per{background:light-dark(rgba(127,119,221,.16),rgba(175,169,236,.2));color:light-dark(#534AB7,#CECBF6)}
 .ndot{width:9px;height:9px;border-radius:50%;background:var(--acc);display:inline-block;margin-right:8px;vertical-align:middle;position:relative;top:-1px}
 .ndot.a{background:var(--ok)}
 .ndot.shd{background:var(--sh)}
@@ -130,7 +132,6 @@ h2 b{color:var(--ink);font-size:16px}
 .evc{display:inline-flex;align-items:center;gap:3px;color:var(--acc)}
 .evc svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .evc b{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;line-height:1}
-.chip.per{background:none;border:1px solid var(--line);color:var(--ink)}
 </style>
   <main id="view"></main>
 </div>
@@ -296,7 +297,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.7.5"></script>
-<script type="module" src="app.js?v=1.7.5"></script>
+<script src="parser.js?v=1.7.6"></script>
+<script type="module" src="app.js?v=1.7.6"></script>
 </body>
 </html>
