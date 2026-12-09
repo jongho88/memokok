@@ -1,7 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -95,7 +95,8 @@ function suggestions(n) {
   });
   return out;
 }
-const occOn = d => evLive().filter(e => MK.Repeat.occurs(e, d)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+const evOrder = e => { const n = noteById(e.noteId); return n ? n.c || 0 : 0; };
+const occOn = d => evLive().filter(e => MK.Repeat.occurs(e, d)).sort((a, b) => (a.time || '').localeCompare(b.time || '') || evOrder(a) - evOrder(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 function nextOcc(e, from, max = 400) { for (let i = 0; i <= max; i++) { const d = MK.addDays(from, i); if (MK.Repeat.occurs(e, d)) return d; } return null; }
 function todos() {
   const out = [];
@@ -185,7 +186,7 @@ function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
   const ann = annivSoon();
-  const tds = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const tds = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
   let up = '';
   for (let i = 1; i <= 7; i++) {
     const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
