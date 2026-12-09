@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.7.8';
+const APP_VERSION = '1.7.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -62,27 +62,36 @@ const evLive = () => Object.values(S.ev).filter(e => { const n = noteById(e.note
 function syncNote(n) {
   const created = [], sugg = [], keys = new Set();
   n.text.split('\n').forEach(line => {
-    if (MK.TODO_RE.test(line)) return;
-    const p = MK.parse(line, now());
-    if (!p) return;
+    const r = MK.read(line, now()), p = r.when;
+    if (r.todo || !p) return;
     const key = MK.hash(line);
     if (n.ign.includes(key)) return;
     if (p.amb && !n.acc.includes(key)) { sugg.push({ key, line, p }); return; }
     keys.add(key);
     const id = n.id + ':' + key;
     if (!S.ev[id]) {
-      S.ev[id] = { id, noteId: n.id, key, title: MK.title(line, p), date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: MK.tags(line), people: MK.people(line), logs: {}, skips: [], manual: false };
+      S.ev[id] = { id, noteId: n.id, key, title: r.title, date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: r.tags, people: r.people, logs: {}, skips: [], manual: false };
       created.push(S.ev[id]);
     }
   });
   for (const e of Object.values(S.ev)) if (e.noteId === n.id && !keys.has(e.key)) delete S.ev[e.id];
   return { created, sugg };
 }
+// 예전에 저장된 일정 제목·태그·사람을 지금 읽기 규칙으로 다시 맞춰요. (제목은 직접 고칠 수 없어서 항상 메모 글에서 나와요)
+function refreshTitles() {
+  let ch = false;
+  for (const e of Object.values(S.ev)) {
+    const n = noteById(e.noteId); if (!n) continue;
+    const line = n.text.split('\n').find(l => MK.hash(l) === e.key); if (line == null) continue;
+    const r = MK.read(line, new Date(n.c)); if (!r.when || r.todo) continue;
+    if (r.title !== e.title || JSON.stringify(r.tags) !== JSON.stringify(e.tags) || JSON.stringify(r.people) !== JSON.stringify(e.people)) { e.title = r.title; e.tags = r.tags; e.people = r.people; ch = true; }
+  }
+  return ch;
+}
 function suggestions(n) {
   const out = [];
   n.text.split('\n').forEach(line => {
-    if (MK.TODO_RE.test(line)) return;
-    const p = MK.parse(line, now()); if (!p || !p.amb) return;
+    const r = MK.read(line, now()), p = r.when; if (r.todo || !p || !p.amb) return;
     const key = MK.hash(line);
     if (!n.ign.includes(key) && !n.acc.includes(key)) out.push({ key, line, p });
   });
@@ -93,10 +102,8 @@ function nextOcc(e, from, max = 400) { for (let i = 0; i <= max; i++) { const d 
 function todos() {
   const out = [];
   for (const n of live()) n.text.split('\n').forEach((line, i) => {
-    const m = line.match(MK.TODO_RE); if (!m) return;
-    const done = !!(m[1] && m[1].trim());
-    const p = MK.parse(line, new Date(n.c));
-    out.push({ n, i, done, text: MK.title(line, p && !p.amb ? p : null).replace(/^일정$/, line.replace(MK.TODO_RE, '')), raw: line.replace(MK.TODO_RE, ''), due: p ? p.date : null });
+    const r = MK.read(line, new Date(n.c)); if (!r.todo) return;
+    out.push({ n, i, done: r.todo.done, text: r.title, raw: line.replace(MK.TODO_RE, ''), due: r.when ? r.when.date : null });
   });
   return out;
 }
@@ -130,9 +137,8 @@ function allPeople() { const m = {}; for (const n of live()) for (const p of MK.
 function chipsFor(text, base) {
   const out = [];
   text.split('\n').forEach(line => {
-    const td = MK.TODO_RE.test(line);
-    const p = MK.parse(line, base || now());
-    if (td) { out.push(`<span class="chip todo">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
+    const r = MK.read(line, base || now()), p = r.when;
+    if (r.todo) { out.push(`<span class="chip todo">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
     if (!p) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
     out.push(p.amb ? `<span class="chip amb">${L('확인 필요', 'Please check')} · ${esc(lab)}</span>` : `<span class="chip ev">${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}</span>`);
@@ -157,9 +163,9 @@ function evRow(e, ds, opts = {}) {
     <div class="b"><div class="ttl">${esc(evTitle(e.title))}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 function noteRow(n) {
-  const NL = n.text.split('\n'), wr = noteRepeats(n).length > 0, h = stripTail(NL[0].replace(MK.TODO_RE, ''), wr) || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
-  const isDone = l => { const m = l.match(MK.TODO_RE); return !!(m && m[1] && m[1].trim()); };
-  const rest = NL.slice(1).map(l => { const m = l.match(MK.TODO_RE); return m ? `<span class="${isDone(l) ? 'dn' : ''}">${m[1] && m[1].trim() ? '☑' : '☐'} ${esc(stripTail(l.replace(MK.TODO_RE, ''), wr))}</span>` : esc(stripTail(l, wr)); }).join(' ');
+  const NL = n.text.split('\n'), RL = NL.map(l => MK.read(l, new Date(n.c))), h = RL[0].body || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
+  const isDone = l => { const t = MK.read(l).todo; return !!(t && t.done); };
+  const rest = RL.slice(1).map(r => r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body)).join(' ');
   const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
   const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : `${d.getMonth() + 1}/${d.getDate()}`;
   const nevs = evLive().filter(e => e.noteId === n.id), nev = nevs.length;
@@ -206,7 +212,7 @@ function noteKinds(n) {
   const k = new Set(), evs = evLive().filter(e => e.noteId === n.id);
   if (evs.some(e => e.kind !== 'anniv')) k.add('event');
   if (evs.some(e => e.kind === 'anniv')) k.add('anniv');
-  if (n.text.split('\n').some(l => /^\s*(?:[-*]\s*)?\[[ xXvV]?\]/.test(l))) k.add('todo');
+  if (n.text.split('\n').some(l => MK.read(l).todo)) k.add('todo');
   if (!k.size) k.add('plain');
   return k;
 }
@@ -281,20 +287,16 @@ function renderSheet() {
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
-const REP_W = '(?:매일|매주|매달|매월|매년|격주|격월|분기\\s*마다|반\\s*년\\s*마다|\\d{1,2}\\s*(?:주일|일|주|개월|달|년)\\s*마다|every\\s+(?:other\\s+)?(?:day|week|month|year)s?|every\\s+\\d{1,2}\\s+(?:day|week|month|year)s?|daily|weekly|monthly|yearly|quarterly)';
-const tailRE = /(?:(?:^|\s+)[@#][\p{L}\p{N}_]+)+\s*$/u, tailRepRE = new RegExp('(?:(?:^|\\s+)(?:[@#][\\p{L}\\p{N}_]+|' + REP_W + '))+\\s*$', 'iu');
 const noteRepeats = n => [...new Set(evLive().filter(e => e.noteId === n.id && e.repeat && e.kind !== 'anniv').map(e => e.repeat))];
-const stripTail = (l, wr) => l.replace(wr ? tailRepRE : tailRE, '');
 const repChips = n => noteRepeats(n).map(r => `<span class="chip">${esc(rep(r))}</span>`).join('');
 function lineHTML(line, i, n) {
-  const orig = line; line = stripTail(line, noteRepeats(n).length > 0); if (!line.trim() && orig.trim()) return '';
-  const m = line.match(MK.TODO_RE);
-  const p = m ? null : MK.parse(line, new Date(n.c));
-  let h = esc(m ? line.replace(MK.TODO_RE, '') : line);
+  const r = MK.read(line, new Date(n.c)), m = r.todo, p = m ? null : r.when;
+  if (!r.body.trim() && line.trim()) return '';
+  let h = esc(r.body);
   if (p) for (const s of [...new Set(p.spans)].sort((a, b) => b.length - a.length)) if (s) h = h.split(esc(s)).join(`\u0001${esc(s)}\u0002`);
   h = h.replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
   h = h.replace(/#([\p{L}\p{N}_]+)/gu, '<a data-tag="$1">#$1</a>').replace(/@([\p{L}\p{N}_]+)/gu, '<a data-per="$1">@$1</a>');
-  if (m) { const done = !!(m[1] && m[1].trim()); return `<div class="nl td ${done ? 'done' : ''}"><button class="cb ${done ? 'on' : ''}" data-tg="${n.id}:${i}" aria-label="${L('완료 표시', 'Mark done')}"></button><span class="tx">${h}</span></div>`; }
+  if (m) { const done = m.done; return `<div class="nl td ${done ? 'done' : ''}"><button class="cb ${done ? 'on' : ''}" data-tg="${n.id}:${i}" aria-label="${L('완료 표시', 'Mark done')}"></button><span class="tx">${h}</span></div>`; }
   return `<div class="nl">${h || ' '}</div>`;
 }
 function shNote(c) {
@@ -611,7 +613,7 @@ document.addEventListener('click', ev => {
   if (d.tg) {
     const [id, i] = d.tg.split(':'), inToday = !!el.closest('.todo');
     toggleTodo(id, +i);
-    if (inToday) { const n = noteById(id), m = n && n.text.split('\n')[+i].match(MK.TODO_RE); if (m && m[1] && m[1].trim()) pend.add(d.tg); else pend.delete(d.tg); render(); }
+    if (inToday) { const n = noteById(id), t = n && MK.read(n.text.split('\n')[+i]).todo; if (t && t.done) pend.add(d.tg); else pend.delete(d.tg); render(); }
     return;
   }
   if (d.nf) { nFilter = d.nf; render(); return; }
@@ -760,7 +762,7 @@ function applyRemote(list, meta) {
   if (meta.initialServer) {
     save();
   }
-  if (changed) { saveLocal(); render(); }
+  if (changed) { refreshTitles(); saveLocal(); render(); }
 }
 function startSync(u) {
   Cloud.subscribe(u.uid, applyRemote);
@@ -773,6 +775,7 @@ function boot(u, cached) {
   if (!S || !S.notes) S = { notes: [], ev: {}, skin: 'auto', sample: false, seeded: true };
   const cut = Date.now() - 30 * 864e5;
   S.notes = S.notes.filter(n => !n.del || n.del > cut);
+  if (refreshTitles()) saveLocal();
   applySkin(); render();
   if (u && !cached) startSync(u);
 }

@@ -1,0 +1,574 @@
+{
+ "now": "2026-12-08T10:00:00",
+ "cases": [
+  {
+   "line": "이번주 목 금 토 친구 방문",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": "2026-12-12",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "친구 방문",
+   "body": "이번주 목 금 토 친구 방문",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "종호 친구 방문 이번주 목 금 토 @종호",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": "2026-12-12",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "종호 친구 방문",
+   "body": "종호 친구 방문 이번주 목 금 토",
+   "tags": [],
+   "people": [
+    "종호"
+   ]
+  },
+  {
+   "line": "종호 친구 방문 이번주 목 금 토 @종호 #방문",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": "2026-12-12",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "종호 친구 방문",
+   "body": "종호 친구 방문 이번주 목 금 토",
+   "tags": [
+    "방문"
+   ],
+   "people": [
+    "종호"
+   ]
+  },
+  {
+   "line": "종호 친구 방문 이번주 목 금 토 #방문 @종호",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": "2026-12-12",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "종호 친구 방문",
+   "body": "종호 친구 방문 이번주 목 금 토",
+   "tags": [
+    "방문"
+   ],
+   "people": [
+    "종호"
+   ]
+  },
+  {
+   "line": "목, 금요일 친구 방문",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": "2026-12-11",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "친구 방문",
+   "body": "목, 금요일 친구 방문",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "목 금요일 출장",
+   "todo": null,
+   "when": {
+    "date": "2026-12-11",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "목 출장",
+   "body": "목 금요일 출장",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "다음주 월 수 금 운동",
+   "todo": null,
+   "when": {
+    "date": "2026-12-14",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": true,
+    "kind": "event"
+   },
+   "title": "운동",
+   "body": "다음주 월 수 금 운동",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "월~금 출근",
+   "todo": null,
+   "when": {
+    "date": "2026-12-14",
+    "end": "2026-12-18",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "출근",
+   "body": "월~금 출근",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "이번주 목 친구 방문",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "친구 방문",
+   "body": "이번주 목 친구 방문",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "할 일 월요일 회의",
+   "todo": null,
+   "when": {
+    "date": "2026-12-14",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "할 일 회의",
+   "body": "할 일 월요일 회의",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "목욕 금액 확인",
+   "todo": null,
+   "when": null,
+   "title": null,
+   "body": "목욕 금액 확인",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12/1 집 에어필터 교체하기 3개월마다",
+   "todo": null,
+   "when": {
+    "date": "2026-12-01",
+    "end": null,
+    "time": null,
+    "repeat": "every:3:m",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "집 에어필터 교체하기",
+   "body": "12/1 집 에어필터 교체하기",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "3개월마다 에어필터 바꾸기",
+   "todo": null,
+   "when": {
+    "date": "2026-12-08",
+    "end": null,
+    "time": null,
+    "repeat": "every:3:m",
+    "amb": true,
+    "kind": "event"
+   },
+   "title": "에어필터 바꾸기",
+   "body": "3개월마다 에어필터 바꾸기",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "3개월마다 에어필터 바꾸기 12월 20일",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": "every:3:m",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "에어필터 바꾸기",
+   "body": "3개월마다 에어필터 바꾸기 12월 20일",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "2주마다 청소",
+   "todo": null,
+   "when": {
+    "date": "2026-12-08",
+    "end": null,
+    "time": null,
+    "repeat": "biweekly",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "청소",
+   "body": "2주마다 청소",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "분기마다 점검 1월 5일",
+   "todo": null,
+   "when": {
+    "date": "2027-01-05",
+    "end": null,
+    "time": null,
+    "repeat": "every:3:m",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "점검",
+   "body": "분기마다 점검 1월 5일",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "every 3 months change filter Dec 20",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": "every:3:m",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "change filter",
+   "body": "every 3 months change filter Dec 20",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12/3 청소 매주 #집 @종호",
+   "todo": null,
+   "when": {
+    "date": "2026-12-03",
+    "end": null,
+    "time": null,
+    "repeat": "weekly",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "청소",
+   "body": "12/3 청소",
+   "tags": [
+    "집"
+   ],
+   "people": [
+    "종호"
+   ]
+  },
+  {
+   "line": "매주 수요일 7시 모임",
+   "todo": null,
+   "when": {
+    "date": "2026-12-09",
+    "end": null,
+    "time": "19:00",
+    "repeat": "weekly",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "모임",
+   "body": "매주 수요일 7시 모임",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12/10 월세 내기 매달",
+   "todo": null,
+   "when": {
+    "date": "2026-12-10",
+    "end": null,
+    "time": null,
+    "repeat": "monthly",
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "월세 내기",
+   "body": "12/10 월세 내기",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "엄마 생신 3월 5일",
+   "todo": null,
+   "when": {
+    "date": "2027-03-05",
+    "end": null,
+    "time": null,
+    "repeat": "yearly",
+    "amb": false,
+    "kind": "anniv"
+   },
+   "title": "엄마 생신",
+   "body": "엄마 생신 3월 5일",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "내일 오후 3시 치과 #건강",
+   "todo": null,
+   "when": {
+    "date": "2026-12-09",
+    "end": null,
+    "time": "15:00",
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "치과",
+   "body": "내일 오후 3시 치과",
+   "tags": [
+    "건강"
+   ],
+   "people": []
+  },
+  {
+   "line": "금요일 7시 교회 모임 #교회 @민수 @수진",
+   "todo": null,
+   "when": {
+    "date": "2026-12-11",
+    "end": null,
+    "time": "19:00",
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "교회 모임",
+   "body": "금요일 7시 교회 모임",
+   "tags": [
+    "교회"
+   ],
+   "people": [
+    "민수",
+    "수진"
+   ]
+  },
+  {
+   "line": "내일 @민수랑 저녁 #식사",
+   "todo": null,
+   "when": {
+    "date": "2026-12-09",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "민수랑 저녁",
+   "body": "내일 @민수랑 저녁",
+   "tags": [
+    "식사"
+   ],
+   "people": [
+    "민수랑"
+   ]
+  },
+  {
+   "line": "내일 @민수",
+   "todo": null,
+   "when": {
+    "date": "2026-12-09",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "민수",
+   "body": "내일",
+   "tags": [],
+   "people": [
+    "민수"
+   ]
+  },
+  {
+   "line": "1월 23일 ~ 30일 크루즈 여행",
+   "todo": null,
+   "when": {
+    "date": "2027-01-23",
+    "end": "2027-01-30",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "크루즈 여행",
+   "body": "1월 23일 ~ 30일 크루즈 여행",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "Friday 7pm church #church @sam",
+   "todo": null,
+   "when": {
+    "date": "2026-12-11",
+    "end": null,
+    "time": "19:00",
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "church",
+   "body": "Friday 7pm church",
+   "tags": [
+    "church"
+   ],
+   "people": [
+    "sam"
+   ]
+  },
+  {
+   "line": "[ ] 우유 사기",
+   "todo": {
+    "done": false
+   },
+   "when": null,
+   "title": "우유 사기",
+   "body": "우유 사기",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "[ ] 금요일까지 세금 서류 제출 #지출",
+   "todo": {
+    "done": false
+   },
+   "when": {
+    "date": "2026-12-11",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "세금 서류 제출",
+   "body": "금요일까지 세금 서류 제출",
+   "tags": [
+    "지출"
+   ],
+   "people": []
+  },
+  {
+   "line": "[x] 현관 전구 교체",
+   "todo": {
+    "done": true
+   },
+   "when": null,
+   "title": "현관 전구 교체",
+   "body": "현관 전구 교체",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "• [ ] 점 붙은 할 일",
+   "todo": {
+    "done": false
+   },
+   "when": null,
+   "title": "점 붙은 할 일",
+   "body": "점 붙은 할 일",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "[ ] 금요일이나 토요일 장보기",
+   "todo": {
+    "done": false
+   },
+   "when": {
+    "date": "2026-12-11",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": true,
+    "kind": "event"
+   },
+   "title": "금요일이나 토요일 장보기",
+   "body": "금요일이나 토요일 장보기",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "그냥 생각난 아이디어 @종호 #아이디어",
+   "todo": null,
+   "when": null,
+   "title": null,
+   "body": "그냥 생각난 아이디어",
+   "tags": [
+    "아이디어"
+   ],
+   "people": [
+    "종호"
+   ]
+  },
+  {
+   "line": "샘플내용 #병원 @종호",
+   "todo": null,
+   "when": null,
+   "title": null,
+   "body": "샘플내용",
+   "tags": [
+    "병원"
+   ],
+   "people": [
+    "종호"
+   ]
+  },
+  {
+   "line": "금요일쯤 미팅",
+   "todo": null,
+   "when": {
+    "date": "2026-12-11",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": true,
+    "kind": "event"
+   },
+   "title": "미팅",
+   "body": "금요일쯤 미팅",
+   "tags": [],
+   "people": []
+  }
+ ]
+}

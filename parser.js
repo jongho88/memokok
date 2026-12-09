@@ -44,6 +44,23 @@ const MK = (() => {
     if (e <= s) { e = mo == null ? new Date(y, m + 1, d) : new Date(y + 1, m, d); }
     return e;
   }
+  // 반복을 뜻하는 말은 여기 한 곳에만 있어요. parse()가 읽을 때와 read()가 본문 끝에서 지울 때 같은 목록을 써요.
+  const RP = {
+    nUnit: /(\d{1,2})\s*(주일|일|주|개월|달|년)\s*(?:마다|에\s*한\s*번|간격)/,
+    quarter: /분기\s*마다|분기별|\bquarterly\b/i,
+    half: /반\s*년\s*마다|반기\s*마다|반기별/,
+    biMonth: /격월(?:\s*마다)?|every\s+other\s+month/i,
+    biYear: /every\s+other\s+year/i,
+    nUnitEn: /every\s+(\d{1,2})\s+(day|week|month|year)s?\b/i,
+    daily: /매일|날마다|every\s*day|\bdaily\b/i,
+    biWeek: /격주|every\s+other\s+week|\bbi-?weekly\b/i,
+    weekly: /매주|every\s+week\b|\bweekly\b/i,
+    monthly: /매달|매월|every\s+month|\bmonthly\b/i,
+    yearly: /매년|해마다|every\s+year|\byearly\b|\bannually\b/i
+  };
+  const MARK = '[@#][\\p{L}\\p{N}_]+';
+  const TAIL_MARKS = new RegExp('(?:(?:^|\\s+)' + MARK + ')+\\s*$', 'u');
+  const TAIL_MARKS_REPEAT = new RegExp('(?:(?:^|\\s+)(?:' + MARK + '|' + Object.values(RP).map(r => r.source).join('|') + '))+\\s*$', 'iu');
   const NU = { '일': 'd', '주일': 'w', '주': 'w', '개월': 'm', '달': 'm', '년': 'y' };
   const normRep = (n, u) => {
     n = Math.max(1, Math.min(99, Math.round(+n) || 1));
@@ -59,17 +76,17 @@ const MK = (() => {
     if (/어제|그저께|지난\s*주|yesterday|last\s+week/i.test(line)) return null;
 
     let ir;
-    if ((ir = hit(/(\d{1,2})\s*(주일|일|주|개월|달|년)\s*(?:마다|에\s*한\s*번|간격)/))) repeat = normRep(+ir[1], NU[ir[2]]);
-    else if (hit(/분기\s*마다|분기별|\bquarterly\b/i)) repeat = 'every:3:m';
-    else if (hit(/반\s*년\s*마다|반기\s*마다|반기별/)) repeat = 'every:6:m';
-    else if (hit(/격월(?:\s*마다)?|every\s+other\s+month/i)) repeat = 'every:2:m';
-    else if (hit(/every\s+other\s+year/i)) repeat = 'every:2:y';
-    else if ((ir = hit(/every\s+(\d{1,2})\s+(day|week|month|year)s?\b/i))) repeat = normRep(+ir[1], { day: 'd', week: 'w', month: 'm', year: 'y' }[ir[2].toLowerCase()]);
-    if (hit(/매일|날마다|every\s*day|\bdaily\b/i)) repeat = 'daily';
-    if (hit(/격주|every\s+other\s+week|\bbi-?weekly\b/i)) repeat = 'biweekly';
-    else if (hit(/매주|every\s+week\b|\bweekly\b/i)) repeat = 'weekly';
-    if (hit(/매달|매월|every\s+month|\bmonthly\b/i)) repeat = 'monthly';
-    if (hit(/매년|해마다|every\s+year|\byearly\b|\bannually\b/i)) repeat = 'yearly';
+    if ((ir = hit(RP.nUnit))) repeat = normRep(+ir[1], NU[ir[2]]);
+    else if (hit(RP.quarter)) repeat = 'every:3:m';
+    else if (hit(RP.half)) repeat = 'every:6:m';
+    else if (hit(RP.biMonth)) repeat = 'every:2:m';
+    else if (hit(RP.biYear)) repeat = 'every:2:y';
+    else if ((ir = hit(RP.nUnitEn))) repeat = normRep(+ir[1], { day: 'd', week: 'w', month: 'm', year: 'y' }[ir[2].toLowerCase()]);
+    if (hit(RP.daily)) repeat = 'daily';
+    if (hit(RP.biWeek)) repeat = 'biweekly';
+    else if (hit(RP.weekly)) repeat = 'weekly';
+    if (hit(RP.monthly)) repeat = 'monthly';
+    if (hit(RP.yearly)) repeat = 'yearly';
     if (new RegExp('every\\s+' + WERE + '\\b', 'i').test(line)) { if (!repeat) repeat = 'weekly'; spans.push('every'); }
     if (/(생일|생신|기념일|birthday|b-?day|anniversary)/i.test(line)) kind = 'anniv';
 
@@ -153,10 +170,10 @@ const MK = (() => {
     return { date: ymd(date), end: end ? ymd(end) : null, time, repeat, amb, kind, spans };
   }
 
-  function title(line, p) {
+  function title_(line, p) {
     let t = line.replace(TODO_RE, '');
     for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
-    t = t.replace(/(?:\s+[@#][\p{L}\p{N}_]+)+\s*$/u, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
+    t = t.replace(TAIL_MARKS, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
       .replace(/\b(at|on|by)\b/gi, ' ')
       .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();
@@ -166,6 +183,24 @@ const MK = (() => {
   const people = s => [...new Set([...s.matchAll(PPL_RE)].map(x => x[1]))];
   const hash = s => { let h = 5381; for (const c of s.trim()) h = ((h << 5) + h + c.codePointAt(0)) | 0; return (h >>> 0).toString(36); };
 
+  // 메모 한 줄 읽기: 화면과 일정이 한 줄에 대해 알아야 할 것을 한 번에 돌려줘요.
+  //   todo  : 할 일 줄이면 { done }, 아니면 null
+  //   when  : 날짜·시간·기간·반복 (parse 결과), 없으면 null
+  //   title : 일정이나 할 일에 쓸 제목
+  //   body  : 화면에 보여줄 본문. 할 일 표시와 문장 끝의 #태그·@사람을 빼고,
+  //           반복이 확실한 일정 줄이면 끝의 반복 말도 빼요 (칩으로 따로 보여주니까요).
+  //   tags, people
+  function read(line, now = new Date()) {
+    line = line || '';
+    const tm = line.match(TODO_RE), raw = tm ? line.replace(TODO_RE, '') : line;
+    const todo = tm ? { done: !!(tm[1] && tm[1].trim()) } : null;
+    const when = parse(raw, now);
+    const sureRepeat = !todo && when && !when.amb && when.repeat && when.kind !== 'anniv';
+    const title = todo
+      ? (t => t === '일정' ? raw : t)(title_(line, when && !when.amb ? when : null))
+      : when ? title_(line, when) : null;
+    return { todo, when, title, body: raw.replace(sureRepeat ? TAIL_MARKS_REPEAT : TAIL_MARKS, ''), tags: tags(line), people: people(line) };
+  }
   function occurs(ev, d) {
     const s = fromYmd(ev.date);
     if (d < s) return false;
@@ -188,6 +223,6 @@ const MK = (() => {
       }
     }
   }
-  return { parse, title, tags, people, hash, occurs, normRep, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+  return { read, parse, title: title_, tags, people, hash, occurs, normRep, ymd, fromYmd, sod, addDays, pad, TODO_RE };
 })();
 if (typeof module !== 'undefined') module.exports = MK;
