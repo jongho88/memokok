@@ -141,7 +141,7 @@ const MK = (() => {
   function title(line, p) {
     let t = line.replace(TODO_RE, '');
     for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
-    t = t.replace(/(?:\s+@[\p{L}\p{N}_]+)+\s*$/u, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
+    t = t.replace(/(?:\s+[@#][\p{L}\p{N}_]+)+\s*$/u, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
       .replace(/\b(at|on|by)\b/gi, ' ')
       .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();
