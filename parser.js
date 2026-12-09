@@ -82,7 +82,7 @@ const MK = (() => {
       // 요일 나열: "이번주 목 금 토", "다음주 월, 수, 금", "목요일 금요일 토요일"
       if (!s0 && !e0 && (r = line.match(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*(?<![가-힣\d])[일월화수목금토](?:요일|욜)?(?![가-힣])(?:\s*[,·/]?\s*[일월화수목금토](?:요일|욜)?(?![가-힣]))+/))) {
         const body = r[1] ? r[0].replace(r[1], '') : r[0], ds = [...body.matchAll(/([일월화수목금토])(요일|욜)?(?![가-힣])/g)];
-        if (r[1] || ds.every(x => x[2])) {
+        if (r[1] || ds.every(x => x[2]) || (ds.some(x => x[2]) && /[,·/]/.test(r[0]))) {
           const wds = ds.map(x => WK[x[1]]);
           if (new Set(wds).size === wds.length) {
             spans.push(r[0].trim()); s0 = wkday(today, wds[0], r[1]);
