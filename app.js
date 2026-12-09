@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.6';
+const APP_VERSION = '1.9.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -16,6 +16,7 @@ const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'bot
 const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
 let repCustom = null, user = null, authErr = '', trashAll = false;
 let cmpShare = false;
+let backToCal = null; // 달력 '일정 추가'로 왔으면 저장 후 달력으로 돌아감
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const rep = k => MK.Repeat.label(k, LANG);
 const evTitle = s => s === '일정' ? L('일정', 'Event') : s;
@@ -546,7 +547,12 @@ function toast(msg, label, fn, ms = 5000) {
 function saveComposer() {
   const ta = $('#cmp'); const text = ta.value.replace(/\s+$/, ''); if (!text.trim()) { ta.focus(); return; }
   const n = { id: uid(), text, c: Date.now(), u: Date.now(), del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: cmpShare };
-  shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = ''; render();
+  shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = '';
+  if (backToCal) {
+    const ds = r.created.length ? r.created[0].date : backToCal, d = MK.fromYmd(ds);
+    backToCal = null; tab = 'cal'; calSel = ds; calAll = false; calM = new Date(d.getFullYear(), d.getMonth(), 1);
+    render(); window.scrollTo(0, 0);
+  } else render();
   if (r.created.length) {
     const e = r.created[0];
     toast(`${e.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} ${L('추가: ', 'added: ')}${fmtDay(e.date)}${e.end ? ' ~ ' + shortD(e.end) : ''} ${e.time ? tLabel(e.time) : ''} ${evTitle(e.title)}${r.created.length > 1 ? L(` 외 ${r.created.length - 1}개`, ` +${r.created.length - 1} more`) : ''}`, L('취소', 'Undo'), () => {
@@ -614,7 +620,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (d.nf) { nFilter = d.nf; render(); return; }
-  if (d.tab) { tab = d.tab; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
+  if (d.tab) { tab = d.tab; backToCal = null; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
@@ -640,7 +646,7 @@ document.addEventListener('click', ev => {
     case 'addDay': {
       const d = MK.fromYmd(calSel), y = d.getFullYear() !== todayD().getFullYear();
       const txt = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ' ';
-      tab = 'today'; render(); window.scrollTo(0, 0);
+      backToCal = calSel; tab = 'today'; render(); window.scrollTo(0, 0);
       const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = chipsFor(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
       break;
     }
