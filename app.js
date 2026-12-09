@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.7.6';
+const APP_VERSION = '1.7.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -12,11 +12,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hols = ds => holidaysOn(ds, holMode(), LANG);
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
-let KEY = 'memokok.v1.local', user = null, authErr = '', booted = false, pendingUser = false;
+let repCustom = null, KEY = 'memokok.v1.local', user = null, authErr = '', booted = false, pendingUser = false;
 let spaceId = null, space = null, cmpShare = false, invite = null;
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const REPL = { daily: ['매일', 'Daily'], weekly: ['매주', 'Weekly'], biweekly: ['격주', 'Biweekly'], monthly: ['매달', 'Monthly'], yearly: ['매년', 'Yearly'] };
-const rep = k => L(REPL[k][0], REPL[k][1]);
+const UNIT = { d: ['일', 'day'], w: ['주', 'week'], m: ['개월', 'month'], y: ['년', 'year'] };
+const repParts = k => { const m = /^every:(\d+):([dwmy])$/.exec(k || ''); return m ? { n: +m[1], u: m[2] } : null; };
+const rep = k => { const c = repParts(k); return c ? L(c.n + UNIT[c.u][0] + '마다', 'Every ' + c.n + ' ' + UNIT[c.u][1] + 's') : L(REPL[k][0], REPL[k][1]); };
 const evTitle = s => s === '일정' ? L('일정', 'Event') : s;
 const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
@@ -312,7 +314,8 @@ function shNote(c) {
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="${L('시작 날짜', 'Start date')}"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="${L('시작 시간', 'Start time')}"></div>
     <div class="edr"><label>${L('끝', 'End')}</label><input type="date" value="${e.end || ''}" data-ef="${e.id}|end" aria-label="${L('끝나는 날', 'End date')}"><input type="time" value="${e.endTime || ''}" data-ef="${e.id}|endTime" aria-label="${L('끝나는 시간', 'End time')}"></div>
-    <div class="edr"><label>${L('반복', 'Repeat')}</label><div class="reps">${[['', L('안 함', 'None')], ['daily', rep('daily')], ['weekly', rep('weekly')], ['biweekly', rep('biweekly')], ['monthly', rep('monthly')], ['yearly', rep('yearly')]].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}</div></div>
+    <div class="edr"><label>${L('반복', 'Repeat')}</label><div class="reps">${[['', L('안 함', 'None')], ['daily', rep('daily')], ['weekly', rep('weekly')], ['biweekly', rep('biweekly')], ['monthly', rep('monthly')], ['yearly', rep('yearly')]].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}<button data-act="repCustom" data-id="${e.id}" aria-pressed="${!!repParts(e.repeat) || repCustom === e.id}">${repParts(e.repeat) ? rep(e.repeat) : L('직접 입력', 'Custom')}</button></div></div>
+    ${repCustom === e.id ? (c => `<div class="edr"><label></label><div class="repc"><input id="repN" type="number" inputmode="numeric" min="1" max="99" value="${c ? c.n : 3}" aria-label="${L('간격', 'Interval')}"><select id="repU" aria-label="${L('단위', 'Unit')}">${['d', 'w', 'm', 'y'].map(u => `<option value="${u}" ${(c ? c.u : 'm') === u ? 'selected' : ''}>${L(UNIT[u][0], UNIT[u][1] + 's')}</option>`).join('')}</select><span class="muted">${L('마다', 'each')}</span><button class="btn sm" data-act="repApply" data-id="${e.id}">${L('적용', 'Apply')}</button></div></div>`)(repParts(e.repeat)) : ''}
     <div class="edb"><button class="btn sm line" data-ics="${e.id}">${L('내 캘린더에 넣기', 'Add to my calendar')}</button><button class="btn sm ghost" data-unev="${e.id}">${L('일정에서 빼기', 'Remove event')}</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
 }
@@ -355,12 +358,12 @@ function shSettings() {
   <div class="set"><h3>${L('화면 테마', 'Theme')}</h3><p>${L('자동은 기기 설정을 따라가요.', 'Auto follows your device setting.')}</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
   <div class="set help"><h3>${L('쓰는 법', 'How to use')}</h3>${LANG === 'ko' ? `<ul>
     <li><code>내일 오후 3시 치과</code>, <code>담주 화욜 세시 반</code>, <code>Tuesday 6pm gym</code> → 일정</li>
-    <li><code>매주 수요일 7시</code>, <code>매달 1일</code>, <code>every Monday</code> → 반복 일정</li>
+    <li><code>매주 수요일 7시</code>, <code>매달 1일</code>, <code>3개월마다 에어필터 12/20</code> → 반복 일정</li>
     <li><code>@엄마 생신 3/15</code> → 매년 기념일, 2주 전부터 D-day</li>
     <li><code>3시쯤?</code>, <code>토요일이나 일요일</code> → 애매하면 물어봐요</li>
     <li><code>[ ] 우유 사기</code> → 할 일, <code>#교회</code> → 태그, <code>@민수</code> → 사람</li></ul>` : `<ul>
     <li><code>tomorrow 3pm dentist</code>, <code>Tuesday 6pm gym</code>, <code>내일 오후 3시 치과</code> → event</li>
-    <li><code>every Monday 7pm</code>, <code>monthly</code>, <code>매주 수요일 7시</code> → repeating event</li>
+    <li><code>every Monday 7pm</code>, <code>every 3 months filter Dec 20</code>, <code>매주 수요일 7시</code> → repeating event</li>
     <li><code>Jan 23 - 30 cruise</code> → multi-day event</li>
     <li><code>@Mom birthday 3/15</code> → yearly anniversary with a D-day countdown</li>
     <li><code>around 3pm?</code>, <code>Saturday or Sunday</code> → asks you to confirm when unsure</li>
@@ -391,7 +394,7 @@ function icsOf(evs) {
     }
     else if (multi) L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.end), 1)).replace(/-/g, '')}`);
     else L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.date), 1)).replace(/-/g, '')}`);
-    if (e.repeat) L.push('RRULE:' + fr[e.repeat]);
+    if (e.repeat) { const c = repParts(e.repeat); L.push('RRULE:' + (c ? `FREQ=${{ d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' }[c.u]};INTERVAL=${c.n}` : fr[e.repeat])); }
     L.push('END:VEVENT');
   }
   L.push('END:VCALENDAR'); return L.join('\r\n');
@@ -673,7 +676,9 @@ document.addEventListener('click', ev => {
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
     case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
-    case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
+    case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
+    case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.normRep(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
+    case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; repCustom = null; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
     case 'logout': try { localStorage.removeItem('memokok.lastUser'); } catch (e) {} Cloud.signOut().then(() => location.reload()); break;
     case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); Cloud.deleteAccount().then(() => { try { localStorage.removeItem(KEY); localStorage.removeItem('memokok.lastUser'); } catch (e) {} location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); } break;
     case 'copy': { const tx = $('#expTx'); tx.select(); (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).then(() => toast(L('복사했어요.', 'Copied.')), () => toast(L('텍스트를 길게 눌러 직접 복사해 주세요.', 'Press and hold the text to copy it.'))); break; }

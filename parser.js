@@ -44,6 +44,13 @@ const MK = (() => {
     if (e <= s) { e = mo == null ? new Date(y, m + 1, d) : new Date(y + 1, m, d); }
     return e;
   }
+  const NU = { '일': 'd', '주일': 'w', '주': 'w', '개월': 'm', '달': 'm', '년': 'y' };
+  const normRep = (n, u) => {
+    n = Math.max(1, Math.min(99, Math.round(+n) || 1));
+    if (n === 1) return { d: 'daily', w: 'weekly', m: 'monthly', y: 'yearly' }[u];
+    if (n === 2 && u === 'w') return 'biweekly';
+    return `every:${n}:${u}`;
+  };
   function parse(line, now = new Date()) {
     if (!line || !line.trim()) return null;
     const today = sod(now), spans = [];
@@ -51,6 +58,13 @@ const MK = (() => {
     const hit = re => { const r = line.match(re); if (r) spans.push(r[0].trim()); return r; };
     if (/어제|그저께|지난\s*주|yesterday|last\s+week/i.test(line)) return null;
 
+    let ir;
+    if ((ir = hit(/(\d{1,2})\s*(주일|일|주|개월|달|년)\s*(?:마다|에\s*한\s*번|간격)/))) repeat = normRep(+ir[1], NU[ir[2]]);
+    else if (hit(/분기\s*마다|분기별|\bquarterly\b/i)) repeat = 'every:3:m';
+    else if (hit(/반\s*년\s*마다|반기\s*마다|반기별/)) repeat = 'every:6:m';
+    else if (hit(/격월(?:\s*마다)?|every\s+other\s+month/i)) repeat = 'every:2:m';
+    else if (hit(/every\s+other\s+year/i)) repeat = 'every:2:y';
+    else if ((ir = hit(/every\s+(\d{1,2})\s+(day|week|month|year)s?\b/i))) repeat = normRep(+ir[1], { day: 'd', week: 'w', month: 'm', year: 'y' }[ir[2].toLowerCase()]);
     if (hit(/매일|날마다|every\s*day|\bdaily\b/i)) repeat = 'daily';
     if (hit(/격주|every\s+other\s+week|\bbi-?weekly\b/i)) repeat = 'biweekly';
     else if (hit(/매주|every\s+week\b|\bweekly\b/i)) repeat = 'weekly';
@@ -110,7 +124,7 @@ const MK = (() => {
     if (!date && (m = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])/))) date = md(today, m[1] - 1, +m[2]);
     if (!date && (m = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) date = md(today, ME[m[1].slice(0, 3).toLowerCase()], +m[2]);
     if (!date && (m = hit(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i')))) date = md(today, ME[m[2].slice(0, 3).toLowerCase()], +m[1]);
-    if (!date && (m = hit(/(?<![\d월])(\d{1,2})\s*일(?!\s*(?:후|뒤|간|동안|째|요일))/))) date = dayOnly(today, +m[1]);
+    if (!date && (m = hit(/(?<![\d월])(\d{1,2})\s*일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/))) date = dayOnly(today, +m[1]);
     if (!date && repeat === 'monthly' && (m = hit(/\b(\d{1,2})(?:st|nd|rd|th)\b/i))) date = dayOnly(today, +m[1]);
 
     if ((m = hit(/(오전|오후|아침|점심|저녁|밤|새벽|낮)?\s*(\d{1,2}|열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*시(?!간|즌|리즈|작|험|장|청|계|댁|골|민|설|절)\s*(반|(\d{1,2})\s*분)?/))) {
@@ -133,6 +147,7 @@ const MK = (() => {
     if (/쯤|\?|아니면|또는|\bor\b|\babout\b|\baround\b|정도|미정|\btbd\b|(요일|욜)이나/i.test(line)) amb = true;
     if (!date && !time && !repeat) return null;
     if (!date && time) { date = time < `${pad(now.getHours())}:${pad(now.getMinutes())}` ? addDays(today, 1) : today; if (!repeat) amb = true; }
+    if (!date && /^every:/.test(repeat || '')) amb = true;
     if (!date) date = today;
     if (kind === 'anniv' && !repeat) repeat = 'yearly';
     return { date: ymd(date), end: end ? ymd(end) : null, time, repeat, amb, kind, spans };
@@ -162,9 +177,17 @@ const MK = (() => {
       case 'biweekly': return d.getDay() === s.getDay() && Math.round((d - s) / 864e5) % 14 === 0;
       case 'monthly': return d.getDate() === s.getDate();
       case 'yearly': return d.getDate() === s.getDate() && d.getMonth() === s.getMonth();
-      default: return same;
+      default: {
+        const m = /^every:(\d+):([dwmy])$/.exec(ev.repeat || '');
+        if (!m) return same;
+        const n = +m[1], days = Math.round((d - s) / 864e5);
+        if (m[2] === 'd') return days % n === 0;
+        if (m[2] === 'w') return d.getDay() === s.getDay() && days % (7 * n) === 0;
+        if (m[2] === 'm') return d.getDate() === s.getDate() && ((d.getFullYear() - s.getFullYear()) * 12 + d.getMonth() - s.getMonth()) % n === 0;
+        return d.getDate() === s.getDate() && d.getMonth() === s.getMonth() && (d.getFullYear() - s.getFullYear()) % n === 0;
+      }
     }
   }
-  return { parse, title, tags, people, hash, occurs, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+  return { parse, title, tags, people, hash, occurs, normRep, ymd, fromYmd, sod, addDays, pad, TODO_RE };
 })();
 if (typeof module !== 'undefined') module.exports = MK;
