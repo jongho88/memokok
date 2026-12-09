@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.4';
+const APP_VERSION = '1.9.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -192,6 +192,12 @@ function todoRow(t) {
 }
 
 /* ---------- views ---------- */
+// 입력창 (오늘 화면과 달력 '일정 추가' 창이 같은 모양을 씀)
+function composerHTML(id, share, text = '') {
+  return `<div class="composer"><textarea id="${id}" rows="3" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}">${esc(text)}</textarea>
+    <div class="chips" id="${id}Chips">${text ? chipsFor(text) : ''}</div>
+    <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="${id}Share" aria-pressed="${share}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="${id === 'cmp' ? 'saveCmp' : 'saveQuick'}">${L('콕 저장', 'Save')}</button></div></div>`;
+}
 function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
@@ -205,9 +211,7 @@ function vToday() {
   const recent = live().sort((a, b) => b.u - a.u).slice(0, 3);
   return `<h1 class="stk">${(d => esc(`${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
-  <div class="composer"><textarea id="cmp" rows="3" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
-    <div class="chips" id="cmpChips"></div>
-    <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('콕 저장', 'Save')}</button></div></div>
+  ${composerHTML('cmp', cmpShare)}
   ${ann.length ? `<h2><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   <h2><b>${L('오늘 일정', 'Today')}</b><span>${cnt(todayEv.length)}</span></h2>
@@ -294,20 +298,37 @@ function renderSheet() {
   bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
-  $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : c.type === 'quickAdd' ? shQuickAdd(c) : shSettings();
+  $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : shSettings();
   if (c.type === 'note' && c.edit) { const ta = $('#ed'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
-  if (c.type === 'quickAdd') { const ta = $('#qcmp'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
-function shQuickAdd(c) {
-  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn sm" data-act="saveQuick">${L('저장', 'Save')}</button></div>
-  <div class="composer"><textarea id="qcmp" rows="4" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}">${esc(c.text)}</textarea>
-    <div class="chips" id="qcmpChips">${chipsFor(c.text)}</div>
-    <div class="row"><span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span></div></div>`;
+// 달력 '일정 추가': 밑에서 올라오는 입력창 (화면 전체를 덮지 않음)
+let qaShare = false;
+function openQa(text) {
+  qaShare = false;
+  const box = $('#qa'); $('#qaIn').innerHTML = composerHTML('qcmp', qaShare, text);
+  box.hidden = false; box.offsetHeight; box.classList.add('on');
+  const ta = $('#qcmp'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  placeQa();
 }
+function closeQa() {
+  const box = $('#qa'); if (box.hidden) return;
+  box.classList.remove('on'); const ta = $('#qcmp'); if (ta) ta.blur();
+  setTimeout(() => { if (!box.classList.contains('on')) { box.hidden = true; $('#qaIn').innerHTML = ''; } }, 300);
+}
+// 키보드와 빠른 입력 바 위에 붙도록
+function placeQa() {
+  const box = $('#qa'); if (!box || box.hidden) return;
+  const vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+  const qb = document.getElementById('qbar'), qh = qb && !qb.hidden ? qb.offsetHeight : 0;
+  $('#qaP').style.bottom = (kb + qh) + 'px';
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', placeQa); visualViewport.addEventListener('scroll', placeQa); }
+document.addEventListener('focusin', () => setTimeout(placeQa, 0));
+document.addEventListener('focusout', () => setTimeout(placeQa, 200));
 function saveQuick() {
   const ta = $('#qcmp'); const text = ta.value.replace(/\s+$/, ''); if (!text.trim()) { ta.focus(); return; }
-  const n = { id: uid(), text, c: Date.now(), u: Date.now(), del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: false };
-  shareRule(n); S.notes.unshift(n); const r = syncNote(n); save(); closeSheet();
+  const n = { id: uid(), text, c: Date.now(), u: Date.now(), del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: qaShare };
+  shareRule(n); S.notes.unshift(n); const r = syncNote(n); save(); closeQa(); render();
   if (r.created.length) {
     const e = r.created[0];
     toast(`${e.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} ${L('추가: ', 'added: ')}${fmtDay(e.date)}${e.end ? ' ~ ' + shortD(e.end) : ''} ${e.time ? tLabel(e.time) : ''} ${evTitle(e.title)}${r.created.length > 1 ? L(` 외 ${r.created.length - 1}개`, ` +${r.created.length - 1} more`) : ''}`, L('취소', 'Undo'), () => {
@@ -632,7 +653,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (d.nf) { nFilter = d.nf; render(); return; }
-  if (d.tab) { tab = d.tab; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
+  if (d.tab) { tab = d.tab; closeQa(); if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
@@ -658,10 +679,12 @@ document.addEventListener('click', ev => {
     case 'addDay': {
       const d = MK.fromYmd(calSel), y = d.getFullYear() !== todayD().getFullYear();
       const txt = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ' ';
-      openSheet({ type: 'quickAdd', text: txt });
+      openQa(txt);
       break;
     }
     case 'saveQuick': saveQuick(); break;
+    case 'qaClose': closeQa(); break;
+    case 'qcmpShare': qaShare = !qaShare; el.setAttribute('aria-pressed', qaShare); break;
     case 'settings': trashAll = false; openSheet({ type: 'set' }); break;
     case 'close': closeSheet(); break;
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
@@ -711,12 +734,12 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { if (ev.target.id === 'cmp') { ev.preventDefault(); saveComposer(); } else if (ev.target.id === 'ed') { ev.preventDefault(); document.querySelector('[data-act=saveEdit]').click(); } else if (ev.target.id === 'qcmp') { ev.preventDefault(); saveQuick(); } }
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.rf) { const b = document.querySelector(`[data-rsave="${CSS.escape(ev.target.dataset.rf)}"]`); b && b.click(); }
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('evr')) { ev.preventDefault(); ev.target.click(); }
-  if (ev.key === 'Escape') { if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
+  if (ev.key === 'Escape') { if (!$('#qa').hidden) closeQa(); else if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
 });
 document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') $('#cmpChips').innerHTML = chipsFor(ev.target.value);
   if (ev.target.id === 'ed') { const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
-  if (ev.target.id === 'qcmp') { sheetCtx.text = ev.target.value; $('#qcmpChips').innerHTML = chipsFor(ev.target.value); }
+  if (ev.target.id === 'qcmp') { $('#qcmpChips').innerHTML = chipsFor(ev.target.value); }
   if (ev.target.id === 'q') { query = ev.target.value; render(); }
 });
 document.addEventListener('change', ev => {
@@ -797,7 +820,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
   document.addEventListener('mk:lang', () => { bar.innerHTML = barHTML(); });
   document.body.appendChild(bar);
   let cur = null;
-  const isEd = el => el && el.tagName === 'TEXTAREA' && (el.id === 'cmp' || el.id === 'ed');
+  const isEd = el => el && el.tagName === 'TEXTAREA' && (el.id === 'cmp' || el.id === 'ed' || el.id === 'qcmp');
   const place = () => {
     const vv = window.visualViewport;
     const off = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
