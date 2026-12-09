@@ -222,8 +222,16 @@ const MK = (() => {
   //   body  : 화면에 보여줄 본문. 할 일 표시와 문장 끝의 #태그·@사람을 빼고,
   //           반복이 확실한 일정 줄이면 끝의 반복 말도 빼요 (칩으로 따로 보여주니까요).
   //   tags, people
+  // 같은 문장은 같은 시각(분 단위)에 다시 읽지 않고 기억해 둔 결과를 돌려줘요. 돌려받은 결과는 고치지 말고 읽기만 해요.
+  const readCache = new Map();
   function read(line, now = new Date()) {
     line = line || '';
+    const ck = line + '\u0000' + ymd(now) + pad(now.getHours()) + pad(now.getMinutes());
+    const hit_ = readCache.get(ck); if (hit_) return hit_;
+    if (readCache.size > 5000) readCache.clear();
+    const r = read_(line, now); readCache.set(ck, r); return r;
+  }
+  function read_(line, now) {
     const tm = line.match(TODO_RE), raw = tm ? line.replace(TODO_RE, '') : line;
     const todo = tm ? { done: !!(tm[1] && tm[1].trim()) } : null;
     const when = parse(raw, now);

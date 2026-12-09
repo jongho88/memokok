@@ -1,7 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
-const APP_VERSION = '1.8.4';
+const APP_VERSION = '1.8.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -26,7 +26,7 @@ let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = 
 
 // 기기 저장·로그인 기다리기·동기화는 store.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
 const store = createStore({ storage: browserStorage(), cloud: Cloud, normalize: D => refreshTitles(D), spaceId: () => spaceId });
-const save = () => store.save(), saveLocal = () => store.saveLocal();
+const save = () => { bump(); store.save(); }, saveLocal = () => { bump(); store.saveLocal(); };
 const me = () => ({ name: (user && (user.name || (user.email || '').split('@')[0])) || L('나', 'Me') });
 const initialOf = uid => { const m = space && space.memberInfo && space.memberInfo[uid]; return [...((m && m.name) || '?')][0]; };
 const nameOf = uid => { const m = space && space.memberInfo && space.memberInfo[uid]; return (m && m.name) || L('가족', 'Member'); };
@@ -37,7 +37,7 @@ function shareRule(n) {
   if (n.by && user && n.by !== user.uid) { n.shared = true; return; }
   n.shared = !!(n.shareOn || hasShTag(n.text));
 }
-const dropEv = id => { for (const e of Object.values(S.ev)) if (e.noteId === id) delete S.ev[e.id]; };
+const dropEv = id => { for (const e of Object.values(S.ev)) if (e.noteId === id) delete S.ev[e.id]; bump(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const now = () => new Date();
 const todayD = () => MK.sod(now());
@@ -54,8 +54,16 @@ const tLabel = t => { const f = fmtT(t); return f ? (LANG === 'ko' ? `${f.ap} ${
 
 /* ---------- data ---------- */
 const live = () => S.notes.filter(n => !n.del);
-const noteById = id => S.notes.find(n => n.id === id);
-const evLive = () => Object.values(S.ev).filter(e => { const n = noteById(e.noteId); return n && !n.del; });
+// 속도: 화면을 한 번 그리는 동안 같은 계산을 되풀이하지 않도록 결과를 기억해요.
+// 데이터가 바뀌면(저장, 일정 다시 만들기, 화면 다시 그리기) gen을 올려서 기억을 버려요.
+let gen = 0;
+const bump = () => { gen++; };
+const memo = f => { let g = -1, v; return () => { if (g !== gen) { v = f(); g = gen; } return v; }; };
+const noteIdx = memo(() => new Map(S.notes.map(n => [n.id, n])));
+const noteById = id => noteIdx().get(id) || S.notes.find(n => n.id === id);
+const evLive = memo(() => Object.values(S.ev).filter(e => { const n = noteById(e.noteId); return n && !n.del; }));
+const evByNote = memo(() => { const m = new Map(); for (const e of evLive()) { if (!m.has(e.noteId)) m.set(e.noteId, []); m.get(e.noteId).push(e); } return m; });
+const evsOf = id => evByNote().get(id) || [];
 
 function syncNote(n) {
   const created = [], sugg = [], keys = new Set();
@@ -68,11 +76,12 @@ function syncNote(n) {
     keys.add(key);
     const id = n.id + ':' + key;
     if (!S.ev[id]) {
-      S.ev[id] = { id, noteId: n.id, key, title: r.title, date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: r.tags, people: r.people, logs: {}, skips: [], manual: false };
+      S.ev[id] = { id, noteId: n.id, key, title: r.title, date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: [...r.tags], people: [...r.people], logs: {}, skips: [], manual: false };
       created.push(S.ev[id]);
     }
   });
   for (const e of Object.values(S.ev)) if (e.noteId === n.id && !keys.has(e.key)) delete S.ev[e.id];
+  bump();
   return { created, sugg };
 }
 // 예전에 저장된 일정 제목·태그·사람을 지금 읽기 규칙으로 다시 맞춰요. (제목은 직접 고칠 수 없어서 항상 메모 글에서 나와요)
@@ -82,7 +91,7 @@ function refreshTitles(D = S) {
     const n = D.notes.find(x => x.id === e.noteId); if (!n) continue;
     const line = n.text.split('\n').find(l => MK.hash(l) === e.key); if (line == null) continue;
     const r = MK.read(line, new Date(n.c)); if (!r.when || r.todo) continue;
-    if (r.title !== e.title || JSON.stringify(r.tags) !== JSON.stringify(e.tags) || JSON.stringify(r.people) !== JSON.stringify(e.people)) { e.title = r.title; e.tags = r.tags; e.people = r.people; ch = true; }
+    if (r.title !== e.title || JSON.stringify(r.tags) !== JSON.stringify(e.tags) || JSON.stringify(r.people) !== JSON.stringify(e.people)) { e.title = r.title; e.tags = [...r.tags]; e.people = [...r.people]; ch = true; }
   }
   return ch;
 }
@@ -167,7 +176,7 @@ function noteRow(n) {
   const rest = RL.slice(1).map(r => r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body)).join(' ');
   const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
   const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : `${d.getMonth() + 1}/${d.getDate()}`;
-  const nevs = evLive().filter(e => e.noteId === n.id), nev = nevs.length;
+  const nevs = evsOf(n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
   return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${esc(h)}</span><small>${when}</small></div>
@@ -208,7 +217,7 @@ function vToday() {
   <h2><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('') || `<div class="empty">${L('아직 메모가 없어요.', 'No notes yet.')}</div>`}</div>`;
 }
 function noteKinds(n) {
-  const k = new Set(), evs = evLive().filter(e => e.noteId === n.id);
+  const k = new Set(), evs = evsOf(n.id);
   if (evs.some(e => e.kind !== 'anniv')) k.add('event');
   if (evs.some(e => e.kind === 'anniv')) k.add('anniv');
   if (n.text.split('\n').some(l => MK.read(l).todo)) k.add('todo');
@@ -279,6 +288,7 @@ function vCol() {
 function openSheet(ctx) { sheetCtx = ctx; $('#sheet').hidden = false; renderSheet(); $('#sheet').scrollTop = 0; }
 function closeSheet() { sheetCtx = null; $('#sheet').hidden = true; render(); }
 function renderSheet() {
+  bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
   $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : shSettings();
@@ -286,7 +296,7 @@ function renderSheet() {
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
-const noteRepeats = n => [...new Set(evLive().filter(e => e.noteId === n.id && e.repeat && e.kind !== 'anniv').map(e => e.repeat))];
+const noteRepeats = n => [...new Set(evsOf(n.id).filter(e => e.repeat && e.kind !== 'anniv').map(e => e.repeat))];
 const repChips = n => noteRepeats(n).map(r => `<span class="chip">${esc(rep(r))}</span>`).join('');
 function lineHTML(line, i, n) {
   const r = MK.read(line, new Date(n.c)), m = r.todo, p = m ? null : r.when;
@@ -303,7 +313,7 @@ function shNote(c) {
   if (c.edit) return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button></div>
     <textarea class="editor" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea><div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>
     <p class="muted">${L('날짜를 고쳐 쓴 줄은 새 일정으로 다시 만들어져요.', 'Lines whose date you change become new events.')}</p>`;
-  const evs = evLive().filter(e => e.noteId === n.id).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
   const d = new Date(n.c), u = new Date(n.u);
   return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm" data-act="edit">${L('편집', 'Edit')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button></div>
@@ -589,6 +599,7 @@ function vGate() {
     ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
 function render() {
+  bump();
   const v = $('#view');
   const gate = Cloud.enabled && !user;
   document.body.classList.toggle('gate', gate);
