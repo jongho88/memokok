@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.10.1';
+const APP_VERSION = '1.10.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -395,10 +395,30 @@ function wheelHTML() {
 function wheelInit() {
   for (const c of document.querySelectorAll('.wc')) { const i = [...c.children].findIndex(x => x.classList.contains('on')); c.scrollTop = Math.max(0, i) * WH; }
 }
+// 바퀴 소리: 한 칸 넘어갈 때마다 '딸깍'. 아이폰 무음 스위치를 켜면 안 나고(ambient), 듣던 음악은 안 끊겨요.
+let actx = null, lastTick = 0;
+function audioOn() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+    if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; actx = new A(); }
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+}
+function tick() {
+  if (!actx || actx.state !== 'running') return;
+  const p = performance.now(); if (p - lastTick < 30) return; lastTick = p;
+  try {
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(2000, t); o.frequency.exponentialRampToValueAtTime(800, t + 0.02);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.04);
+  } catch (e) {}
+}
+for (const evn of ['touchstart', 'pointerdown']) document.addEventListener(evn, ev => { if (ev.target.closest && ev.target.closest('.whp')) audioOn(); }, { passive: true, capture: true });
 function wheelRead(c) {
   const i = Math.min(c.children.length - 1, Math.max(0, Math.round(c.scrollTop / WH))), it = c.children[i];
   if (!it || !wheel) return;
-  if (!it.classList.contains('on')) { c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); it.classList.add('on'); }
+  if (!it.classList.contains('on')) { c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); it.classList.add('on'); tick(); }
   wheel[c.dataset.wk] = it.dataset.wv;
   const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, wheel.which, wheel);
 }
@@ -788,7 +808,7 @@ document.addEventListener('click', ev => {
     case 'copyLink': copyLink(); break;
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
-    case 'whOpen': { const e = S.ev[el.dataset.id]; if (!e) break; if (wheel && wheel.id === e.id && wheel.which === el.dataset.which) wheel = null; else wheelOpen(e, el.dataset.which); renderSheet(); if (wheel) document.querySelector('.whp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
+    case 'whOpen': { audioOn(); const e = S.ev[el.dataset.id]; if (!e) break; if (wheel && wheel.id === e.id && wheel.which === el.dataset.which) wheel = null; else wheelOpen(e, el.dataset.which); renderSheet(); if (wheel) document.querySelector('.whp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
     case 'whCancel': wheel = null; renderSheet(); break;
     case 'whDone': wheelDone(); break;
     case 'whDur': { if (!wheel) break; wheel.dur = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, 'start', wheel); break; }

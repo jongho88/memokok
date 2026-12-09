@@ -150,3 +150,20 @@ def test_relative_date_time_only_change_rewrites_time(t):
     pg.click('[data-act=whDone]')
     pg.wait_for_timeout(150)
     assert t.state(pg)['notes'][0]['text'] == '내일 4시 치과'
+
+
+def test_tick_sound_once_per_step(t):
+    pg = t.page()
+    # 소리 만드는 횟수를 셈 (실제 소리는 안 들어도 됨)
+    pg.add_init_script("""(() => { const A = window.AudioContext; window.__ticks = 0;
+      window.AudioContext = class extends A { createOscillator() { window.__ticks++; return super.createOscillator(); } }; })()""")
+    pg.reload()
+    pg.wait_for_selector('.tabs [data-tab=today][aria-current=page]')
+    t.save(pg, '12/20 3시 점심 약속')
+    open_wheel(t, pg, '점심')
+    pg.wait_for_timeout(200)
+    assert pg.evaluate('window.__ticks') == 0  # 열 때는 소리 없음
+    for _ in range(3):
+        spin(pg, 'h12', 1)
+    assert pg.evaluate('window.__ticks') == 3, pg.evaluate('window.__ticks')
+    pg.click('[data-act=whCancel]')
