@@ -1,7 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
-const APP_VERSION = '1.8.5';
+const APP_VERSION = '1.8.6';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -367,7 +367,7 @@ function shSettings() {
   <div class="set"><h3>메모콕 응원하기</h3><p>메모콕은 광고 없이 무료예요. 마음에 드시면 커피 한 잔으로 응원해 주세요. (출시 때 실제 링크로 연결돼요.)</p><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.buymeacoffee.com" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
   -->
   <div class="set"><h3>${L('메모콕 공유하기', 'Share MemoKok')}</h3><p>${L('가족이나 친구에게 메모콕을 알려 주세요.', 'Tell your family and friends about MemoKok.')}</p>
-    <div class="btns"><button class="btn sm kakao" data-act="kakao">${L('카카오톡으로 보내기', 'Share the app')}</button><button class="btn line sm" data-act="qr">${L('QR 코드 보기', 'Show QR code')}</button><button class="btn line sm" data-act="copyLink">${L('링크 복사', 'Copy link')}</button></div></div>
+    <div class="btns"><button class="btn sm kakao" data-act="kakao">${L('카톡으로 보내기', 'Share the app')}</button><button class="btn line sm" data-act="qr">${L('QR 코드 보기', 'Show QR code')}</button><button class="btn line sm" data-act="copyLink">${L('링크 복사', 'Copy link')}</button></div></div>
   ${user ? shSpace() : ''}
   <div class="set"><h3>${L('공휴일 표시', 'Holidays')}</h3><p>${L('달력에 공휴일과 기념일을 보여 줘요. 쉬는 날은 빨간 숫자로 나와요.', 'Show holidays and special days on the calendar. Days off are shown in red.')}</p><div class="segs">${[['off', L('끔', 'Off')], ['us', L('🇺🇸 미국', '🇺🇸 US')], ['kr', L('🇰🇷 한국', '🇰🇷 Korea')], ['both', L('미국+한국', 'US + Korea')]].map(([v, l]) => `<button data-hol="${v}" aria-pressed="${holMode() === v}">${l}</button>`).join('')}</div></div>
   <div class="set"><h3>${L('화면 테마', 'Theme')}</h3><p>${L('자동은 기기 설정을 따라가요.', 'Auto follows your device setting.')}</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
