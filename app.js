@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.7';
+const APP_VERSION = '1.9.8';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -14,7 +14,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hols = ds => holidaysOn(ds, holMode(), LANG);
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
-let repCustom = null, user = null, authErr = '', trashAll = false;
+let repCustom = null, user = null, authErr = '', trashAll = false, resetOpen = false;
 let cmpShare = false;
 let backToCal = null; // 달력 '일정 추가'로 왔으면 저장 후 달력으로 돌아감
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -394,7 +394,8 @@ function shSettings() {
     <div class="btns"><button class="btn line sm" data-act="expMd">${L('메모 내보내기 (텍스트)', 'Export notes (text)')}</button><button class="btn line sm" data-act="expIcs">${L('일정 내보내기 (.ics)', 'Export events (.ics)')}</button></div></div>
   <div class="set"><h3>${L('휴지통', 'Trash')}</h3><p>${L('지운 메모는 30일 뒤에 완전히 사라져요.', 'Deleted notes are removed for good after 30 days.')}</p>
     ${tr.length ? `<div class="list">${trShown.map(n => `<div class="todo"><span class="tx">${esc(n.text.split('\n')[0] || L('빈 메모', 'Empty note'))}<br><span class="muted">${L(Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5)) + '일 남음', Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5)) + ' days left')}</span></span><button class="btn sm ghost" data-restore="${n.id}">${L('복원', 'Restore')}</button><button class="btn sm danger" data-purge="${n.id}">${L('영구 삭제', 'Delete forever')}</button></div>`).join('')}${trMore > 0 ? `<button class="btn line sm" data-act="trashMore">${L(`더 보기 (${trMore}개 더)`, `Show more (${trMore} more)`)}</button>` : ''}</div>` : `<div class="empty">${L('휴지통이 비어 있어요.', 'Trash is empty.')}</div>`}</div>
-  <div class="set"><h3>${L('초기화', 'Reset')}</h3><p>${L('이 기기에 저장된 내용을 지워요.', 'Erase everything stored on this device.')}</p><div class="btns"><button class="btn sm danger" data-act="wipe">${L('모두 지우기', 'Erase all')}</button>${user ? `<button class="btn sm danger" data-act="delAcct">${L('계정 삭제', 'Delete account')}</button>` : ''}</div></div>
+  <div class="set"><button class="fold" data-act="resetTgl" aria-expanded="${resetOpen}"><h3>${L('초기화', 'Reset')}</h3><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    ${resetOpen ? `<p>${L('모두 지우기: 모든 기기에서 메모와 일정이 지워져요.<br>계정 삭제: 메모와 계정이 함께 지워져요.<br>둘 다 되돌릴 수 없어요.', 'Erase all: notes and events are erased on every device.<br>Delete account: your notes and account are deleted.<br>Neither can be undone.')}</p><div class="btns"><button class="btn sm danger" data-act="wipe">${L('모두 지우기', 'Erase all')}</button>${user ? `<button class="btn sm danger" data-act="delAcct">${L('계정 삭제', 'Delete account')}</button>` : ''}</div>` : ''}</div>
   ${user ? `<div class="set"><button class="btn line sm" data-act="logout">${L('로그아웃', 'Log out')}</button></div>` : ''}
   <p class="muted">MemoKok v${APP_VERSION} · ${L('날짜 인식은 기기 안에서만 처리돼요.', 'Dates are recognized on your device only.')}</p>`;
 }
@@ -607,6 +608,8 @@ function render() {
   if (sheetCtx) renderSheet();
 }
 
+// 확인 단계: 4초 안에 다시 안 누르면 원래 버튼으로
+const unsure = (el, label) => setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = label; } }, 4000);
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang],[data-nf]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
@@ -650,7 +653,7 @@ document.addEventListener('click', ev => {
       const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = chipsFor(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
       break;
     }
-    case 'settings': trashAll = false; openSheet({ type: 'set' }); break;
+    case 'settings': trashAll = false; resetOpen = false; openSheet({ type: 'set' }); break;
     case 'close': closeSheet(); break;
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
@@ -662,7 +665,7 @@ document.addEventListener('click', ev => {
     }
     case 'trash': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = L('정말 삭제할까요?', 'Delete this note?'); setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = L('삭제', 'Delete'); } }, 4000); break; } const id = n.id; n.del = Date.now(); save(); closeSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }
     case 'clearSample': S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); render(); toast(L('예시를 지웠어요. 이제 직접 써 보세요.', 'Samples cleared. Now write your own!')); break;
-    case 'wipe': if (el.dataset.sure) { S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); closeSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 모두 지울까요?', 'Erase everything?'); } break;
+    case 'wipe': if (el.dataset.sure) { S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); closeSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 모두 지울까요?', 'Erase everything?'); unsure(el, L('모두 지우기', 'Erase all')); } break;
     case 'expMd': showExport(L('메모 내보내기', 'Export notes'), live().sort((a, b) => a.c - b.c).map(x => `## ${new Date(x.c).toLocaleString(LOC())}\n\n${x.text}\n`).join('\n'), L('모든 메모를 마크다운 텍스트로 모았어요.', 'All your notes gathered as Markdown text.'), { name: 'memokok-notes.md', type: 'text/markdown' }); break;
     case 'expIcs': showExport(L('일정 내보내기', 'Export events'), icsOf(evLive()), L('모든 일정(반복 포함)이 캘린더 파일 하나에 들어 있어요. 어떤 캘린더 앱에서든 열려요.', 'All events (including repeats) in one calendar file. Opens in any calendar app.'), { name: 'memokok-calendar.ics', type: 'text/calendar' }); break;
     case 'cmpShare': cmpShare = !cmpShare; el.setAttribute('aria-pressed', cmpShare); break;
@@ -685,12 +688,13 @@ document.addEventListener('click', ev => {
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
     case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
+    case 'resetTgl': resetOpen = !resetOpen; renderSheet(); break;
     case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.Repeat.make(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
     case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; repCustom = null; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
     case 'logout': store.signOut().then(() => location.reload()); break;
-    case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); store.deleteAccount().then(() => { location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); } break;
+    case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); store.deleteAccount().then(() => { location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); unsure(el, L('계정 삭제', 'Delete account')); } break;
     case 'copy': { const tx = $('#expTx'); tx.select(); (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).then(() => toast(L('복사했어요.', 'Copied.')), () => toast(L('텍스트를 길게 눌러 직접 복사해 주세요.', 'Press and hold the text to copy it.'))); break; }
     case 'dlgClose': $('#dlg').hidden = true; break;
   }

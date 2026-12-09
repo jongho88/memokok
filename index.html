@@ -269,6 +269,11 @@ h2 b{color:var(--ink);font-size:16px}
 .log b{color:var(--sub);font-weight:600;margin-right:6px}
 .set{border-top:1px solid var(--line);padding:16px 0}
 .set h3{font-size:16px;margin:0 0 4px}
+.fold{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0;background:none;border:0;color:inherit;text-align:left}
+.fold h3{margin:0}
+.fold .i{transition:transform .2s;color:var(--sub)}
+.fold[aria-expanded=true] .i{transform:rotate(90deg)}
+.fold+p{margin-top:8px}
 .set p{margin:0 0 10px;font-size:13px;color:var(--sub)}
 .skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .skins button{min-height:56px;border-radius:12px;border:2px solid var(--line);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -302,7 +307,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.9.7"></script>
-<script type="module" src="app.js?v=1.9.7"></script>
+<script src="parser.js?v=1.9.8"></script>
+<script type="module" src="app.js?v=1.9.8"></script>
 </body>
 </html>
