@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.6.6';
+const APP_VERSION = '1.6.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -22,7 +22,7 @@ const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
 const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
-let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', sheetCtx = null;
+let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', sheetCtx = null;
 
 function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; }
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -200,10 +200,24 @@ function vToday() {
   <h2><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2>${up || `<div class="empty">${L('앞으로 일주일 동안 일정이 없어요.', 'Nothing scheduled for the next week.')}</div>`}
   <h2><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('') || `<div class="empty">${L('아직 메모가 없어요.', 'No notes yet.')}</div>`}</div>`;
 }
+function noteKinds(n) {
+  const k = new Set(), evs = evLive().filter(e => e.noteId === n.id);
+  if (evs.some(e => e.kind !== 'anniv')) k.add('event');
+  if (evs.some(e => e.kind === 'anniv')) k.add('anniv');
+  if (n.text.split('\n').some(l => /^\s*(?:[-*]\s*)?\[[ xXvV]?\]/.test(l))) k.add('todo');
+  if (!k.size) k.add('plain');
+  return k;
+}
 function vNotes() {
   const q = query.trim().toLowerCase();
-  const ns = live().filter(n => !q || n.text.toLowerCase().includes(q)).sort((a, b) => b.u - a.u);
+  const base = live().filter(n => !q || n.text.toLowerCase().includes(q)).sort((a, b) => b.u - a.u);
+  const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
+  const FT = [['all', L('전체', 'All')], ['event', L('일정', 'Events')], ['todo', L('할 일', 'To-dos')], ['anniv', L('기념일', 'Anniversaries')], ['plain', L('메모', 'Notes')]];
+  const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
+  if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
+  const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
   return `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람도 돼요)', 'Search  (#tags and @people work too)')}" value="${esc(query)}">
+  <div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT.filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>
   <p class="muted">${L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'))}</p><div class="list">${ns.map(noteRow).join('') || `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`}</div>`;
 }
 function vCal() {
@@ -576,7 +590,7 @@ function render() {
 }
 
 document.addEventListener('click', ev => {
-  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang]');
+  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang],[data-nf]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
   const d = el.dataset;
   if (d.lang) { setLang(d.lang); return; }
@@ -587,6 +601,7 @@ document.addEventListener('click', ev => {
     if (inToday) { const n = noteById(id), m = n && n.text.split('\n')[+i].match(MK.TODO_RE); if (m && m[1] && m[1].trim()) pend.add(d.tg); else pend.delete(d.tg); render(); }
     return;
   }
+  if (d.nf) { nFilter = d.nf; render(); return; }
   if (d.tab) { tab = d.tab; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
