@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.6.4';
+const APP_VERSION = '1.6.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -317,7 +317,7 @@ function shSpace() {
   const full = space && space.members.length >= 6;
   return `<div class="set"><h3>${L('일정 공유', 'Shared space')} · ${esc(space ? space.name : '')}</h3><p>${L('"공유"를 켠 메모와 ' + tg + ' 메모가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.', 'Notes with sharing on and notes tagged ' + tg + ' are shared with everyone here. They show in blue on the calendar.')}</p>
     <div class="mems">${mem}</div>
-    <div class="btns" style="margin-top:10px">${full ? `<span class="muted">${L('6명이 모두 찼어요.', 'The space is full (6 people).')}</span>` : `<button class="btn sm kakao" data-act="spInvite">${L('카톡으로 초대', 'Send invite')}</button><button class="btn line sm" data-act="spInviteLink">${L('초대 링크 복사', 'Copy invite link')}</button>`}<button class="btn sm danger" data-act="spLeave">${L('공간 나가기', 'Leave space')}</button></div></div>`;
+    <div class="btns" style="margin-top:10px">${full ? `<span class="muted">${L('6명이 모두 찼어요.', 'The space is full (6 people).')}</span>` : `<button class="btn sm kakao" data-act="spInvite">${L('카톡으로 초대', 'Send invite')}</button><button class="btn line sm" data-act="spInviteLink">${L('초대 링크 복사', 'Copy invite link')}</button>`}<button class="btn sm danger" data-act="spLeave">${L('공유 취소', 'Stop sharing')}</button></div></div>`;
 }
 function shSettings() {
   const sk = S.skin || 'auto';
@@ -441,26 +441,47 @@ function detachSpace() {
 }
 async function leaveSpace() {
   const id = spaceId; if (!id) return;
-  try { await Cloud.leaveSpace(id, user.uid); } catch (e) { toast(L('나가지 못했어요. (', 'Could not leave. (') + (e.code || e.message) + ')'); return; }
-  detachSpace(); save(); toast(L('일정 공유에서 나왔어요. 내가 쓴 메모는 나만 보는 메모로 남아요.', 'You left the shared space. Your notes stay private.'));
+  try { await Cloud.leaveSpace(id, user.uid); } catch (e) { toast(L('공유를 취소하지 못했어요. (', 'Could not stop sharing. (') + (e.code || e.message) + ')'); return; }
+  detachSpace(); save(); toast(L('일정 공유를 취소했어요. 내가 쓴 메모는 나만 보는 메모로 남아요.', 'Sharing stopped. Your notes stay private.'));
 }
 async function makeInvite() {
   try { const code = await Cloud.createInvite(spaceId, space ? space.name : L('우리 가족', 'Our Family'), user.uid, me().name); return APP + '#join-' + code; }
   catch (e) { toast(L('초대 링크를 만들지 못했어요. (', 'Could not create the invite link. (') + (e.code || e.message) + ')', null, null, 8000); return null; }
 }
-async function shareInvite(url) {
+let invUrl = '';
+const KAKAO_SRC = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js';
+function kakaoReady() { try { return !!(window.Kakao && Kakao.isInitialized && Kakao.isInitialized()); } catch (e) { return false; } }
+function preloadKakao() {
+  if (!kakaoJsKey || kakaoReady()) return;
+  const init = () => { try { if (!Kakao.isInitialized()) Kakao.init(kakaoJsKey); } catch (e) { console.error(e); } };
+  if (window.Kakao) init(); else loadScript(KAKAO_SRC).then(init, () => {});
+}
+function copyInv() {
+  const tx = $('#invTx'); let ok = false;
+  if (tx) { try { tx.focus(); tx.select(); tx.setSelectionRange(0, 999); ok = document.execCommand('copy'); } catch (e) {} }
+  const done = () => toast(L('초대 링크를 복사했어요. 카톡에 붙여 넣으세요.', 'Invite link copied. Paste it into a message.'));
+  const fail = () => toast(L('링크를 길게 눌러 직접 복사해 주세요.', 'Press and hold the link to copy it.'), null, null, 6000);
+  if (ok) done(); else if (navigator.clipboard) navigator.clipboard.writeText(invUrl).then(done, fail); else fail();
+}
+function shareInvite(url) {
   const nm = space ? space.name : L('우리 가족', 'Our Family');
-  if (kakaoJsKey) {
+  if (kakaoReady()) {
     try {
-      if (!window.Kakao) await loadScript('https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js');
-      if (!Kakao.isInitialized()) Kakao.init(kakaoJsKey);
       const link = { mobileWebUrl: url, webUrl: url };
       Kakao.Share.sendDefault({ objectType: 'feed', content: { title: L(`메모콕 '${nm}' 공간 초대`, `Invitation to '${nm}' on MemoKok`), description: L(`${me().name}님이 메모와 일정을 같이 쓰자고 초대했어요.`, `${me().name} invited you to share notes and events.`), imageUrl: APP + 'icons/share.png', imageWidth: 800, imageHeight: 400, link }, buttons: [{ title: L('초대 받기', 'Accept invite'), link }] });
       return;
     } catch (e) { console.error(e); }
   }
   if (navigator.share) { navigator.share({ title: L('메모콕 초대', 'MemoKok invite'), text: L(`메모콕 '${nm}' 공간에 초대해요`, `Join '${nm}' on MemoKok`), url }).catch(() => {}); return; }
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast(L('초대 링크를 복사했어요.', 'Invite link copied.')), () => toast(url, null, null, 10000));
+  copyInv();
+}
+async function openInvite() {
+  toast(L('초대 링크를 만드는 중…', 'Creating invite link…'));
+  const url = await makeInvite(); if (!url) return;
+  invUrl = url; preloadKakao();
+  $('#dlgIn').innerHTML = `<h3 style="margin:0 0 4px">${L('초대 링크', 'Invite link')}</h3><p class="muted" style="margin:0 0 10px">${L('아래 버튼으로 보내거나 링크를 복사해 붙여 넣으세요. 받은 사람이 링크를 열면 참여할 수 있어요.', 'Send it with a button below, or copy the link and paste it into a message. Whoever opens it can join.')}</p><input readonly id="invTx" class="search" value="${esc(url)}" style="margin:0 0 10px">
+    <div class="btns"><button class="btn sm kakao" data-act="invKakao">${L('카톡으로 보내기', 'Send')}</button><button class="btn sm" data-act="invCopy">${L('링크 복사', 'Copy link')}</button><button class="btn sm ghost" data-act="dlgClose">${L('닫기', 'Close')}</button></div>`;
+  $('#dlg').hidden = false;
 }
 async function checkInvite() {
   let code = null; try { code = localStorage.getItem('mk.join'); } catch (e) {}
@@ -611,12 +632,10 @@ document.addEventListener('click', ev => {
     }
     case 'spCreate': { const nm = ($('#spName').value || L('우리 가족', 'Our Family')).trim().slice(0, 20); el.disabled = true;
       Cloud.createSpace(user.uid, nm, me()).then(id => { attachSpace(id); toast(L('일정 공유를 만들었어요. 이제 초대해 보세요.', 'Shared space created. Now invite someone.')); }, e => { el.disabled = false; toast(L('만들지 못했어요. (', 'Could not create it. (') + (e.code || e.message) + ')', null, null, 8000); }); break; }
-    case 'spInvite': case 'spInviteLink': makeInvite().then(url => {
-        if (!url) return;
-        if (d.act === 'spInviteLink') { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast(L('초대 링크를 복사했어요. 카톡에 붙여 넣으세요.', 'Invite link copied. Paste it into a message.')), () => toast(url, null, null, 10000)); }
-        else shareInvite(url);
-      }); break;
-    case 'spLeave': if (el.dataset.sure) { leaveSpace(); } else { el.dataset.sure = 1; el.textContent = L('정말 나갈까요?', 'Leave this space?'); } break;
+    case 'spInvite': case 'spInviteLink': openInvite(); break;
+    case 'invKakao': shareInvite(invUrl); break;
+    case 'invCopy': copyInv(); break;
+    case 'spLeave': if (el.dataset.sure) { leaveSpace(); } else { el.dataset.sure = 1; el.textContent = L('정말 공유를 취소할까요?', 'Stop sharing for real?'); } break;
     case 'joinYes': joinSpace(); break;
     case 'joinNo': invite = null; try { localStorage.removeItem('mk.join'); } catch (e) {} $('#dlg').hidden = true; break;
     case 'kakao': shareKakao(); break;
