@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.8';
+const APP_VERSION = '1.9.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -715,9 +715,21 @@ document.addEventListener('change', ev => {
   const [id, k] = f.split('|'), e = S.ev[id]; if (!e) return;
   const v = ev.target.value;
   if (k === 'date' && !v) return;
+  // 날짜를 옮기면 메모 글의 날짜("12/20", "12월 20일" 등)도 같이 고쳐요. 일정은 메모 줄에 묶여 있어서 새 줄로 옮겨 달아요.
+  if (k === 'date') {
+    const n = noteById(e.noteId), lines = n ? n.text.split('\n') : [], i = lines.findIndex(l => MK.hash(l) === e.key);
+    const nl = i >= 0 ? MK.moveDate(lines[i], v, now()) : null;
+    if (nl && nl !== lines[i]) {
+      lines[i] = nl; n.text = lines.join('\n'); n.u = Date.now();
+      const key = MK.hash(nl), id = n.id + ':' + key;
+      delete S.ev[e.id]; S.ev[id] = { ...e, id, key, date: v };
+      n.acc = n.acc.map(x => x === e.key ? key : x);
+      bump(); save(); render(); toast(L('날짜를 옮기고 메모 글도 고쳤어요.', 'Date moved, and the note updated too.')); return;
+    }
+  }
   if (k === 'date' && e.end && v >= e.end) e.end = null;
   if (k === 'end' && (!v || v <= e.date)) { e.end = null; e.manual = true; save(); render(); toast(L('하루 일정으로 바꿨어요.', 'Changed to a one-day event.')); return; }
-  e[k] = v || null; e.manual = true; save(); render(); toast(L('일정을 고쳤어요.', 'Event updated.'));
+  e[k] = v || null; e.manual = true; save(); render(); toast(k === 'date' ? L('날짜를 옮겼어요. 메모 글은 그대로예요.', 'Date moved. The note text is unchanged.') : L('일정을 고쳤어요.', 'Event updated.'));
 });
 
 // 메모 편집칸: 글 길이에 맞게 높이 조절

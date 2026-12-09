@@ -80,3 +80,46 @@ def test_old_broken_titles_are_repaired(t):
     assert [e['title'] for e in t.state(pg)['ev'].values()] == ['종호 친구 방문']
     row = t.texts(pg, '.evr')[0]
     assert '12/10 ~ 12/12' in row and '#방문' in row and '@종호' in row, row
+
+
+def _move(t, pg, note_text, to):
+    t.open_note(pg, note_text)
+    pg.locator('#sheet input[data-ef$="|date"]').first.fill(to)
+    pg.wait_for_timeout(200)
+
+
+def test_moving_date_rewrites_note_text(t):
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속 #교회 @민수')
+    _move(t, pg, '점심 약속', '2026-12-25')
+    assert '메모 글도 고쳤어요' in pg.inner_text('#toast')
+    s = t.state(pg)
+    assert s['notes'][0]['text'] == '12/25 3시 점심 약속 #교회 @민수'
+    ev = list(s['ev'].values())
+    assert [(e['date'], e['time'], e['title']) for e in ev] == [('2026-12-25', '15:00', '점심 약속')], ev
+    assert pg.inner_text('#sheet .nbody').startswith('12/25')
+    # 다시 열어도 일정이 하나만 그대로 (새로 만들어지거나 지워지지 않음)
+    t.close_sheet(pg)
+    t.set_state(pg, '')
+    assert [e['date'] for e in t.state(pg)['ev'].values()] == ['2026-12-25']
+    t.tab(pg, 'cal')
+    pg.click('.day[data-day="2026-12-25"]')
+    assert any('점심 약속' in r for r in t.texts(pg, '.evr'))
+
+
+def test_moving_date_keeps_other_lines_and_weekday(t):
+    pg = t.page()
+    t.save(pg, '장보기 목록\n12월 20일(일) 가족 모임\n12/22 치과')
+    _move(t, pg, '가족 모임', '2026-12-26')
+    assert t.state(pg)['notes'][0]['text'] == '장보기 목록\n12월 26일(토) 가족 모임\n12/22 치과'
+    assert sorted(e['date'] for e in t.state(pg)['ev'].values()) == ['2026-12-22', '2026-12-26']
+
+
+def test_moving_relative_date_keeps_text(t):
+    pg = t.page()
+    t.save(pg, '내일 점심')
+    _move(t, pg, '점심', '2026-12-25')
+    assert '메모 글은 그대로' in pg.inner_text('#toast')
+    s = t.state(pg)
+    assert s['notes'][0]['text'] == '내일 점심'
+    assert [e['date'] for e in s['ev'].values()] == ['2026-12-25']

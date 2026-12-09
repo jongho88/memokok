@@ -774,6 +774,38 @@
       "people": [
         "유정"
       ]
+    },
+    {
+      "line": "2027년 3월 2일 이사",
+      "todo": null,
+      "when": {
+        "date": "2027-03-02",
+        "end": null,
+        "time": null,
+        "repeat": null,
+        "amb": false,
+        "kind": "event"
+      },
+      "title": "이사",
+      "body": "2027년 3월 2일 이사",
+      "tags": [],
+      "people": []
+    },
+    {
+      "line": "2026년 12월 1일 점심",
+      "todo": null,
+      "when": {
+        "date": "2026-12-01",
+        "end": null,
+        "time": null,
+        "repeat": null,
+        "amb": false,
+        "kind": "event"
+      },
+      "title": "점심",
+      "body": "2026년 12월 1일 점심",
+      "tags": [],
+      "people": []
     }
   ]
 }

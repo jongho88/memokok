@@ -162,7 +162,7 @@ const MK = (() => {
     // 날짜를 직접 쓴 경우(12월 25일, 12/25, Dec 25)가 요일보다 먼저예요. 같이 쓴 요일은 제목에서만 빼고,
     // 요일이 날짜와 안 맞으면 "확인 필요"로 표시해요.
     if (!date && (m = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) date = new Date(+m[1], m[2] - 1, +m[3]);
-    if (!date && (m = hit(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/))) date = md(today, m[1] - 1, +m[2]);
+    if (!date && (m = hit(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일?/))) date = m[1] ? new Date(+m[1], m[2] - 1, +m[3]) : md(today, m[2] - 1, +m[3]);
     if (!date && (m = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])(?:\s*일(?!\s*요일|욜))?/))) date = md(today, m[1] - 1, +m[2]);
     if (!date && (m = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) date = md(today, ME[m[1].slice(0, 3).toLowerCase()], +m[2]);
     if (!date && (m = hit(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i')))) date = md(today, ME[m[2].slice(0, 3).toLowerCase()], +m[1]);
@@ -241,6 +241,36 @@ const MK = (() => {
       : when ? title_(line, when) : null;
     return { todo, when, title, body: raw.replace(sureRepeat ? TAIL_MARKS_REPEAT : TAIL_MARKS, ''), tags: tags(line), people: people(line) };
   }
-  return { read, parse, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+  // 일정 날짜를 옮길 때 메모 글의 날짜도 같이 고쳐요. 고친 줄을 다시 읽어서 날짜만 바뀌고
+  // 시간·반복·종류·태그·사람은 그대로일 때만 돌려줘요. 글로 고치기 애매하면(내일, 토요일, 기간 등) null.
+  const KOW = '일월화수목금토', ENW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const ENM = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const like = (orig, word) => { const w = orig.length <= 4 ? word.slice(0, 3) : word; return orig === orig.toUpperCase() ? w.toUpperCase() : orig[0] === orig[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w; };
+  const ord = d => d + ((d % 100 >= 11 && d % 100 <= 13) ? 'th' : ['th', 'st', 'nd', 'rd'][d % 10] || 'th');
+  function moveDate(line, to, now = new Date()) {
+    if (!line || TODO_RE.test(line)) return null;
+    const p = parse(line, now); if (!p || p.end) return null;
+    if (p.date === to) return line;
+    const T = fromYmd(to), Y = T.getFullYear(), M = T.getMonth() + 1, D = T.getDate(), W = T.getDay();
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const ok = x => { const q = parse(x, now); return !!q && q.date === to && !q.end && q.time === p.time && q.repeat === p.repeat && q.kind === p.kind && q.amb === p.amb && same(tags(x), tags(line)) && same(people(x), people(line)); };
+    // 요일도 같이 맞춰요. 한국어 요일은 먼저, 영어 요일 단어(wed, sat 등은 다른 뜻도 있어서)는 날짜만으로 안 될 때만.
+    const wkKo = x => x.replace(/(?<![가-힣])([일월화수목금토])(요일|욜)/g, (_, a, b) => KOW[W] + b).replace(/\(([일월화수목금토])\)/g, () => `(${KOW[W]})`);
+    const wkEn = x => x.replace(new RegExp('\\b' + WERE + '\\b', 'gi'), w => like(w, ENW[W]));
+    const at = (m, rep) => line.slice(0, m.index) + rep + line.slice(m.index + m[0].length);
+    const c = []; let m;
+    if ((m = line.match(/(\d{4})([-./])(\d{1,2})\2(\d{1,2})/))) { const f = (v, o) => o.length === 2 ? pad(v) : String(v); c.push(at(m, `${Y}${m[2]}${f(M, m[3])}${m[2]}${f(D, m[4])}`)); }
+    else if ((m = line.match(/(?:(\d{4})(\s*)년(\s*))?(\d{1,2})(\s*)월(\s*)(\d{1,2})(\s*일)?/))) {
+      const md_ = `${M}${m[5]}월${m[6]}${D}${m[8] || ''}`;
+      if (!m[1]) c.push(at(m, md_));
+      c.push(at(m, `${Y}${m[2] || ''}년${m[3] == null ? ' ' : m[3]}${md_}`));
+    } else if ((m = line.match(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])/))) c.push(at(m, `${M}/${D}`), at(m, `${Y}/${M}/${D}`));
+    else if ((m = line.match(new RegExp('\\b' + MONRE + '(\\.?\\s+)(\\d{1,2})(st|nd|rd|th)?\\b', 'i')))) c.push(at(m, like(m[1], ENM[M - 1]) + m[2] + (m[4] ? ord(D) : D)));
+    else if ((m = line.match(new RegExp('\\b(\\d{1,2})(st|nd|rd|th)?(\\s+(?:of\\s+)?)' + MONRE + '\\b', 'i')))) c.push(at(m, (m[2] ? ord(D) : D) + m[3] + like(m[4], ENM[M - 1])));
+    else if ((m = line.match(/(?<![\d월])(\d{1,2})(\s*)일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/))) c.push(at(m, `${D}${m[2]}일`), at(m, `${M}월 ${D}${m[2]}일`), at(m, `${Y}년 ${M}월 ${D}${m[2]}일`));
+    for (const x of c) for (const y of [wkKo(x), x, wkEn(x)]) if (ok(y)) return y;
+    return null;
+  }
+  return { read, parse, moveDate, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
 })();
 if (typeof module !== 'undefined') module.exports = MK;

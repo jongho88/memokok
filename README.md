@@ -73,7 +73,7 @@ Safari로 `https://memokok.pages.dev` 열기 → **공유 → 홈 화면에 추�
 
 ```bash
 # 1) 날짜 인식·반복·저장·공유 로직 (Node만 있으면 돼요, 몇 초)
-for f in tests/*.test.*; do node "$f" | tail -1; done
+for f in tests/*.test.*; do node "$f" | tail -1; done   # 날짜 읽기·날짜 옮기기·반복·저장·공유
 
 # 2) 화면 테스트: 실제 브라우저로 버튼을 눌러 봐요 (약 1~2분)
 #    처음 한 번: pip install playwright && python3 -m playwright install chromium
