@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.7.9';
+const APP_VERSION = '1.8.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -15,10 +15,7 @@ const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}
 let repCustom = null, KEY = 'memokok.v1.local', user = null, authErr = '', booted = false, pendingUser = false;
 let spaceId = null, space = null, cmpShare = false, invite = null;
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const REPL = { daily: ['매일', 'Daily'], weekly: ['매주', 'Weekly'], biweekly: ['격주', 'Biweekly'], monthly: ['매달', 'Monthly'], yearly: ['매년', 'Yearly'] };
-const UNIT = { d: ['일', 'day'], w: ['주', 'week'], m: ['개월', 'month'], y: ['년', 'year'] };
-const repParts = k => { const m = /^every:(\d+):([dwmy])$/.exec(k || ''); return m ? { n: +m[1], u: m[2] } : null; };
-const rep = k => { const c = repParts(k); return c ? L(c.n + UNIT[c.u][0] + '마다', 'Every ' + c.n + ' ' + UNIT[c.u][1] + 's') : L(REPL[k][0], REPL[k][1]); };
+const rep = k => MK.Repeat.label(k, LANG);
 const evTitle = s => s === '일정' ? L('일정', 'Event') : s;
 const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
@@ -97,8 +94,8 @@ function suggestions(n) {
   });
   return out;
 }
-const occOn = d => evLive().filter(e => MK.occurs(e, d)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-function nextOcc(e, from, max = 400) { for (let i = 0; i <= max; i++) { const d = MK.addDays(from, i); if (MK.occurs(e, d)) return d; } return null; }
+const occOn = d => evLive().filter(e => MK.Repeat.occurs(e, d)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+function nextOcc(e, from, max = 400) { for (let i = 0; i <= max; i++) { const d = MK.addDays(from, i); if (MK.Repeat.occurs(e, d)) return d; } return null; }
 function todos() {
   const out = [];
   for (const n of live()) n.text.split('\n').forEach((line, i) => {
@@ -154,7 +151,7 @@ function evRow(e, ds, opts = {}) {
   if (opts.showDay) meta.push(`<span class="chip">${esc(fmtDay(ds))}</span>`);
   if (e.repeat && e.kind !== 'anniv') meta.push(`<span class="chip">${rep(e.repeat)}</span>`);
   if (e.kind === 'anniv') meta.push(`<span class="chip">${L('기념일', 'Anniversary')}</span>`);
-  if (e.end && !e.repeat) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
+  if (MK.Repeat.isRange(e)) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
   e.tags.forEach(t => meta.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`));
   e.people.forEach(p => meta.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`));
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
@@ -236,7 +233,7 @@ function vCal() {
   for (let i = 0; i < cnt; i++) {
     const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d);
     const hd = hols(ds);
-    const isR = e => e.end && !e.repeat && e.end !== e.date, rg = evs.filter(isR), pts = evs.filter(e => !isR(e));
+    const rg = evs.filter(MK.Repeat.isRange), pts = evs.filter(e => !MK.Repeat.isRange(e));
     const rs = rg.some(e => e.date === ds), re_ = rg.some(e => e.end === ds);
     const ln = rg.length ? `<span class="ln${rs && re_ ? ' cv' : rs ? ' s sv' : re_ ? ' e ev' : ''}${rg.every(evShared) ? ' shd' : ''}"></span>` : '';
     cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span>${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
@@ -246,7 +243,7 @@ function vCal() {
   if (calAll) {
     const ms = new Date(calM.getFullYear(), calM.getMonth(), 1), me2 = new Date(calM.getFullYear(), calM.getMonth() + 1, 0);
     for (let d = ms; d <= me2; d = MK.addDays(d, 1)) {
-      const ds = MK.ymd(d), list = occOn(d).filter(e => e.repeat !== 'daily' && !(e.end && !e.repeat && ds !== MK.ymd(MK.fromYmd(e.date) > ms ? MK.fromYmd(e.date) : ms)));
+      const ds = MK.ymd(d), list = occOn(d).filter(e => e.repeat !== 'daily' && !(MK.Repeat.isRange(e) && ds !== MK.ymd(MK.fromYmd(e.date) > ms ? MK.fromYmd(e.date) : ms)));
       if (!list.length) continue; monthN += list.length;
       monthList += `<div class="daylab">${esc(fullDay(ds))}</div><div class="list">${list.map(e => evRow(e, ds)).join('')}</div>`;
     }
@@ -320,8 +317,8 @@ function shNote(c) {
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label><input type="date" value="${e.date}" data-ef="${e.id}|date" aria-label="${L('시작 날짜', 'Start date')}"><input type="time" value="${e.time || ''}" data-ef="${e.id}|time" aria-label="${L('시작 시간', 'Start time')}"></div>
     <div class="edr"><label>${L('끝', 'End')}</label><input type="date" value="${e.end || ''}" data-ef="${e.id}|end" aria-label="${L('끝나는 날', 'End date')}"><input type="time" value="${e.endTime || ''}" data-ef="${e.id}|endTime" aria-label="${L('끝나는 시간', 'End time')}"></div>
-    <div class="edr"><label>${L('반복', 'Repeat')}</label><div class="reps">${[['', L('안 함', 'None')], ['daily', rep('daily')], ['weekly', rep('weekly')], ['biweekly', rep('biweekly')], ['monthly', rep('monthly')], ['yearly', rep('yearly')]].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}<button data-act="repCustom" data-id="${e.id}" aria-pressed="${!!repParts(e.repeat) || repCustom === e.id}">${repParts(e.repeat) ? rep(e.repeat) : L('직접 입력', 'Custom')}</button></div></div>
-    ${repCustom === e.id ? (c => `<div class="edr"><label></label><div class="repc"><input id="repN" type="number" inputmode="numeric" min="1" max="99" value="${c ? c.n : 3}" aria-label="${L('간격', 'Interval')}"><select id="repU" aria-label="${L('단위', 'Unit')}">${['d', 'w', 'm', 'y'].map(u => `<option value="${u}" ${(c ? c.u : 'm') === u ? 'selected' : ''}>${L(UNIT[u][0], UNIT[u][1] + 's')}</option>`).join('')}</select><span class="muted">${L('마다', 'each')}</span><button class="btn sm" data-act="repApply" data-id="${e.id}">${L('적용', 'Apply')}</button></div></div>`)(repParts(e.repeat)) : ''}
+    <div class="edr"><label>${L('반복', 'Repeat')}</label><div class="reps">${[['', L('안 함', 'None')], ...MK.Repeat.choices.map(r => [r, rep(r)])].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}<button data-act="repCustom" data-id="${e.id}" aria-pressed="${!!MK.Repeat.custom(e.repeat) || repCustom === e.id}">${MK.Repeat.custom(e.repeat) ? rep(e.repeat) : L('직접 입력', 'Custom')}</button></div></div>
+    ${repCustom === e.id ? (c => `<div class="edr"><label></label><div class="repc"><input id="repN" type="number" inputmode="numeric" min="1" max="99" value="${c ? c.n : 3}" aria-label="${L('간격', 'Interval')}"><select id="repU" aria-label="${L('단위', 'Unit')}">${MK.Repeat.units.map(u => `<option value="${u}" ${(c ? c.u : 'm') === u ? 'selected' : ''}>${MK.Repeat.unitLabel(u, LANG)}</option>`).join('')}</select><span class="muted">${L('마다', 'each')}</span><button class="btn sm" data-act="repApply" data-id="${e.id}">${L('적용', 'Apply')}</button></div></div>`)(MK.Repeat.custom(e.repeat)) : ''}
     <div class="edb"><button class="btn sm line" data-ics="${e.id}">${L('내 캘린더에 넣기', 'Add to my calendar')}</button><button class="btn sm ghost" data-unev="${e.id}">${L('일정에서 빼기', 'Remove event')}</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
 }
@@ -329,7 +326,7 @@ function shCol(c) {
   const isT = c.kind === 'tag', key = c.key, t = todayD();
   const evs = evLive().filter(e => (isT ? e.tags : e.people).includes(key));
   const occ = [];
-  for (let i = 0; i < 60 && occ.length < 12; i++) { const d = MK.addDays(t, i); for (const e of evs) if (MK.occurs(e, d)) occ.push({ e, ds: MK.ymd(d) }); }
+  for (let i = 0; i < 60 && occ.length < 12; i++) { const d = MK.addDays(t, i); for (const e of evs) if (MK.Repeat.occurs(e, d)) occ.push({ e, ds: MK.ymd(d) }); }
   const logs = evs.flatMap(e => Object.entries(e.logs).map(([ds, tx]) => ({ e, ds, tx }))).sort((a, b) => b.ds.localeCompare(a.ds));
   const re = new RegExp((isT ? '#' : '@') + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'u');
   const ns = live().filter(n => re.test(n.text)).sort((a, b) => b.u - a.u);
@@ -387,11 +384,10 @@ function shSettings() {
 function icsOf(evs) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MemoKok//KO', 'CALSCALE:GREGORIAN'];
   const st = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const fr = { daily: 'FREQ=DAILY', weekly: 'FREQ=WEEKLY', biweekly: 'FREQ=WEEKLY;INTERVAL=2', monthly: 'FREQ=MONTHLY', yearly: 'FREQ=YEARLY' };
   for (const e of evs) {
     const d = e.date.replace(/-/g, '');
     L.push('BEGIN:VEVENT', `UID:${e.id}@memokok`, `DTSTAMP:${st}`, `SUMMARY:${e.title.replace(/[\\;,]/g, m => '\\' + m)}`);
-    const multi = e.end && !e.repeat, ed = (multi ? e.end : e.date).replace(/-/g, ''), hm = t => t.replace(':', '') + '00';
+    const multi = MK.Repeat.isRange(e), ed = (multi ? e.end : e.date).replace(/-/g, ''), hm = t => t.replace(':', '') + '00';
     if (e.time || e.endTime) {
       const st = e.time || '00:00'; let et = e.endTime;
       if (!et) { if (multi) et = '23:59'; else { const [h, m] = st.split(':').map(Number), eh = Math.min(23, h + 1); et = `${MK.pad(eh)}:${MK.pad(eh === h ? 59 : m)}`; } }
@@ -400,7 +396,7 @@ function icsOf(evs) {
     }
     else if (multi) L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.end), 1)).replace(/-/g, '')}`);
     else L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.date), 1)).replace(/-/g, '')}`);
-    if (e.repeat) { const c = repParts(e.repeat); L.push('RRULE:' + (c ? `FREQ=${{ d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' }[c.u]};INTERVAL=${c.n}` : fr[e.repeat])); }
+    if (e.repeat) L.push('RRULE:' + MK.Repeat.rrule(e.repeat));
     L.push('END:VEVENT');
   }
   L.push('END:VCALENDAR'); return L.join('\r\n');
@@ -683,7 +679,7 @@ document.addEventListener('click', ev => {
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
     case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
-    case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.normRep(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
+    case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.Repeat.make(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
     case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; repCustom = null; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
     case 'logout': try { localStorage.removeItem('memokok.lastUser'); } catch (e) {} Cloud.signOut().then(() => location.reload()); break;
     case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); Cloud.deleteAccount().then(() => { try { localStorage.removeItem(KEY); localStorage.removeItem('memokok.lastUser'); } catch (e) {} location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); } break;

@@ -62,11 +62,38 @@ const MK = (() => {
   const TAIL_MARKS = new RegExp('(?:(?:^|\\s+)' + MARK + ')+\\s*$', 'u');
   const TAIL_MARKS_REPEAT = new RegExp('(?:(?:^|\\s+)(?:' + MARK + '|' + Object.values(RP).map(r => r.source).join('|') + '))+\\s*$', 'iu');
   const NU = { '일': 'd', '주일': 'w', '주': 'w', '개월': 'm', '달': 'm', '년': 'y' };
+  // ── 반복 규칙: 반복 값의 모양("weekly", "every:3:m")을 아는 곳은 여기 하나예요 ──
+  const UNITS = { d: ['일', 'day', 'DAILY'], w: ['주', 'week', 'WEEKLY'], m: ['개월', 'month', 'MONTHLY'], y: ['년', 'year', 'YEARLY'] };
+  const NAMED = { daily: [1, 'd', '매일', 'Daily'], weekly: [1, 'w', '매주', 'Weekly'], biweekly: [2, 'w', '격주', 'Biweekly'], monthly: [1, 'm', '매달', 'Monthly'], yearly: [1, 'y', '매년', 'Yearly'] };
+  const parts = r => { if (NAMED[r]) return { n: NAMED[r][0], u: NAMED[r][1] }; const m = /^every:(\d+):([dwmy])$/.exec(r || ''); return m ? { n: +m[1], u: m[2] } : null; };
   const normRep = (n, u) => {
     n = Math.max(1, Math.min(99, Math.round(+n) || 1));
     if (n === 1) return { d: 'daily', w: 'weekly', m: 'monthly', y: 'yearly' }[u];
     if (n === 2 && u === 'w') return 'biweekly';
     return `every:${n}:${u}`;
+  };
+  const isRange = ev => !!(ev.end && !ev.repeat && ev.end !== ev.date);
+  const Repeat = {
+    choices: Object.keys(NAMED),                       // 편집 화면에 칩으로 보이는 반복
+    units: Object.keys(UNITS),                         // 직접 입력의 단위
+    make: normRep,                                     // (3, 'm') → 'every:3:m', (1, 'w') → 'weekly'
+    custom: r => NAMED[r] ? null : parts(r),           // 직접 입력한 반복이면 { n, u }
+    label: (r, lang) => { if (NAMED[r]) return NAMED[r][lang === 'en' ? 3 : 2]; const c = parts(r); return !c ? '' : lang === 'en' ? `Every ${c.n} ${UNITS[c.u][1]}s` : `${c.n}${UNITS[c.u][0]}마다`; },
+    unitLabel: (u, lang) => lang === 'en' ? UNITS[u][1] + 's' : UNITS[u][0],
+    rrule: r => { const c = parts(r); return c ? `FREQ=${UNITS[c.u][2]}${c.n > 1 ? ';INTERVAL=' + c.n : ''}` : ''; },
+    isRange,                                           // 여러 날에 걸친 기간 일정인가
+    occurs(ev, d) {                                    // 이 일정이 d 날짜에 있나
+      const s = fromYmd(ev.date);
+      if (d < s) return false;
+      if (isRange(ev)) return d <= fromYmd(ev.end);
+      const c = parts(ev.repeat);
+      if (!c) return ymd(d) === ev.date;
+      const days = Math.round((d - s) / 864e5);
+      if (c.u === 'd') return days % c.n === 0;
+      if (c.u === 'w') return d.getDay() === s.getDay() && days % (7 * c.n) === 0;
+      if (c.u === 'm') return d.getDate() === s.getDate() && ((d.getFullYear() - s.getFullYear()) * 12 + d.getMonth() - s.getMonth()) % c.n === 0;
+      return d.getDate() === s.getDate() && d.getMonth() === s.getMonth() && (d.getFullYear() - s.getFullYear()) % c.n === 0;
+    }
   };
   function parse(line, now = new Date()) {
     if (!line || !line.trim()) return null;
@@ -201,28 +228,6 @@ const MK = (() => {
       : when ? title_(line, when) : null;
     return { todo, when, title, body: raw.replace(sureRepeat ? TAIL_MARKS_REPEAT : TAIL_MARKS, ''), tags: tags(line), people: people(line) };
   }
-  function occurs(ev, d) {
-    const s = fromYmd(ev.date);
-    if (d < s) return false;
-    const same = ymd(d) === ev.date;
-    if (ev.end && !ev.repeat) return d <= fromYmd(ev.end);
-    switch (ev.repeat) {
-      case 'daily': return true;
-      case 'weekly': return d.getDay() === s.getDay();
-      case 'biweekly': return d.getDay() === s.getDay() && Math.round((d - s) / 864e5) % 14 === 0;
-      case 'monthly': return d.getDate() === s.getDate();
-      case 'yearly': return d.getDate() === s.getDate() && d.getMonth() === s.getMonth();
-      default: {
-        const m = /^every:(\d+):([dwmy])$/.exec(ev.repeat || '');
-        if (!m) return same;
-        const n = +m[1], days = Math.round((d - s) / 864e5);
-        if (m[2] === 'd') return days % n === 0;
-        if (m[2] === 'w') return d.getDay() === s.getDay() && days % (7 * n) === 0;
-        if (m[2] === 'm') return d.getDate() === s.getDate() && ((d.getFullYear() - s.getFullYear()) * 12 + d.getMonth() - s.getMonth()) % n === 0;
-        return d.getDate() === s.getDate() && d.getMonth() === s.getMonth() && (d.getFullYear() - s.getFullYear()) % n === 0;
-      }
-    }
-  }
-  return { read, parse, title: title_, tags, people, hash, occurs, normRep, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+  return { read, parse, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
 })();
 if (typeof module !== 'undefined') module.exports = MK;
