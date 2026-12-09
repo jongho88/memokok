@@ -124,7 +124,7 @@ const MK = (() => {
       let r, s0 = null, e0 = null, mo2;
       if ((r = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})\s*[~–—]\s*(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) { s0 = new Date(+r[1], r[2] - 1, +r[3]); e0 = new Date(+r[4], r[5] - 1, +r[6]); }
       else if ((r = hit(new RegExp('(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일?\\s*(?:' + A + '|부터)\\s*(?:(\\d{1,2})\\s*월\\s*)?(\\d{1,2})\\s*일?(?:\\s*까지)?')))) { s0 = md(today, r[1] - 1, +r[2]); e0 = fixEnd(s0, r[3] ? r[3] - 1 : null, +r[4]); }
-      else if ((r = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})\s*[~\-–—]\s*(?:(\d{1,2})\/)?(\d{1,2})(?![\d/])/))) { s0 = md(today, r[1] - 1, +r[2]); e0 = fixEnd(s0, r[3] ? r[3] - 1 : null, +r[4]); }
+      else if ((r = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})\s*일?\s*[~\-–—]\s*(?:(\d{1,2})\/)?(\d{1,2})(?![\d/])(?:\s*일(?!\s*요일|욜))?/))) { s0 = md(today, r[1] - 1, +r[2]); e0 = fixEnd(s0, r[3] ? r[3] - 1 : null, +r[4]); }
       else if ((r = hit(/(?<![\d월])(\d{1,2})\s*일\s*부터\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일\s*까지/))) { s0 = dayOnly(today, +r[1]); e0 = s0 && fixEnd(s0, r[2] ? r[2] - 1 : null, +r[3]); }
       else if ((r = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s*' + A + '\\s*(?:' + MONRE + '\\.?\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) {
         s0 = md(today, ME[r[1].slice(0, 3).toLowerCase()], +r[2]);
@@ -159,16 +159,21 @@ const MK = (() => {
     const koW = line.match(/(?:다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*[일월화수목금토](?:요일|욜)/g) || [];
     const enW = line.match(new RegExp('\\b' + WERE + '\\b', 'gi')) || [];
     if (koW.length + enW.length > 1 && !end) amb = true;
-    if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*([일월화수목금토])(?:요일|욜)/))) date = wkday(today, WK[m[2]], m[1]);
-    if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)\s*([일월화수목금토])(?![가-힣])/))) date = wkday(today, WK[m[2]], m[1]);
-    if (!date && (m = hit(new RegExp('\\b(next|this)?\\s*' + WERE + '\\b', 'i')))) date = wkday(today, WE[m[2].toLowerCase()], m[1]);
-
+    // 날짜를 직접 쓴 경우(12월 25일, 12/25, Dec 25)가 요일보다 먼저예요. 같이 쓴 요일은 제목에서만 빼고,
+    // 요일이 날짜와 안 맞으면 "확인 필요"로 표시해요.
     if (!date && (m = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) date = new Date(+m[1], m[2] - 1, +m[3]);
     if (!date && (m = hit(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/))) date = md(today, m[1] - 1, +m[2]);
-    if (!date && (m = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])/))) date = md(today, m[1] - 1, +m[2]);
+    if (!date && (m = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])(?:\s*일(?!\s*요일|욜))?/))) date = md(today, m[1] - 1, +m[2]);
     if (!date && (m = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) date = md(today, ME[m[1].slice(0, 3).toLowerCase()], +m[2]);
     if (!date && (m = hit(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i')))) date = md(today, ME[m[2].slice(0, 3).toLowerCase()], +m[1]);
     if (!date && (m = hit(/(?<![\d월])(\d{1,2})\s*일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/))) date = dayOnly(today, +m[1]);
+    if (date && !end && (m = hit(new RegExp('(?<![가-힣])([일월화수목금토])(?:요일|욜)|\\b' + WERE + '\\b', 'i')))) {
+      const wd = m[1] ? WK[m[1]] : WE[m[2].toLowerCase()];
+      if (wd !== date.getDay()) amb = true;
+    }
+    if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*([일월화수목금토])(?:요일|욜)/))) date = wkday(today, WK[m[2]], m[1]);
+    if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)\s*([일월화수목금토])(?![가-힣])/))) date = wkday(today, WK[m[2]], m[1]);
+    if (!date && (m = hit(new RegExp('\\b(next|this)?\\s*' + WERE + '\\b', 'i')))) date = wkday(today, WE[m[2].toLowerCase()], m[1]);
     if (!date && repeat === 'monthly' && (m = hit(/\b(\d{1,2})(?:st|nd|rd|th)\b/i))) date = dayOnly(today, +m[1]);
 
     if ((m = hit(/(오전|오후|아침|점심|저녁|밤|새벽|낮)?\s*(\d{1,2}|열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*시(?!간|즌|리즈|작|험|장|청|계|댁|골|민|설|절)\s*(반|(\d{1,2})\s*분)?/))) {

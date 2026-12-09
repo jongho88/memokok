@@ -569,6 +569,153 @@
    "body": "금요일쯤 미팅",
    "tags": [],
    "people": []
+  },
+  {
+   "line": "12/20일 주일 식사 약속 @김주형 @정성우",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "주일 식사 약속",
+   "body": "12/20일 주일 식사 약속",
+   "tags": [],
+   "people": [
+    "김주형",
+    "정성우"
+   ]
+  },
+  {
+   "line": "12/20 일요일 예배",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "예배",
+   "body": "12/20 일요일 예배",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12/20일요일 예배",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "예배",
+   "body": "12/20일요일 예배",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12월 25일 금요일 파티",
+   "todo": null,
+   "when": {
+    "date": "2026-12-25",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "파티",
+   "body": "12월 25일 금요일 파티",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12월 20일 토요일 모임",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": true,
+    "kind": "event"
+   },
+   "title": "모임",
+   "body": "12월 20일 토요일 모임",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "20일 금요일 모임",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": true,
+    "kind": "event"
+   },
+   "title": "모임",
+   "body": "20일 금요일 모임",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "Dec 25 Friday party",
+   "todo": null,
+   "when": {
+    "date": "2026-12-25",
+    "end": null,
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "party",
+   "body": "Dec 25 Friday party",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12/20일~12/22일 여행",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": "2026-12-22",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "여행",
+   "body": "12/20일~12/22일 여행",
+   "tags": [],
+   "people": []
+  },
+  {
+   "line": "12/20-22일 여행",
+   "todo": null,
+   "when": {
+    "date": "2026-12-20",
+    "end": "2026-12-22",
+    "time": null,
+    "repeat": null,
+    "amb": false,
+    "kind": "event"
+   },
+   "title": "여행",
+   "body": "12/20-22일 여행",
+   "tags": [],
+   "people": []
   }
  ]
 }
