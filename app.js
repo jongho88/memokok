@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.7.3';
+const APP_VERSION = '1.7.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -147,24 +147,24 @@ function evRow(e, ds, opts = {}) {
   if (e.repeat && e.kind !== 'anniv') meta.push(`<span class="chip">${rep(e.repeat)}</span>`);
   if (e.kind === 'anniv') meta.push(`<span class="chip">${L('기념일', 'Anniversary')}</span>`);
   if (e.end && !e.repeat) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
-  e.people.forEach(p => meta.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`));
   e.tags.forEach(t => meta.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`));
+  e.people.forEach(p => meta.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`));
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
     <div class="b"><div class="ttl">${esc(evTitle(e.title))}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 function noteRow(n) {
-  const NL = n.text.split('\n'), h = NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
+  const NL = n.text.split('\n'), h = stripTail(NL[0].replace(MK.TODO_RE, '')) || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
   const isDone = l => { const m = l.match(MK.TODO_RE); return !!(m && m[1] && m[1].trim()); };
-  const rest = NL.slice(1).map(l => { const m = l.match(MK.TODO_RE); return m ? `<span class="${isDone(l) ? 'dn' : ''}">${m[1] && m[1].trim() ? '☑' : '☐'} ${esc(l.replace(MK.TODO_RE, ''))}</span>` : esc(l); }).join(' ');
+  const rest = NL.slice(1).map(l => { const m = l.match(MK.TODO_RE); return m ? `<span class="${isDone(l) ? 'dn' : ''}">${m[1] && m[1].trim() ? '☑' : '☐'} ${esc(stripTail(l.replace(MK.TODO_RE, '')))}</span>` : esc(stripTail(l)); }).join(' ');
   const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
   const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : `${d.getMonth() + 1}/${d.getDate()}`;
   const nevs = evLive().filter(e => e.noteId === n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
   return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${esc(h)}</span><small>${when}</small></div>
-    ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div></button>`;
+    ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${MK.tags(n.text).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip">@${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {
   const over = t.due && !t.done && t.due < MK.ymd(todayD());
@@ -279,7 +279,9 @@ function renderSheet() {
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
+const tailRE = /(?:(?:^|\s+)[@#][\p{L}\p{N}_]+)+\s*$/u, stripTail = l => l.replace(tailRE, '');
 function lineHTML(line, i, n) {
+  const orig = line; line = stripTail(line); if (!line.trim() && orig.trim()) return '';
   const m = line.match(MK.TODO_RE);
   const p = m ? null : MK.parse(line, new Date(n.c));
   let h = esc(m ? line.replace(MK.TODO_RE, '') : line);
@@ -299,6 +301,7 @@ function shNote(c) {
   const d = new Date(n.c), u = new Date(n.u);
   return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm" data-act="edit">${L('편집', 'Edit')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button></div>
   <div class="nbody">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
+  ${MK.tags(n.text).length + MK.people(n.text).length ? `<div class="chips" style="margin:8px 0">${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
   ${spaceId ? (n.by && user && n.by !== user.uid ? `<div class="sharebox on"><div><b>${L('공유된 메모', 'Shared note')}</b><span>${L(esc(nameOf(n.by)) + '님이 공유한 메모예요. 같이 고칠 수 있어요.', 'Shared by ' + esc(nameOf(n.by)) + '. You can edit it together.')}</span></div></div>`
     : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? L('공유 중', 'Shared') : L('나만 보는 메모', 'Private note')}</b><span>${hasShTag(n.text) ? L('#우리, #함께, #공유 태그가 있어서 공유돼요.', 'Shared because of a #share, #shared or #together tag.') : isShared(n) ? L((space ? esc(space.name) : '일정 공유') + ' 사람들이 함께 봐요.', 'Visible to everyone in ' + (space ? esc(space.name) : 'the shared space') + '.') : L('켜면 가족 공간 사람들도 보고 고칠 수 있어요.', 'Turn on to let people in your shared space view and edit it.')}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('함께', 'Share')}</button></div>`) : ''}
