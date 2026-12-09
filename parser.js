@@ -247,19 +247,59 @@ const MK = (() => {
   const ENM = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   const like = (orig, word) => { const w = orig.length <= 4 ? word.slice(0, 3) : word; return orig === orig.toUpperCase() ? w.toUpperCase() : orig[0] === orig[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w; };
   const ord = d => d + ((d % 100 >= 11 && d % 100 <= 13) ? 'th' : ['th', 'st', 'nd', 'rd'][d % 10] || 'th');
-  function moveDate(line, to, now = new Date()) {
+  // 시간 글자 고치기: "3시", "오후 3시 30분", "3시 반", "15:00", "3pm", "3:30 PM", "정오/noon"
+  const KTIME = /(오전|오후|아침|점심|저녁|밤|새벽|낮)?(\s*)(\d{1,2}|열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)(\s*)시(?!간|즌|리즈|작|험|장|청|계|댁|골|민|설|절)((\s*)(반|(\d{1,2})\s*분))?/;
+  const ETIME = /\b(\d{1,2})(?::(\d{2}))?(\s*)(a\.?m\.?|p\.?m\.?)(?![a-z])/i, HTIME = /(?<![\d:/])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/, NTIME = /정오|\bnoon\b/i;
+  const AMW = ['오전', '아침', '새벽'], PMW = ['오후', '저녁', '밤', '낮', '점심'];
+  function timeCands(x, t, en) {
+    const cut = (m, rep) => { const a = x.slice(0, m.index), b = x.slice(m.index + m[0].length); return rep ? a + rep + b : (a.replace(/\s+$/, '') + (b.match(/^\s/) || !a ? b : ' ' + b)).replace(/^\s+/, a ? '' : ''); };
+    const tidy = y => y.replace(/ {2,}/g, ' ').trim() === y.trim() ? y : y.replace(/ {2,}/g, ' ');
+    let m;
+    if (t === null) {
+      for (const re of [KTIME, ETIME, HTIME, NTIME]) if ((m = x.match(re))) return [tidy(cut(m, ''))];
+      return [x];
+    }
+    const h = +t.slice(0, 2), mi = +t.slice(3, 5), pm = h >= 12, h12 = h % 12 || 12;
+    if ((m = x.match(KTIME))) {
+      const minP = !mi ? '' : (mi === 30 && m[7] === '반' ? (m[6] || ' ') + '반' : ` ${mi}분`);
+      const body = `${h12}${m[4]}시${minP}`, std = pm ? '오후' : '오전', out = [];
+      // 오전/오후 같은 말이 없으면 m[2]는 숫자 앞 빈칸이라 그대로 둬요
+      if (m[1] && (pm ? PMW : AMW).includes(m[1])) out.push(`${m[1]}${m[2]}${body}`);
+      if (!m[1]) out.push(`${m[2]}${body}`);
+      out.push(m[1] ? `${std}${m[2] || ' '}${body}` : `${m[2]}${std} ${body}`);
+      return out.map(r => cut(m, r));
+    }
+    if ((m = x.match(ETIME))) {
+      const ap = m[4].replace(/[ap]/i, c => { const z = pm ? 'p' : 'a'; return c === c.toUpperCase() ? z.toUpperCase() : z; });
+      return [cut(m, `${h12}${mi || m[2] ? ':' + pad(mi) : ''}${m[3]}${ap}`)];
+    }
+    if ((m = x.match(HTIME))) return [cut(m, `${m[1].length === 2 ? pad(h) : h}:${pad(mi)}`)];
+    if ((m = x.match(NTIME))) return [cut(m, en ? `${h12}${mi ? ':' + pad(mi) : ''}${pm ? 'pm' : 'am'}` : `${pm ? '오후' : '오전'} ${h12}시${mi ? ` ${mi}분` : ''}`)];
+    return null; // 시간 글자가 없음 → 날짜 뒤에 넣기
+  }
+  // 일정 날짜(·시간)를 옮길 때 메모 글도 같이 고쳐요. 고친 줄을 다시 읽어서 날짜·시간만 바뀌고
+  // 반복·종류·태그·사람은 그대로일 때만 돌려줘요. 글로 고치기 애매하면(날짜가 '토요일', 기간 등) null.
+  // time: 생략하면 시간은 그대로, null이면 종일(시간 글자 지우기), "HH:MM"이면 그 시간으로.
+  function moveDate(line, to, now = new Date(), time) {
     if (!line || TODO_RE.test(line)) return null;
     const p = parse(line, now); if (!p || p.end) return null;
-    if (p.date === to) return line;
+    const wantT = time === undefined ? p.time : time;
+    if (p.date === to && wantT === p.time) return line;
     const T = fromYmd(to), Y = T.getFullYear(), M = T.getMonth() + 1, D = T.getDate(), W = T.getDay();
+    const en = !/[가-힣]/.test(line);
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    const ok = x => { const q = parse(x, now); return !!q && q.date === to && !q.end && q.time === p.time && q.repeat === p.repeat && q.kind === p.kind && q.amb === p.amb && same(tags(x), tags(line)) && same(people(x), people(line)); };
+    const ok = x => { const q = parse(x, now); return !!q && q.date === to && !q.end && q.time === wantT && q.repeat === p.repeat && q.kind === p.kind && q.amb === p.amb && same(tags(x), tags(line)) && same(people(x), people(line)); };
     // 요일도 같이 맞춰요. 한국어 요일은 먼저, 영어 요일 단어(wed, sat 등은 다른 뜻도 있어서)는 날짜만으로 안 될 때만.
     const wkKo = x => x.replace(/(?<![가-힣])([일월화수목금토])(요일|욜)/g, (_, a, b) => KOW[W] + b).replace(/\(([일월화수목금토])\)/g, () => `(${KOW[W]})`);
     const wkEn = x => x.replace(new RegExp('\\b' + WERE + '\\b', 'gi'), w => like(w, ENW[W]));
-    const at = (m, rep) => line.slice(0, m.index) + rep + line.slice(m.index + m[0].length);
+    // 날짜 글자 후보: [고친 줄, 날짜 글자 끝 위치]
     const c = []; let m;
-    if ((m = line.match(/(\d{4})([-./])(\d{1,2})\2(\d{1,2})/))) { const f = (v, o) => o.length === 2 ? pad(v) : String(v); c.push(at(m, `${Y}${m[2]}${f(M, m[3])}${m[2]}${f(D, m[4])}`)); }
+    const at = (m, rep) => [line.slice(0, m.index) + rep + line.slice(m.index + m[0].length), m.index + rep.length];
+    if (p.date === to) {
+      for (const re of [/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/, /(?:\d{4}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일?/, /(?<![\d/:])\d{1,2}\/\d{1,2}(?![\d/])(?:\s*일(?!\s*요일|욜))?/, new RegExp('\\b' + MONRE + '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b', 'i'), new RegExp('\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i'), /(?<![\d월])\d{1,2}\s*일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/, /글피|모레|내일|오늘|tomorrow|today|tonight/i])
+        if ((m = line.match(re))) { c.push([line, m.index + m[0].length]); break; }
+      if (!c.length) c.push([line, -1]);
+    } else if ((m = line.match(/(\d{4})([-./])(\d{1,2})\2(\d{1,2})/))) { const f = (v, o) => o.length === 2 ? pad(v) : String(v); c.push(at(m, `${Y}${m[2]}${f(M, m[3])}${m[2]}${f(D, m[4])}`)); }
     else if ((m = line.match(/(?:(\d{4})(\s*)년(\s*))?(\d{1,2})(\s*)월(\s*)(\d{1,2})(\s*일)?/))) {
       const md_ = `${M}${m[5]}월${m[6]}${D}${m[8] || ''}`;
       if (!m[1]) c.push(at(m, md_));
@@ -268,7 +308,17 @@ const MK = (() => {
     else if ((m = line.match(new RegExp('\\b' + MONRE + '(\\.?\\s+)(\\d{1,2})(st|nd|rd|th)?\\b', 'i')))) c.push(at(m, like(m[1], ENM[M - 1]) + m[2] + (m[4] ? ord(D) : D)));
     else if ((m = line.match(new RegExp('\\b(\\d{1,2})(st|nd|rd|th)?(\\s+(?:of\\s+)?)' + MONRE + '\\b', 'i')))) c.push(at(m, (m[2] ? ord(D) : D) + m[3] + like(m[4], ENM[M - 1])));
     else if ((m = line.match(/(?<![\d월])(\d{1,2})(\s*)일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/))) c.push(at(m, `${D}${m[2]}일`), at(m, `${M}월 ${D}${m[2]}일`), at(m, `${Y}년 ${M}월 ${D}${m[2]}일`));
-    for (const x of c) for (const y of [wkKo(x), x, wkEn(x)]) if (ok(y)) return y;
+    const ins = (x, pos) => { // 시간 글자가 없으면 날짜 글자 바로 뒤에 넣기
+      if (pos < 0 || !wantT) return [];
+      const h = +wantT.slice(0, 2), mi = +wantT.slice(3, 5), h12 = h % 12 || 12, pm = h >= 12;
+      const tx = en ? `${h12}${mi ? ':' + pad(mi) : ''}${pm ? 'pm' : 'am'}` : `${pm ? '오후' : '오전'} ${h12}시${mi ? ` ${mi}분` : ''}`;
+      const a = x.slice(0, pos), b = x.slice(pos);
+      return [a + ' ' + tx + (/^\s/.test(b) || !b ? '' : ' ') + b];
+    };
+    for (const [x0, pos] of c) for (const x of [wkKo(x0), x0, wkEn(x0)]) {
+      const tc = wantT === p.time ? [x] : timeCands(x, wantT, en) || ins(x, pos);
+      for (const y of tc) if (ok(y)) return y;
+    }
     return null;
   }
   return { read, parse, moveDate, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };

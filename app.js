@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -405,29 +405,33 @@ function wheelRead(c) {
 let whRaf = 0;
 document.addEventListener('scroll', ev => {
   const c = ev.target; if (!c.classList || !c.classList.contains('wc')) return;
-  cancelAnimationFrame(whRaf); whRaf = requestAnimationFrame(() => wheelRead(c));
+  cancelAnimationFrame(whRaf); whRaf = requestAnimationFrame(() => document.querySelectorAll('.wc').forEach(wheelRead));
 }, true);
-// 날짜를 옮기면 메모 글의 날짜도 같이 고쳐요. 일정은 메모 줄에 묶여 있어서 글이 바뀌면 새 줄로 옮겨 달아요.
-function moveEvDate(e, v) {
+// 일정 날짜·시간을 바꾸면 메모 글의 날짜·시간("12/20 3시")도 같이 고쳐요. time: 생략=그대로, null=종일, "HH:MM".
+// 일정은 메모 줄에 묶여 있어서 글이 바뀌면 새 줄로 옮겨 달아요. 글로 고치기 애매하면 일정만 바꿔요.
+function moveEv(e, date, time) {
+  const t = time === undefined ? e.time : time;
   const n = noteById(e.noteId), lines = n ? n.text.split('\n') : [], i = lines.findIndex(l => MK.hash(l) === e.key);
-  const nl = i >= 0 ? MK.moveDate(lines[i], v, now()) : null;
+  const nl = i >= 0 ? MK.moveDate(lines[i], date, now(), t) : null;
   if (nl && nl !== lines[i]) {
     lines[i] = nl; n.text = lines.join('\n'); n.u = Date.now();
     const key = MK.hash(nl), id = n.id + ':' + key;
-    delete S.ev[e.id]; S.ev[id] = { ...e, id, key, date: v };
+    delete S.ev[e.id]; S.ev[id] = { ...e, id, key, date, time: t };
     n.acc = n.acc.map(x => x === e.key ? key : x);
     bump(); return { e: S.ev[id], rewrote: true };
   }
-  if (e.end && v >= e.end) e.end = null;
-  e.date = v; e.manual = true; return { e, rewrote: false };
+  if (e.end && date >= e.end) e.end = null;
+  e.date = date; e.time = t; e.manual = true; return { e, rewrote: false };
 }
+const movedMsg = r => r.rewrote ? L('일정을 바꾸고 메모 글도 고쳤어요.', 'Event changed, and the note updated too.') : L('일정을 바꿨어요. 메모 글은 그대로예요.', 'Event changed. The note text is unchanged.');
 function wheelDone() {
+  document.querySelectorAll('.wc').forEach(wheelRead); // 아직 덜 멈춘 바퀴도 지금 위치로
   const w = wheel; let e = S.ev[w.id]; wheel = null;
   if (!e) { renderSheet(); return; }
   const t = whTime(w); let msg = L('일정을 고쳤어요.', 'Event updated.');
   if (w.which === 'start') {
-    if (w.d !== e.date) { const r = moveEvDate(e, w.d); e = r.e; msg = r.rewrote ? L('날짜를 옮기고 메모 글도 고쳤어요.', 'Date moved, and the note updated too.') : L('날짜를 옮겼어요. 메모 글은 그대로예요.', 'Date moved. The note text is unchanged.'); }
-    if (w.timed) { e.time = t; if (!e.end) e.endTime = w.dur ? addMin(t, w.dur) : null; }
+    if (w.d !== e.date || t !== e.time) { const r = moveEv(e, w.d, t); e = r.e; msg = movedMsg(r); }
+    if (w.timed && !e.end) e.endTime = w.dur ? addMin(t, w.dur) : null;
   } else {
     if (w.d < e.date || (w.d === e.date && t && e.time && t <= e.time)) { wheel = w; toast(L('끝이 시작보다 빨라요.', 'The end is before the start.')); return; }
     e.end = w.d > e.date ? w.d : null; e.endTime = t;
@@ -789,7 +793,7 @@ document.addEventListener('click', ev => {
     case 'whDone': wheelDone(); break;
     case 'whDur': { if (!wheel) break; wheel.dur = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, 'start', wheel); break; }
     case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
-    case 'allday': { wheel = null; const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
+    case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
     case 'resetTgl': resetOpen = !resetOpen; renderSheet(); break;
     case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;

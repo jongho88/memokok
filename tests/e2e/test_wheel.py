@@ -54,6 +54,7 @@ def test_spin_time_and_pick_length(t):
     pg.wait_for_timeout(150)
     e = list(t.state(pg)['ev'].values())[0]
     assert (e['date'], e['time'], e['endTime']) == ('2026-12-20', '10:30', '11:30'), e
+    assert t.state(pg)['notes'][0]['text'] == '12/20 10시 30분 점심 약속'  # 메모 글의 시간도 같이
     assert pg.inner_text('[data-act=whOpen][data-which=start]') == '12/20(일) · 오전 10:30 – 오전 11:30'
 
 
@@ -109,3 +110,43 @@ def test_english_column_order(t):
     open_wheel(t, pg, 'lunch')
     assert picked(pg) == ['d=2026-12-20', 'h12=3', 'mi=0', 'ap=1']
     assert pg.inner_text('#whPrev') == 'Sun 12/20 · 3:00 PM'
+
+
+def test_two_columns_moved_at_once_both_apply(t):
+    # 바퀴 두 줄이 같은 순간에 움직여도 둘 다 반영돼야 해요 (v1.10.0 버그)
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속')
+    open_wheel(t, pg, '점심')
+    pg.evaluate("() => { const q = k => document.querySelector(`.wc[data-wk=${k}]`); q('d').scrollTop += 5 * 40; q('h12').scrollTop += 2 * 40; }")
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    s = t.state(pg)
+    assert s['notes'][0]['text'] == '12/25 5시 점심 약속'
+    assert [(e['date'], e['time']) for e in s['ev'].values()] == [('2026-12-25', '17:00')]
+    assert '메모 글도 고쳤어요' in pg.inner_text('#toast')
+
+
+def test_allday_switch_updates_note_time(t):
+    pg = t.page()
+    t.save(pg, '12/20 3시 점심 약속')
+    t.open_note(pg, '점심')
+    pg.click('[data-act=allday]')
+    pg.wait_for_timeout(150)
+    s = t.state(pg)
+    assert s['notes'][0]['text'] == '12/20 점심 약속'
+    assert [e['time'] for e in s['ev'].values()] == [None]
+    pg.click('[data-act=allday]')  # 다시 시간 있는 일정으로 → 오전 9시
+    pg.wait_for_timeout(150)
+    s = t.state(pg)
+    assert s['notes'][0]['text'] == '12/20 오전 9시 점심 약속'
+    assert [e['time'] for e in s['ev'].values()] == ['09:00']
+
+
+def test_relative_date_time_only_change_rewrites_time(t):
+    pg = t.page()
+    t.save(pg, '내일 3시 치과')
+    open_wheel(t, pg, '치과')
+    spin(pg, 'h12', 1)
+    pg.click('[data-act=whDone]')
+    pg.wait_for_timeout(150)
+    assert t.state(pg)['notes'][0]['text'] == '내일 4시 치과'
