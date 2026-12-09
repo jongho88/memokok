@@ -108,7 +108,11 @@ h2 b{color:var(--ink);font-size:16px}
 .ndot.a{background:var(--ok)}
 .ndot.shd{background:var(--sh)}
 .day .dots i.shd{background:var(--sh)}
-.day .dots i.mid{width:8px;height:2px;border-radius:1px}
+.day .ln{position:absolute;left:0;right:0;bottom:7px;height:1.5px;background:var(--acc);pointer-events:none}
+.day .ln.shd{background:var(--sh)}
+.day .ln.s{left:50%}.day .ln.e{right:50%}
+.day .ln.sv::before,.day .ln.ev::after,.day .ln.cv::before{content:"";position:absolute;top:-2.25px;width:6px;height:6px;border-radius:50%;background:inherit}
+.day .ln.sv::before{left:-3px}.day .ln.ev::after{right:-3px}.day .ln.cv::before{left:calc(50% - 3px)}
 .evr.sh .b{border-left-color:var(--sh)}
 .chip.shc{background:var(--shs);color:var(--sh);font-weight:600;display:inline-flex;align-items:center;gap:4px;padding-left:3px}
 .ini{width:18px;height:18px;border-radius:50%;background:var(--sh);color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1;flex:none}
@@ -292,7 +296,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.6.9"></script>
-<script type="module" src="app.js?v=1.6.9"></script>
+<script src="parser.js?v=1.7.0"></script>
+<script type="module" src="app.js?v=1.7.0"></script>
 </body>
 </html>
