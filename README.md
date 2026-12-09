@@ -66,3 +66,27 @@ Safari로 `https://memokok.pages.dev` 열기 → **공유 → 홈 화면에 추�
 - **예시 데이터 없음**: 새 사용자는 빈 화면에서 시작해요.
 - **애플 로그인**: Apple Developer 계정이 생기면 Firebase에서 Apple을 켜고 `appleSignIn = true`.
 - **데이터 구조**: `users/{uid}/notes/{noteId}` 문서 하나에 메모와 그 메모의 일정이 함께 저장돼요.
+
+## 테스트
+
+고친 뒤 올리기 전에 둘 다 돌려요. 하나라도 실패하면 올리지 않아요.
+
+```bash
+# 1) 날짜 인식·반복·저장·공유 로직 (Node만 있으면 돼요, 몇 초)
+for f in tests/*.test.*; do node "$f" | tail -1; done
+
+# 2) 화면 테스트: 실제 브라우저로 버튼을 눌러 봐요 (약 1~2분)
+#    처음 한 번: pip install playwright && python3 -m playwright install chromium
+python3 tests/e2e/run.py            # 전부
+python3 tests/e2e/run.py calendar   # 파일 이름에 calendar가 들어간 것만
+```
+
+화면 테스트는 저장소를 임시 폴더에 복사하고 `cloud.js`만 `tests/e2e/fake-cloud.js`(가짜 로그인·가짜 일정 공유)로 바꿔서 열어요. 시계는 2026-12-09 09:00(뉴욕)으로 고정이라 날짜가 바뀌어도 결과가 같아요. 진짜 Firebase에는 아무것도 쓰지 않아요.
+
+| 파일 | 확인하는 것 |
+|---|---|
+| `test_today.py` | 입력창 칩, 저장, 할 일 순서, 편집·삭제·되돌리기 |
+| `test_notes.py` | 메모 목록·상세, 종류 필터, 직접 반복, 애매한 날짜 제안, 옛 데이터 고치기 |
+| `test_calendar.py` | 달 이동, 반복 점, 지난 일정 흐리게, '일정 추가' → 저장 → 달력으로 돌아오기 |
+| `test_settings.py` | 일정 내보내기, 휴지통 더 보기, 초기화 펼침 메뉴와 4초 확인 |
+| `test_browse_and_share.py` | 사람 페이지, 다크 모드, 일정 공유 만들기·초대·참여·나가기·내보내짐 |

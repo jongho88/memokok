@@ -1,0 +1,83 @@
+# 오늘 화면: 입력창, 저장, 할 일, 편집·삭제·되돌리기
+
+
+def test_typing_shows_chips_and_saving_adds_event(t):
+    pg = t.page()
+    pg.fill('#cmp', '12/20 점심 약속 @민수 #교회')
+    pg.wait_for_timeout(100)
+    chips = pg.inner_text('#cmpChips')
+    assert '일정' in chips and '12/20' in chips, chips
+    pg.click('[data-act=saveCmp]')
+    pg.wait_for_timeout(150)
+    assert pg.input_value('#cmp') == ''
+    assert '일정 추가: 12/20' in pg.inner_text('#toast')
+    ev = list(t.state(pg)['ev'].values())
+    assert [(e['date'], e['title']) for e in ev] == [('2026-12-20', '점심 약속')], ev
+
+
+def test_ctrl_enter_saves(t):
+    pg = t.page()
+    pg.fill('#cmp', '그냥 메모 하나')
+    pg.keyboard.press('Control+Enter')
+    pg.wait_for_timeout(150)
+    assert [n['text'] for n in t.state(pg)['notes']] == ['그냥 메모 하나']
+    assert '메모를 저장했어요' in pg.inner_text('#toast')
+
+
+def test_undo_event_from_toast_keeps_note(t):
+    pg = t.page()
+    t.save(pg, '내일 3시 치과')
+    pg.click('#toast button')
+    pg.wait_for_timeout(150)
+    s = t.state(pg)
+    assert len(s['notes']) == 1 and s['ev'] == {}, s
+
+
+def test_todo_order_same_regardless_of_storage_order(t):
+    # 아이폰과 맥에서 저장 순서가 달라도 할 일·일정 순서는 같아야 해요
+    pg = t.page()
+    for x in ['[ ] 첫 번째 할 일', '[ ] 두 번째 할 일\n[ ] 두 번째 메모의 둘째 줄', '내일 오후 7시 저녁 A', '내일 오후 7시 저녁 B', '[ ] 세 번째 할 일']:
+        t.save(pg, x)
+        pg.wait_for_timeout(30)
+    order = lambda: (t.texts(pg, '.todo .tx'), [e.inner_text().split('\n')[-1] for e in pg.locator('.evr .ttl').all()])
+    a = order()
+    assert a[0] == ['세 번째 할 일', '두 번째 할 일', '두 번째 메모의 둘째 줄', '첫 번째 할 일'], a
+    assert a[1] == ['저녁 A', '저녁 B'], a
+    t.set_state(pg, "S.notes.reverse(); const ev = {}; for (const id of Object.keys(S.ev).reverse()) ev[id] = S.ev[id]; S.ev = ev")
+    assert order() == a
+
+
+def test_edit_to_todo_then_trash_and_undo(t):
+    pg = t.page()
+    t.save(pg, '내일 3시 치과 #건강')
+    t.open_note(pg, '치과')
+    pg.click('[data-act=edit]')
+    pg.fill('#ed', '[ ] 내일 3시 치과 예약 전화 #건강')
+    pg.click('[data-act=saveEdit]')
+    pg.wait_for_timeout(150)
+    t.close_sheet(pg)
+    assert '할 일 1' in pg.inner_text('.kfilter')
+    t.tab(pg, 'today')
+    assert t.texts(pg, '.todo .tx') == ['치과 예약 전화']
+    assert pg.locator('.evr').count() == 0  # 할 일로 바뀌면 일정에서 빠짐
+    t.open_note(pg, '치과')
+    pg.click('[data-act=trash]')
+    assert '정말' in pg.inner_text('[data-act=trash]')
+    pg.click('[data-act=trash]')
+    pg.wait_for_timeout(150)
+    assert pg.locator('#view .note').count() == 0
+    pg.click('#toast button')
+    pg.wait_for_timeout(150)
+    assert pg.locator('#view .note').count() == 1
+
+
+def test_trash_confirm_resets_after_4s(t):
+    pg = t.page()
+    t.save(pg, '지울까 말까')
+    t.open_note(pg, '지울까')
+    pg.click('[data-act=trash]')
+    pg.wait_for_timeout(4300)
+    assert pg.inner_text('[data-act=trash]') == '삭제'
+    pg.click('[data-act=trash]')  # 다시 첫 번째 누름 → 아직 안 지워짐
+    pg.wait_for_timeout(100)
+    assert t.state(pg)['notes'][0]['del'] is None
