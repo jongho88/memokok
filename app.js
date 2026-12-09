@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.7.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -645,7 +645,7 @@ document.addEventListener('click', ev => {
       n.text = tx; n.u = Date.now(); shareRule(n); const r = syncNote(n); sheetCtx.edit = false; save(); render();
       toast(r.created.length ? L(`일정 ${r.created.length}개를 새로 만들었어요.`, `${r.created.length} new event${r.created.length > 1 ? 's' : ''} created.`) : L('저장했어요.', 'Saved.')); break;
     }
-    case 'trash': { const id = n.id; n.del = Date.now(); save(); closeSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }
+    case 'trash': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = L('정말 삭제할까요?', 'Delete this note?'); setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = L('삭제', 'Delete'); } }, 4000); break; } const id = n.id; n.del = Date.now(); save(); closeSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }
     case 'clearSample': S = { notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }; save(); render(); toast(L('예시를 지웠어요. 이제 직접 써 보세요.', 'Samples cleared. Now write your own!')); break;
     case 'wipe': if (el.dataset.sure) { S = { notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }; save(); closeSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 모두 지울까요?', 'Erase everything?'); } break;
     case 'expMd': showExport(L('메모 내보내기', 'Export notes'), live().sort((a, b) => a.c - b.c).map(x => `## ${new Date(x.c).toLocaleString(LOC())}\n\n${x.text}\n`).join('\n'), L('모든 메모를 마크다운 텍스트로 모았어요.', 'All your notes gathered as Markdown text.'), { name: 'memokok-notes.md', type: 'text/markdown' }); break;
