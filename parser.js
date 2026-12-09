@@ -79,6 +79,18 @@ const MK = (() => {
         const a1 = WE[r[2].toLowerCase()], a2 = WE[r[3].toLowerCase()];
         if (a1 !== a2) { s0 = wkday(today, a1, r[1]); e0 = addDays(s0, (a2 - a1 + 7) % 7); }
       }
+      // 요일 나열: "이번주 목 금 토", "다음주 월, 수, 금", "목요일 금요일 토요일"
+      if (!s0 && !e0 && (r = line.match(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*(?<![가-힣\d])[일월화수목금토](?:요일|욜)?(?![가-힣])(?:\s*[,·/]?\s*[일월화수목금토](?:요일|욜)?(?![가-힣]))+/))) {
+        const body = r[1] ? r[0].replace(r[1], '') : r[0], ds = [...body.matchAll(/([일월화수목금토])(요일|욜)?(?![가-힣])/g)];
+        if (r[1] || ds.every(x => x[2])) {
+          const wds = ds.map(x => WK[x[1]]);
+          if (new Set(wds).size === wds.length) {
+            spans.push(r[0].trim()); s0 = wkday(today, wds[0], r[1]);
+            if (wds.every((w, i) => i === 0 || w === (wds[i - 1] + 1) % 7)) e0 = addDays(s0, wds.length - 1);
+            else { date = s0; amb = true; s0 = null; }
+          }
+        }
+      }
       if (s0 && e0 && e0 > s0 && (e0 - s0) / 864e5 <= 120) { date = s0; end = e0; }
     }
 
@@ -90,6 +102,7 @@ const MK = (() => {
     const enW = line.match(new RegExp('\\b' + WERE + '\\b', 'gi')) || [];
     if (koW.length + enW.length > 1 && !end) amb = true;
     if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*([일월화수목금토])(?:요일|욜)/))) date = wkday(today, WK[m[2]], m[1]);
+    if (!date && (m = hit(/(다다음\s*주|다음\s*주|담주|이번\s*주|금주)\s*([일월화수목금토])(?![가-힣])/))) date = wkday(today, WK[m[2]], m[1]);
     if (!date && (m = hit(new RegExp('\\b(next|this)?\\s*' + WERE + '\\b', 'i')))) date = wkday(today, WE[m[2].toLowerCase()], m[1]);
 
     if (!date && (m = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) date = new Date(+m[1], m[2] - 1, +m[3]);
