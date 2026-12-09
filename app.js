@@ -1,7 +1,7 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
-const APP_VERSION = '1.8.6';
+const APP_VERSION = '1.8.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -13,7 +13,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hols = ds => holidaysOn(ds, holMode(), LANG);
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
-let repCustom = null, user = null, authErr = '';
+let repCustom = null, user = null, authErr = '', trashAll = false;
 let spaceId = null, space = null, cmpShare = false, invite = null;
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const rep = k => MK.Repeat.label(k, LANG);
@@ -362,6 +362,9 @@ function shSettings() {
   const sk = S.skin || 'auto';
   const skins = [['auto', L('자동', 'Auto'), 'linear-gradient(90deg,#fff 50%,#111 50%)'], ['light', L('기본', 'Light'), '#fff'], ['dark', L('다크', 'Dark'), '#16171a'], ['paper', L('종이', 'Paper'), '#f7f2e6'], ['mint', L('민트', 'Mint'), '#dcf3e8']];
   const tr = S.notes.filter(n => n.del).sort((a, b) => b.del - a.del);
+  const TRASH_SHOW = 8;
+  const trShown = trashAll ? tr : tr.slice(0, TRASH_SHOW);
+  const trMore = tr.length - trShown.length;
   return `<div class="sh-top">${backBtn()}<div class="sp"></div></div><h1>${L('설정', 'Settings')}</h1>
   <!-- 응원하기(Buy Me a Coffee): 링크 준비되면 다시 켜기
   <div class="set"><h3>메모콕 응원하기</h3><p>메모콕은 광고 없이 무료예요. 마음에 드시면 커피 한 잔으로 응원해 주세요. (출시 때 실제 링크로 연결돼요.)</p><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.buymeacoffee.com" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
@@ -386,7 +389,7 @@ function shSettings() {
   <div class="set"><h3>${L('내 데이터', 'My data')}</h3><p>${L('언제든 전부 들고 나갈 수 있어요.', 'You can take everything with you at any time.')}</p>
     <div class="btns"><button class="btn line sm" data-act="expMd">${L('메모 내보내기 (텍스트)', 'Export notes (text)')}</button><button class="btn line sm" data-act="expIcs">${L('일정 내보내기 (.ics)', 'Export events (.ics)')}</button></div></div>
   <div class="set"><h3>${L('휴지통', 'Trash')}</h3><p>${L('지운 메모는 30일 뒤에 완전히 사라져요.', 'Deleted notes are removed for good after 30 days.')}</p>
-    ${tr.length ? `<div class="list">${tr.map(n => `<div class="todo"><span class="tx">${esc(n.text.split('\n')[0] || L('빈 메모', 'Empty note'))}<br><span class="muted">${L(Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5)) + '일 남음', Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5)) + ' days left')}</span></span><button class="btn sm ghost" data-restore="${n.id}">${L('복원', 'Restore')}</button><button class="btn sm danger" data-purge="${n.id}">${L('영구 삭제', 'Delete forever')}</button></div>`).join('')}</div>` : `<div class="empty">${L('휴지통이 비어 있어요.', 'Trash is empty.')}</div>`}</div>
+    ${tr.length ? `<div class="list">${trShown.map(n => `<div class="todo"><span class="tx">${esc(n.text.split('\n')[0] || L('빈 메모', 'Empty note'))}<br><span class="muted">${L(Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5)) + '일 남음', Math.max(0, 30 - Math.floor((Date.now() - n.del) / 864e5)) + ' days left')}</span></span><button class="btn sm ghost" data-restore="${n.id}">${L('복원', 'Restore')}</button><button class="btn sm danger" data-purge="${n.id}">${L('영구 삭제', 'Delete forever')}</button></div>`).join('')}${trMore > 0 ? `<button class="btn line sm" data-act="trashMore">${L(`더 보기 (${trMore}개 더)`, `Show more (${trMore} more)`)}</button>` : ''}</div>` : `<div class="empty">${L('휴지통이 비어 있어요.', 'Trash is empty.')}</div>`}</div>
   <div class="set"><h3>${L('초기화', 'Reset')}</h3><p>${L('이 기기에 저장된 내용을 지워요.', 'Erase everything stored on this device.')}</p><div class="btns"><button class="btn sm danger" data-act="wipe">${L('모두 지우기', 'Erase all')}</button>${user ? `<button class="btn sm danger" data-act="delAcct">${L('계정 삭제', 'Delete account')}</button>` : ''}</div></div>
   ${user ? `<div class="set"><button class="btn line sm" data-act="logout">${L('로그아웃', 'Log out')}</button></div>` : ''}
   <p class="muted">MemoKok v${APP_VERSION} · ${L('날짜 인식은 기기 안에서만 처리돼요.', 'Dates are recognized on your device only.')}</p>`;
@@ -656,7 +659,7 @@ document.addEventListener('click', ev => {
       const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = chipsFor(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
       break;
     }
-    case 'settings': openSheet({ type: 'set' }); break;
+    case 'settings': trashAll = false; openSheet({ type: 'set' }); break;
     case 'close': closeSheet(); break;
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
@@ -691,6 +694,7 @@ document.addEventListener('click', ev => {
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
     case 'allday': { const e = S.ev[el.dataset.id]; if (!e) break; if (e.time || e.endTime) { e.time = null; e.endTime = null; } else e.time = '09:00'; e.manual = true; save(); render(); break; }
+    case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.Repeat.make(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
     case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; repCustom = null; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
