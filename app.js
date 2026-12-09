@@ -1,6 +1,6 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
-const APP_VERSION = '1.6.5';
+const APP_VERSION = '1.6.6';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -234,6 +234,7 @@ function vCal() {
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
   ${calAll ? (monthN ? monthList : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
+  ${!calAll ? `<button class="btn line addday" data-act="addDay">+ ${L('이 날 추가', 'Add on this day')}</button>` : ''}
   ${!calAll && made.length ? `<h2><b style="font-weight:400">${(d => LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 메모` : `Notes from ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`;
 }
 function vCol() {
@@ -609,6 +610,13 @@ document.addEventListener('click', ev => {
   if (d.purge) { if (el.dataset.sure) { S.notes = S.notes.filter(x => x.id !== d.purge); for (const e of Object.values(S.ev)) if (e.noteId === d.purge) delete S.ev[e.id]; save(); renderSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 삭제?', 'Delete for good?'); } return; }
   switch (d.act) {
     case 'saveCmp': saveComposer(); break;
+    case 'addDay': {
+      const d = MK.fromYmd(calSel), y = d.getFullYear() !== todayD().getFullYear();
+      const txt = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ' ';
+      tab = 'today'; render(); window.scrollTo(0, 0);
+      const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = chipsFor(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
+      break;
+    }
     case 'settings': openSheet({ type: 'set' }); break;
     case 'close': closeSheet(); break;
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
