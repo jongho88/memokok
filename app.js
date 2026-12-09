@@ -1,7 +1,8 @@
 import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
-const APP_VERSION = '1.8.7';
+import { createSpaceModule } from './space.js';
+const APP_VERSION = '1.8.8';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -14,7 +15,7 @@ const hols = ds => holidaysOn(ds, holMode(), LANG);
 const holMode = () => { try { return localStorage.getItem('memokok.hol') || 'both'; } catch (e) { return 'both'; } };
 const holPills = ds => hols(ds).map(h => `<span class="hol${h.off ? ' off' : ''}">${h.c === 'us' ? '🇺🇸 ' : h.c === 'kr' ? '🇰🇷 ' : ''}${esc(h.name)}</span>`).join('');
 let repCustom = null, user = null, authErr = '', trashAll = false;
-let spaceId = null, space = null, cmpShare = false, invite = null;
+let cmpShare = false;
 const WDS = () => LANG === 'ko' ? [...'일월화수목금토'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const rep = k => MK.Repeat.label(k, LANG);
 const evTitle = s => s === '일정' ? L('일정', 'Event') : s;
@@ -24,16 +25,16 @@ const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
 let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', sheetCtx = null;
 
-// 기기 저장·로그인 기다리기·동기화는 store.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
-const store = createStore({ storage: browserStorage(), cloud: Cloud, normalize: D => refreshTitles(D), spaceId: () => spaceId });
+// 기기 저장·로그인 기다리기·동기화는 store.js가, 일정 공유(가족 공간)는 space.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
+const store = createStore({ storage: browserStorage(), cloud: Cloud, normalize: D => refreshTitles(D), spaceId: () => sp.spaceId });
 const save = () => { bump(); store.save(); }, saveLocal = () => { bump(); store.saveLocal(); };
 const me = () => ({ name: (user && (user.name || (user.email || '').split('@')[0])) || L('나', 'Me') });
-const initialOf = uid => { const m = space && space.memberInfo && space.memberInfo[uid]; return [...((m && m.name) || '?')][0]; };
-const nameOf = uid => { const m = space && space.memberInfo && space.memberInfo[uid]; return (m && m.name) || L('가족', 'Member'); };
+const initialOf = uid => { const m = sp.space && sp.space.memberInfo && sp.space.memberInfo[uid]; return [...((m && m.name) || '?')][0]; };
+const nameOf = uid => { const m = sp.space && sp.space.memberInfo && sp.space.memberInfo[uid]; return (m && m.name) || L('가족', 'Member'); };
 const isShared = n => !!(n && n.shared);
 const evShared = e => isShared(noteById(e.noteId));
 function shareRule(n) {
-  if (!spaceId) return;
+  if (!sp.spaceId) return;
   if (n.by && user && n.by !== user.uid) { n.shared = true; return; }
   n.shared = !!(n.shareOn || hasShTag(n.text));
 }
@@ -206,7 +207,7 @@ function vToday() {
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
     <div class="chips" id="cmpChips"></div>
-    <div class="row">${spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('콕 저장', 'Save')}</button></div></div>
+    <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('콕 저장', 'Save')}</button></div></div>
   ${ann.length ? `<h2><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   <h2><b>${L('오늘 일정', 'Today')}</b><span>${cnt(todayEv.length)}</span></h2>
@@ -320,8 +321,8 @@ function shNote(c) {
   <div class="nbody">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
   ${MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
-  ${spaceId ? (n.by && user && n.by !== user.uid ? `<div class="sharebox on"><div><b>${L('공유된 메모', 'Shared note')}</b><span>${L(esc(nameOf(n.by)) + '님이 공유한 메모예요. 같이 고칠 수 있어요.', 'Shared by ' + esc(nameOf(n.by)) + '. You can edit it together.')}</span></div></div>`
-    : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? L('공유 중', 'Shared') : L('나만 보는 메모', 'Private note')}</b><span>${hasShTag(n.text) ? L('#우리, #함께, #공유 태그가 있어서 공유돼요.', 'Shared because of a #share, #shared or #together tag.') : isShared(n) ? L((space ? esc(space.name) : '일정 공유') + ' 사람들이 함께 봐요.', 'Visible to everyone in ' + (space ? esc(space.name) : 'the shared space') + '.') : L('켜면 가족 공간 사람들도 보고 고칠 수 있어요.', 'Turn on to let people in your shared space view and edit it.')}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('함께', 'Share')}</button></div>`) : ''}
+  ${sp.spaceId ? (n.by && user && n.by !== user.uid ? `<div class="sharebox on"><div><b>${L('공유된 메모', 'Shared note')}</b><span>${L(esc(nameOf(n.by)) + '님이 공유한 메모예요. 같이 고칠 수 있어요.', 'Shared by ' + esc(nameOf(n.by)) + '. You can edit it together.')}</span></div></div>`
+    : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? L('공유 중', 'Shared') : L('나만 보는 메모', 'Private note')}</b><span>${hasShTag(n.text) ? L('#우리, #함께, #공유 태그가 있어서 공유돼요.', 'Shared because of a #share, #shared or #together tag.') : isShared(n) ? L((sp.space ? esc(sp.space.name) : '일정 공유') + ' 사람들이 함께 봐요.', 'Visible to everyone in ' + (sp.space ? esc(sp.space.name) : 'the shared space') + '.') : L('켜면 가족 공간 사람들도 보고 고칠 수 있어요.', 'Turn on to let people in your shared space view and edit it.')}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('함께', 'Share')}</button></div>`) : ''}
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
   ${evs.length ? `<div class="edh">${L('이 메모에서 만든 일정 · ' + evs.length + '개', 'Events from this note · ' + evs.length)}</div>` : ''}
@@ -350,11 +351,11 @@ function shCol(c) {
 }
 function shSpace() {
   const tg = L('#우리, #함께, #공유', '#share, #shared, #together');
-  if (!spaceId) return `<div class="set"><h3>${L('일정 공유', 'Shared space')}</h3><p>${L('일정 공유를 만들고 초대하면, "공유"를 켠 메모나 "#우리" "#함께" "#공유"를 붙인 메모를 서로 보고 고칠 수 있어요. 최대 6명.', 'Create a shared space and invite people. Notes with sharing switched on, or tagged #share, #shared or #together, can be viewed and edited by everyone in it. Up to 6 people.')}</p>
+  if (!sp.spaceId) return `<div class="set"><h3>${L('일정 공유', 'Shared space')}</h3><p>${L('일정 공유를 만들고 초대하면, "공유"를 켠 메모나 "#우리" "#함께" "#공유"를 붙인 메모를 서로 보고 고칠 수 있어요. 최대 6명.', 'Create a shared space and invite people. Notes with sharing switched on, or tagged #share, #shared or #together, can be viewed and edited by everyone in it. Up to 6 people.')}</p>
     <div class="btns"><input class="search" id="spName" value="${L('우리 가족', 'Our Family')}" aria-label="${L('공간 이름', 'Space name')}" style="margin:0;flex:1;min-width:140px"><button class="btn sm" data-act="spCreate">${L('일정 공유 만들기', 'Create shared space')}</button></div></div>`;
-  const mem = space ? space.members.map(id => `<span class="mem"><b class="ini big">${esc(initialOf(id))}</b>${esc(nameOf(id))}${id === user.uid ? L(' (나)', ' (me)') : ''}</span>`).join('') : `<span class="muted">${L('불러오는 중…', 'Loading…')}</span>`;
-  const full = space && space.members.length >= 6;
-  return `<div class="set"><h3>${L('일정 공유', 'Shared space')} · ${esc(space ? space.name : '')}</h3><p>${L('"공유"를 켠 메모와 ' + tg + ' 메모가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.', 'Notes with sharing on and notes tagged ' + tg + ' are shared with everyone here. They show in blue on the calendar.')}</p>
+  const mem = sp.space ? sp.space.members.map(id => `<span class="mem"><b class="ini big">${esc(initialOf(id))}</b>${esc(nameOf(id))}${id === user.uid ? L(' (나)', ' (me)') : ''}</span>`).join('') : `<span class="muted">${L('불러오는 중…', 'Loading…')}</span>`;
+  const full = sp.space && sp.space.members.length >= 6;
+  return `<div class="set"><h3>${L('일정 공유', 'Shared space')} · ${esc(sp.space ? sp.space.name : '')}</h3><p>${L('"공유"를 켠 메모와 ' + tg + ' 메모가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.', 'Notes with sharing on and notes tagged ' + tg + ' are shared with everyone here. They show in blue on the calendar.')}</p>
     <div class="mems">${mem}</div>
     <div class="btns" style="margin-top:10px">${full ? `<span class="muted">${L('6명이 모두 찼어요.', 'The space is full (6 people).')}</span>` : `<button class="btn sm kakao" data-act="spInvite">${L('카톡으로 초대', 'Send invite')}</button><button class="btn line sm" data-act="spInviteLink">${L('초대 링크 복사', 'Copy invite link')}</button>`}<button class="btn sm danger" data-act="spLeave">${L('공유 취소', 'Stop sharing')}</button></div></div>`;
 }
@@ -461,35 +462,24 @@ async function showQR() {
   } catch (e) { $('#qr').innerHTML = `<p class="muted">${L('QR 코드를 만들지 못했어요. 인터넷 연결을 확인해 주세요.', 'Could not create the QR code. Check your connection.')}</p>`; }
 }
 
-/* ---------- family space ---------- */
-function onSpaceDoc(sp) {
-  if (!sp || !user || !sp.members.includes(user.uid)) { detachSpace(); toast(L('일정 공유에서 나왔어요.', 'You left the shared space.')); return; }
-  space = sp; render();
+/* ---------- family space (space.js가 데이터/흐름을 맡고, 여기는 화면 문구·버튼만) ---------- */
+const sp = createSpaceModule({
+  cloud: Cloud, storage: browserStorage(), user: () => user, me, applyRemote: (list, meta) => store.applyRemote(list, meta), appUrl: () => APP,
+  onAttach() { S.notes.forEach(n => { if (n.shareOn || hasShTag(n.text)) shareRule(n); }); save(); render(); },
+  onDetach() {
+    const mine = n => !n.by || !user || n.by === user.uid;
+    for (const n of S.notes.filter(n => n.shared && !mine(n))) dropEv(n.id);
+    S.notes = S.notes.filter(n => !(n.shared && !mine(n)));
+    S.notes.forEach(n => { n.shared = false; });
+    saveLocal(); render();
+  },
+  onKicked() { toast(L('일정 공유에서 나왔어요.', 'You left the shared space.')); },
+  onChange: render
+});
+function leaveSpace() {
+  sp.leave().then(() => { save(); toast(L('일정 공유를 취소했어요. 내가 쓴 메모는 나만 보는 메모로 남아요.', 'Sharing stopped. Your notes stay private.')); },
+    e => toast(L('공유를 취소하지 못했어요. (', 'Could not stop sharing. (') + (e.code || e.message) + ')'));
 }
-function attachSpace(id) {
-  spaceId = id;
-  S.notes.forEach(n => { if (n.shareOn || hasShTag(n.text)) shareRule(n); });
-  Cloud.subscribeSpace(id, onSpaceDoc, applyRemote);
-  save(); render();
-}
-function detachSpace() {
-  spaceId = null; space = null;
-  const mine = n => !n.by || !user || n.by === user.uid;
-  for (const n of S.notes.filter(n => n.shared && !mine(n))) dropEv(n.id);
-  S.notes = S.notes.filter(n => !(n.shared && !mine(n)));
-  S.notes.forEach(n => { n.shared = false; });
-  saveLocal(); render();
-}
-async function leaveSpace() {
-  const id = spaceId; if (!id) return;
-  try { await Cloud.leaveSpace(id, user.uid); } catch (e) { toast(L('공유를 취소하지 못했어요. (', 'Could not stop sharing. (') + (e.code || e.message) + ')'); return; }
-  detachSpace(); save(); toast(L('일정 공유를 취소했어요. 내가 쓴 메모는 나만 보는 메모로 남아요.', 'Sharing stopped. Your notes stay private.'));
-}
-async function makeInvite() {
-  try { const code = await Cloud.createInvite(spaceId, space ? space.name : L('우리 가족', 'Our Family'), user.uid, me().name); return APP + '#join-' + code; }
-  catch (e) { toast(L('초대 링크를 만들지 못했어요. (', 'Could not create the invite link. (') + (e.code || e.message) + ')', null, null, 8000); return null; }
-}
-let invUrl = '';
 const KAKAO_SRC = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js';
 function kakaoReady() { try { return !!(window.Kakao && Kakao.isInitialized && Kakao.isInitialized()); } catch (e) { return false; } }
 function preloadKakao() {
@@ -502,10 +492,10 @@ function copyInv() {
   if (tx) { try { tx.focus(); tx.select(); tx.setSelectionRange(0, 999); ok = document.execCommand('copy'); } catch (e) {} }
   const done = () => toast(L('초대 링크를 복사했어요. 카톡에 붙여 넣으세요.', 'Invite link copied. Paste it into a message.'));
   const fail = () => toast(L('링크를 길게 눌러 직접 복사해 주세요.', 'Press and hold the link to copy it.'), null, null, 6000);
-  if (ok) done(); else if (navigator.clipboard) navigator.clipboard.writeText(invUrl).then(done, fail); else fail();
+  if (ok) done(); else if (navigator.clipboard) navigator.clipboard.writeText(sp.invUrl).then(done, fail); else fail();
 }
 function shareInvite(url) {
-  const nm = space ? space.name : L('우리 가족', 'Our Family');
+  const nm = sp.space ? sp.space.name : L('우리 가족', 'Our Family');
   if (kakaoReady()) {
     try {
       const link = { mobileWebUrl: url, webUrl: url };
@@ -518,34 +508,27 @@ function shareInvite(url) {
 }
 async function openInvite() {
   toast(L('초대 링크를 만드는 중…', 'Creating invite link…'));
-  const url = await makeInvite(); if (!url) return;
-  invUrl = url; preloadKakao();
+  let url; try { url = await sp.makeInvite(L('우리 가족', 'Our Family')); }
+  catch (e) { toast(L('초대 링크를 만들지 못했어요. (', 'Could not create the invite link. (') + (e.code || e.message) + ')', null, null, 8000); return; }
+  preloadKakao();
   $('#dlgIn').innerHTML = `<h3 style="margin:0 0 4px">${L('초대 링크', 'Invite link')}</h3><p class="muted" style="margin:0 0 10px">${L('아래 버튼으로 보내거나 링크를 복사해 붙여 넣으세요. 받은 사람이 링크를 열면 참여할 수 있어요.', 'Send it with a button below, or copy the link and paste it into a message. Whoever opens it can join.')}</p><input readonly id="invTx" class="search" value="${esc(url)}" style="margin:0 0 10px">
     <div class="btns"><button class="btn sm kakao" data-act="invKakao">${L('카톡으로 보내기', 'Send')}</button><button class="btn sm" data-act="invCopy">${L('링크 복사', 'Copy link')}</button><button class="btn sm ghost" data-act="dlgClose">${L('닫기', 'Close')}</button></div>`;
   $('#dlg').hidden = false;
 }
 async function checkInvite() {
-  let code = null; try { code = localStorage.getItem('mk.join'); } catch (e) {}
-  if (!code || !user) return;
-  let inv = null; try { inv = await Cloud.readInvite(code); } catch (e) {}
-  if (!inv) { try { localStorage.removeItem('mk.join'); } catch (e) {} toast(L('초대 링크가 올바르지 않거나 만료됐어요.', 'This invite link is invalid or has expired.')); return; }
-  invite = { code, ...inv };
-  const already = spaceId && spaceId === inv.spaceId;
-  const nmE = esc(inv.spaceName);
-  $('#dlgIn').innerHTML = already ? `<h3 style="margin:0 0 6px">${L(`이미 '${nmE}' 공간에 있어요`, `You're already in '${nmE}'`)}</h3><div class="btns"><button class="btn sm" data-act="joinNo">${L('확인', 'OK')}</button></div>`
-    : spaceId ? `<h3 style="margin:0 0 6px">${L(`'${nmE}' 공간 초대`, `Invitation to '${nmE}'`)}</h3><p class="muted">${L('지금 다른 일정 공유에 들어가 있어요. 설정에서 지금 공유를 나간 뒤 초대 링크를 다시 열어 주세요.', 'You are already in another shared space. Leave it in Settings, then open the invite link again.')}</p><div class="btns"><button class="btn sm" data-act="joinNo">${L('확인', 'OK')}</button></div>`
-    : `<h3 style="margin:0 0 6px">${L(`'${nmE}' 공간에 참여할까요?`, `Join '${nmE}'?`)}</h3><p class="muted">${L(`${esc(inv.inviter)}님이 초대했어요. 참여하면 "공유" 메모와 일정을 서로 보고 고칠 수 있어요. 내 다른 메모는 계속 나만 봐요.`, `${esc(inv.inviter)} invited you. If you join, you can view and edit shared notes and events together. Your other notes stay private.`)}</p>
+  const r = await sp.checkPending();
+  if (!r) return;
+  if (!r.ok && r.reason === 'invalid') { toast(L('초대 링크가 올바르지 않거나 만료됐어요.', 'This invite link is invalid or has expired.')); return; }
+  const nmE = esc(r.invite.spaceName);
+  $('#dlgIn').innerHTML = r.reason === 'already' ? `<h3 style="margin:0 0 6px">${L(`이미 '${nmE}' 공간에 있어요`, `You're already in '${nmE}'`)}</h3><div class="btns"><button class="btn sm" data-act="joinNo">${L('확인', 'OK')}</button></div>`
+    : r.reason === 'elsewhere' ? `<h3 style="margin:0 0 6px">${L(`'${nmE}' 공간 초대`, `Invitation to '${nmE}'`)}</h3><p class="muted">${L('지금 다른 일정 공유에 들어가 있어요. 설정에서 지금 공유를 나간 뒤 초대 링크를 다시 열어 주세요.', 'You are already in another shared space. Leave it in Settings, then open the invite link again.')}</p><div class="btns"><button class="btn sm" data-act="joinNo">${L('확인', 'OK')}</button></div>`
+    : `<h3 style="margin:0 0 6px">${L(`'${nmE}' 공간에 참여할까요?`, `Join '${nmE}'?`)}</h3><p class="muted">${L(`${esc(r.invite.inviter)}님이 초대했어요. 참여하면 "공유" 메모와 일정을 서로 보고 고칠 수 있어요. 내 다른 메모는 계속 나만 봐요.`, `${esc(r.invite.inviter)} invited you. If you join, you can view and edit shared notes and events together. Your other notes stay private.`)}</p>
       <div class="btns"><button class="btn sm" data-act="joinYes">${L('참여하기', 'Join')}</button><button class="btn sm ghost" data-act="joinNo">${L('다음에', 'Not now')}</button></div>`;
   $('#dlg').hidden = false;
 }
-async function joinSpace() {
-  if (!invite) return;
-  try { await Cloud.joinSpace(invite.spaceId, user.uid, me()); }
-  catch (e) { toast(L('참여하지 못했어요. 공간이 가득 찼거나 초대가 만료됐을 수 있어요. (', 'Could not join. The space may be full or the invite expired. (') + (e.code || e.message) + ')', null, null, 9000); return; }
-  try { localStorage.removeItem('mk.join'); } catch (e) {}
-  $('#dlg').hidden = true; const nm = invite.spaceName; invite = null;
-  attachSpace((await Cloud.getSpaceId(user.uid)));
-  toast(L(`'${nm}' 공간에 참여했어요.`, `Joined '${nm}'.`));
+function joinSpace() {
+  sp.join().then(nm => { $('#dlg').hidden = true; toast(L(`'${nm}' 공간에 참여했어요.`, `Joined '${nm}'.`)); },
+    e => toast(L('참여하지 못했어요. 공간이 가득 찼거나 초대가 만료됐을 수 있어요. (', 'Could not join. The space may be full or the invite expired. (') + (e.code || e.message) + ')', null, null, 9000));
 }
 
 /* ---------- toast ---------- */
@@ -681,13 +664,13 @@ document.addEventListener('click', ev => {
       toast(n.shared ? L('공유하는 메모가 됐어요.', 'This note is now shared.') : L('나만 보는 메모로 바꿨어요.', 'This note is now private.')); break;
     }
     case 'spCreate': { const nm = ($('#spName').value || L('우리 가족', 'Our Family')).trim().slice(0, 20); el.disabled = true;
-      Cloud.createSpace(user.uid, nm, me()).then(id => { attachSpace(id); toast(L('일정 공유를 만들었어요. 이제 초대해 보세요.', 'Shared space created. Now invite someone.')); }, e => { el.disabled = false; toast(L('만들지 못했어요. (', 'Could not create it. (') + (e.code || e.message) + ')', null, null, 8000); }); break; }
+      sp.create(nm).then(() => toast(L('일정 공유를 만들었어요. 이제 초대해 보세요.', 'Shared space created. Now invite someone.')), e => { el.disabled = false; toast(L('만들지 못했어요. (', 'Could not create it. (') + (e.code || e.message) + ')', null, null, 8000); }); break; }
     case 'spInvite': case 'spInviteLink': openInvite(); break;
-    case 'invKakao': shareInvite(invUrl); break;
+    case 'invKakao': shareInvite(sp.invUrl); break;
     case 'invCopy': copyInv(); break;
     case 'spLeave': if (el.dataset.sure) { leaveSpace(); } else { el.dataset.sure = 1; el.textContent = L('정말 공유를 취소할까요?', 'Stop sharing for real?'); } break;
     case 'joinYes': joinSpace(); break;
-    case 'joinNo': invite = null; try { localStorage.removeItem('mk.join'); } catch (e) {} $('#dlg').hidden = true; break;
+    case 'joinNo': sp.cancelJoin(); $('#dlg').hidden = true; break;
     case 'kakao': shareKakao(); break;
     case 'qr': showQR(); break;
     case 'copyLink': copyLink(); break;
@@ -756,7 +739,6 @@ function moveMonth(n) {
   }, { passive: true });
 })();
 
-const applyRemote = (list, meta) => store.applyRemote(list, meta);
 function applyLang() {
   document.documentElement.lang = LANG;
   document.title = L('MemoKok 메모콕', 'MemoKok');
@@ -778,7 +760,7 @@ applyLang();
 { const m = location.hash.match(/^#join-([A-Z0-9]{6,20})$/); if (m) { try { localStorage.setItem('mk.join', m[1]); } catch (e) {} history.replaceState(null, '', location.pathname); } }
 store.start({
   onChange() { S = store.data; user = store.user; authErr = store.authErr || authErr; applySkin(); render(); },
-  onSync(u) { Cloud.getSpaceId(u.uid).then(id => { if (id) attachSpace(id); else if (S.notes.some(n => n.shared)) detachSpace(); }).finally(checkInvite); }
+  onSync(u) { Cloud.getSpaceId(u.uid).then(id => { if (id) sp.attach(id); else if (S.notes.some(n => n.shared)) sp.detach(); }).finally(checkInvite); }
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
