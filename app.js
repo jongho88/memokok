@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -23,7 +23,7 @@ const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
 const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
-let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', sheetCtx = null, calAutoScroll = true;
+let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', sheetCtx = null;
 
 // 기기 저장·로그인 기다리기·동기화는 store.js가, 일정 공유(가족 공간)는 space.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
 const store = createStore({ storage: browserStorage(), cloud: Cloud, normalize: D => refreshTitles(D), spaceId: () => sp.spaceId });
@@ -255,13 +255,11 @@ function vCal() {
   if (calAll) {
     const ms = new Date(calM.getFullYear(), calM.getMonth(), 1), me2 = new Date(calM.getFullYear(), calM.getMonth() + 1, 0);
     const ts = MK.ymd(t);
-    let markedToday = false;
     for (let d = ms; d <= me2; d = MK.addDays(d, 1)) {
       const ds = MK.ymd(d), list = occOn(d).filter(e => e.repeat !== 'daily' && !(MK.Repeat.isRange(e) && ds !== MK.ymd(MK.fromYmd(e.date) > ms ? MK.fromYmd(e.date) : ms)));
       if (!list.length) continue; monthN += list.length;
-      const isPast = ds < ts, anchor = !markedToday && ds >= ts;
-      if (anchor) markedToday = true;
-      monthList += `<div class="daylab${isPast ? ' past' : ''}"${anchor ? ' id="calToday"' : ''}>${esc(fullDay(ds))}</div><div class="list">${list.map(e => evRow(e, ds, { past: isPast })).join('')}</div>`;
+      const isPast = ds < ts;
+      monthList += `<div class="daylab${isPast ? ' past' : ''}">${esc(fullDay(ds))}</div><div class="list">${list.map(e => evRow(e, ds, { past: isPast })).join('')}</div>`;
     }
   }
   const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
@@ -601,11 +599,6 @@ function render() {
   if ($('#cmp')) { $('#cmp').value = draft; $('#cmpChips').innerHTML = chipsFor(draft); }
   if (keep) { const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   if (sheetCtx) renderSheet();
-  if (tab === 'cal' && calAll && calAutoScroll) {
-    calAutoScroll = false;
-    const el = document.getElementById('calToday');
-    if (el) el.scrollIntoView({ block: 'start' });
-  }
 }
 
 document.addEventListener('click', ev => {
@@ -621,12 +614,12 @@ document.addEventListener('click', ev => {
     return;
   }
   if (d.nf) { nFilter = d.nf; render(); return; }
-  if (d.tab) { tab = d.tab; const autoCal = tab === 'cal' && calAll; if (autoCal) calAutoScroll = true; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); if (!autoCal) window.scrollTo(0, 0); return; }
+  if (d.tab) { tab = d.tab; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
-  if (d.day) { calAll = (calSel === d.day && !calAll); calSel = d.day; if (calAll) calAutoScroll = true; render(); return; }
-  if (d.cal) { const t = todayD(); if (d.cal === 'all') { calAll = true; calAutoScroll = true; } else if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); calAll = false; } else { moveMonth(+d.cal); if (calAll) calAutoScroll = true; } render(); return; }
+  if (d.day) { calAll = (calSel === d.day && !calAll); calSel = d.day; render(); return; }
+  if (d.cal) { const t = todayD(); if (d.cal === 'all') { calAll = true; } else if (d.cal === '0') { calM = new Date(t.getFullYear(), t.getMonth(), 1); calSel = MK.ymd(t); calAll = false; } else { moveMonth(+d.cal); } render(); return; }
   if (d.rsave || d.rskip) {
     const [id, ds] = (d.rsave || d.rskip).split('|'), e = S.ev[id]; if (!e) return;
     if (d.rsave) { const inp = document.querySelector(`[data-rf="${CSS.escape(id + '|' + ds)}"]`); const v = inp.value.trim(); if (!v) { inp.focus(); return; } e.logs[ds] = v; toast(L('기록했어요. 메모와 사람 페이지에서 볼 수 있어요.', 'Saved. You can see it on the note and person pages.')); }
