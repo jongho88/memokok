@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -294,8 +294,26 @@ function renderSheet() {
   bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
-  $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : shSettings();
+  $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : c.type === 'quickAdd' ? shQuickAdd(c) : shSettings();
   if (c.type === 'note' && c.edit) { const ta = $('#ed'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (c.type === 'quickAdd') { const ta = $('#qcmp'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+function shQuickAdd(c) {
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn sm" data-act="saveQuick">${L('저장', 'Save')}</button></div>
+  <div class="composer"><textarea id="qcmp" rows="4" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}">${esc(c.text)}</textarea>
+    <div class="chips" id="qcmpChips">${chipsFor(c.text)}</div>
+    <div class="row"><span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span></div></div>`;
+}
+function saveQuick() {
+  const ta = $('#qcmp'); const text = ta.value.replace(/\s+$/, ''); if (!text.trim()) { ta.focus(); return; }
+  const n = { id: uid(), text, c: Date.now(), u: Date.now(), del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: false };
+  shareRule(n); S.notes.unshift(n); const r = syncNote(n); save(); closeSheet();
+  if (r.created.length) {
+    const e = r.created[0];
+    toast(`${e.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} ${L('추가: ', 'added: ')}${fmtDay(e.date)}${e.end ? ' ~ ' + shortD(e.end) : ''} ${e.time ? tLabel(e.time) : ''} ${evTitle(e.title)}${r.created.length > 1 ? L(` 외 ${r.created.length - 1}개`, ` +${r.created.length - 1} more`) : ''}`, L('취소', 'Undo'), () => {
+      for (const x of r.created) { n.ign.push(x.key); delete S.ev[x.id]; } save(); render(); toast(L('일정을 뺐어요. 메모는 그대로 있어요.', 'Event removed. The note is still there.'));
+    });
+  } else toast(L('메모를 저장했어요.', 'Note saved.'));
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
@@ -640,10 +658,10 @@ document.addEventListener('click', ev => {
     case 'addDay': {
       const d = MK.fromYmd(calSel), y = d.getFullYear() !== todayD().getFullYear();
       const txt = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ' ';
-      tab = 'today'; render(); window.scrollTo(0, 0);
-      const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = chipsFor(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
+      openSheet({ type: 'quickAdd', text: txt });
       break;
     }
+    case 'saveQuick': saveQuick(); break;
     case 'settings': trashAll = false; openSheet({ type: 'set' }); break;
     case 'close': closeSheet(); break;
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
@@ -690,7 +708,7 @@ document.addEventListener('click', ev => {
   }
 });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { if (ev.target.id === 'cmp') { ev.preventDefault(); saveComposer(); } else if (ev.target.id === 'ed') { ev.preventDefault(); document.querySelector('[data-act=saveEdit]').click(); } }
+  if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { if (ev.target.id === 'cmp') { ev.preventDefault(); saveComposer(); } else if (ev.target.id === 'ed') { ev.preventDefault(); document.querySelector('[data-act=saveEdit]').click(); } else if (ev.target.id === 'qcmp') { ev.preventDefault(); saveQuick(); } }
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.rf) { const b = document.querySelector(`[data-rsave="${CSS.escape(ev.target.dataset.rf)}"]`); b && b.click(); }
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('evr')) { ev.preventDefault(); ev.target.click(); }
   if (ev.key === 'Escape') { if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
@@ -698,6 +716,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') $('#cmpChips').innerHTML = chipsFor(ev.target.value);
   if (ev.target.id === 'ed') { const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
+  if (ev.target.id === 'qcmp') { sheetCtx.text = ev.target.value; $('#qcmpChips').innerHTML = chipsFor(ev.target.value); }
   if (ev.target.id === 'q') { query = ev.target.value; render(); }
 });
 document.addEventListener('change', ev => {
