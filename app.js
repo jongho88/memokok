@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.14.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -216,6 +216,18 @@ function cmpWheelDone() {
   lines[w.ln] = nl; c.value = lines.join('\n');
   $('#cmpChips').innerHTML = cmpChipsHTML(c.value); c.focus();
 }
+// 일정이 들어 있는 메모의 나머지 줄(장소·준비물 등)을 일정 밑에 그대로 보여 줘요. 다른 일정 줄은 빼요.
+function evDetail(e) {
+  const n = noteById(e.noteId); if (!n) return '';
+  const out = [];
+  for (const line of n.text.split('\n')) {
+    if (!line.trim() || MK.hash(line) === e.key) continue;
+    const r = MK.read(line, new Date(n.c));
+    if (r.when && !r.todo) continue;
+    out.push(r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body || line.trim()));
+  }
+  return out.length ? `<div class="det">${out.join('<br>')}</div>` : '';
+}
 function evRow(e, ds, opts = {}) {
   const f = fmtT(e.time), past = opts.past, sh = evShared(e);
   const meta = [];
@@ -229,7 +241,7 @@ function evRow(e, ds, opts = {}) {
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
-    <div class="b"><div class="ttl">${esc(evTitle(e.title))}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
+    <div class="b"><div class="ttl">${esc(evTitle(e.title))}</div>${evDetail(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 // hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
 function noteRow(n, hl) {
