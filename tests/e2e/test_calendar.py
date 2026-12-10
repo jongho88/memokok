@@ -113,3 +113,25 @@ def test_english_add_on_day_prefill(t):
     pg.click('.addday')
     pg.wait_for_timeout(150)
     assert pg.input_value('#cmp') == 'Dec 27 '
+
+
+def test_this_week_band_and_past_weeks_dimmed(t):
+    pg = t.page()
+    t.tab(pg, 'cal')
+    tw = pg.evaluate("[...document.querySelectorAll('.day.tw')].map(d => d.dataset.day)")
+    assert tw == [f'2026-12-{d:02d}' for d in range(6, 13)], tw  # 12/6(일)~12/12(토)
+    pw = pg.evaluate("[...document.querySelectorAll('.day.pw')].map(d => d.dataset.day)")
+    assert pw[0] == '2026-11-29' and pw[-1] == '2026-12-05' and len(pw) == 7, pw
+    band = pg.locator('.wkband').bounding_box()
+    d9 = pg.locator('.day[data-day="2026-12-09"]').bounding_box()
+    assert abs(band['y'] - d9['y']) < 3 and abs(band['height'] - d9['height']) < 4, (band, d9)  # 딱 한 줄
+    pg.click('[data-cal="1"]')  # 1월: 이번 주가 화면에 없음
+    pg.wait_for_timeout(100)
+    assert pg.locator('.wkband').count() == 0 and pg.locator('.day.pw').count() == 0
+
+
+def test_holiday_day_has_no_pill_background(t):
+    pg = t.page()
+    t.tab(pg, 'cal')
+    bg = pg.evaluate("getComputedStyle(document.querySelector('.day[data-day=\"2026-12-25\"]')).backgroundColor")
+    assert bg in ('rgba(0, 0, 0, 0)', 'transparent'), bg

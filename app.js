@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.10.3';
+const APP_VERSION = '1.10.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -247,13 +247,15 @@ function vCal() {
   const start = MK.addDays(calM, -calM.getDay());
   let cells = WDS().map(w => `<div class="wd">${w}</div>`).join('');
   const cnt = MK.addDays(start, 35).getMonth() === calM.getMonth() ? 42 : 35;
+  // 이번 주 줄은 살짝 떠 보이게(띠), 그 앞의 지난 주들은 숫자를 흐리게. 이번 주가 이 화면에 있을 때만.
+  const ti = Math.round((t - start) / 864e5), tw = ti >= 0 && ti < cnt ? Math.floor(ti / 7) : -1;
   for (let i = 0; i < cnt; i++) {
-    const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d);
+    const d = MK.addDays(start, i), ds = MK.ymd(d), evs = occOn(d), wk = Math.floor(i / 7);
     const hd = hols(ds);
     const rg = evs.filter(MK.Repeat.isRange), pts = evs.filter(e => !MK.Repeat.isRange(e));
     const rs = rg.some(e => e.date === ds), re_ = rg.some(e => e.end === ds);
     const ln = rg.length ? `<span class="ln${rs && re_ ? ' cv' : rs ? ' s sv' : re_ ? ' e ev' : ''}${rg.every(evShared) ? ' shd' : ''}"></span>` : '';
-    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span>${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
+    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${tw >= 0 && wk === tw ? 'tw' : tw >= 0 && wk < tw ? 'pw' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span>${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
   let monthList = '', monthN = 0;
@@ -271,7 +273,7 @@ function vCal() {
   return `<div class="cal-h"><button class="iconbtn" data-cal="-1" aria-label="${L('이전 달', 'Previous month')}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
     <button class="mt" data-cal="all" aria-pressed="${calAll}" aria-label="${L('이달 일정 전체 보기', 'Show all events this month')}"><b>${LANG === 'ko' ? `${calM.getFullYear()}년 ${calM.getMonth() + 1}월` : calM.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b></button>
     <button class="iconbtn" data-cal="1" aria-label="${L('다음 달', 'Next month')}"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
-  <div class="grid">${cells}</div>
+  <div class="grid">${cells}${tw >= 0 ? `<div class="wkband" style="grid-row:${tw + 2}/${tw + 3};grid-column:1/-1" aria-hidden="true"></div>` : ''}</div>
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
   ${calAll ? (monthN ? monthList : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
