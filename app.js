@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.19';
+const APP_VERSION = '1.12.20';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -309,7 +309,7 @@ function vNotes() {
   const pins = ns.filter(isPinned), rest = ns.filter(n => !isPinned(n));
   const done = rest.filter(noteDone), act = rest.filter(n => !noteDone(n));
   let out = `${head}<p class="muted">${L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'))}</p>`;
-  if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list">${pins.map(n => noteRow(n)).join('')}</div>`;
+  if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>`;
   for (const g of noteGroups(act)) {
     const open = g.fixed || nOpen.has(g.k);
     out += grpHead(g.k, g.lab, g.ns.length, !g.fixed, open) + (open ? `<div class="list">${g.ns.map(n => noteRow(n)).join('')}</div>` : '');
