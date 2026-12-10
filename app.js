@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.21';
+const APP_VERSION = '1.13.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -148,18 +148,57 @@ function allTags() { const m = {}; for (const n of live()) for (const t of MK.ta
 function allPeople() { const m = {}; for (const n of live()) for (const p of MK.people(n.text)) m[p] = (m[p] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1]); }
 
 /* ---------- pieces ---------- */
-function chipsFor(text, base) {
+function chipsFor(text, base, tap) {
   const out = [];
-  text.split('\n').forEach(line => {
+  text.split('\n').forEach((line, li) => {
     const r = MK.read(line, base || now()), p = r.when;
     if (r.todo) { out.push(`<span class="chip todo">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
     if (!p) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
-    out.push(p.amb ? `<span class="chip amb">${L('확인 필요', 'Please check')} · ${esc(lab)}</span>` : `<span class="chip ev">${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}</span>`);
+    const body = p.amb ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = p.amb ? 'chip amb' : 'chip ev';
+    // 입력창에서는 일정 칩을 누르면 바퀴로 날짜·시간을 고쳐요
+    out.push(tap && !p.end && !p.repeat ? `<button type="button" class="${cls} tap" data-act="cmpWheel" data-ln="${li}" aria-label="${L('날짜·시간 고치기', 'Change date and time')}"><span${wheel && wheel.id === CMPW && wheel.ln === li ? ' id="whPrev"' : ''}>${body}</span></button>` : `<span class="${cls}">${body}</span>`);
   });
   for (const t of MK.tags(text)) out.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`);
   for (const p of MK.people(text)) out.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`);
   return out.join('');
+}
+// 입력창 칩: 글이 있으면 읽은 결과, 비어 있으면 빠른 입력(오늘·내일·할 일)
+const QUICK = () => [[L('오늘', 'Today'), L('오늘 ', 'today ')], [L('내일', 'Tomorrow'), L('내일 ', 'tomorrow ')], [L('할 일', 'To-do'), '[ ] ']];
+const cmpChipsHTML = txt => txt.trim() ? chipsFor(txt, null, true)
+  : `<span class="qkl">${L('빠른 입력', 'Quick')}</span>${QUICK().map(([lab, v]) => `<button type="button" class="chip qk" data-act="cmpIns" data-v="${esc(v)}">${v === '[ ] ' ? '<i class="mcb" aria-hidden="true"></i>' : ''}${esc(lab)}</button>`).join('')}`;
+function cmpInsert(v) {
+  const c = $('#cmp'); if (!c) return;
+  c.value = v + c.value.replace(/^\s+/, ''); c.focus(); c.setSelectionRange(c.value.length, c.value.length);
+  $('#cmpChips').innerHTML = cmpChipsHTML(c.value); c.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// 입력창 칩 바퀴: 메모 일정 편집의 바퀴를 그대로 쓰고, 끝나면 입력창 글의 날짜·시간을 고쳐 써요
+const CMPW = '__cmp';
+let cmpEv = null;
+function cmpWheelOpen(li) {
+  const c = $('#cmp'); if (!c) return;
+  const line = c.value.split('\n')[li], p = line && MK.read(line, now()).when; if (!p) return;
+  if (wheel && wheel.id === CMPW && wheel.ln === li) { cmpWheelClose(); return; }
+  cmpEv = { id: CMPW, date: p.date, time: p.time || null, end: null, endTime: null };
+  wheelOpen(cmpEv, 'start'); wheel.ln = li;
+  $('#cmpChips').innerHTML = cmpChipsHTML(c.value);
+  const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit();
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function cmpWheelClose() {
+  if (!wheel || wheel.id !== CMPW) return;
+  wheel = null; cmpEv = null; const box = $('#cmpWheel'); if (box) { box.hidden = true; box.innerHTML = ''; }
+  const c = $('#cmp'); if (c) $('#cmpChips').innerHTML = cmpChipsHTML(c.value);
+}
+function cmpWheelDone() {
+  document.querySelectorAll('#cmpWheel .wc').forEach(wheelRead);
+  const w = wheel, c = $('#cmp'); if (!w || !c) return cmpWheelClose();
+  const lines = c.value.split('\n'), t = w.timed ? whTime(w) : null;
+  const nl = MK.moveDate(lines[w.ln], w.d, now(), t, { rel: true });
+  cmpWheelClose();
+  if (!nl) { toast(L('글에서 날짜를 바꾸기 어려워요. 직접 고쳐 주세요.', "Couldn't change the date in the text. Please edit it directly.")); return; }
+  lines[w.ln] = nl; c.value = lines.join('\n');
+  $('#cmpChips').innerHTML = cmpChipsHTML(c.value); c.focus();
 }
 function evRow(e, ds, opts = {}) {
   const f = fmtT(e.time), past = opts.past, sh = evShared(e);
@@ -200,6 +239,14 @@ function todoRow(t) {
 }
 
 /* ---------- views ---------- */
+// 처음 쓰는 사람: 빈 상자 대신 예시를 눌러 바로 넣어 보는 카드
+function welcomeCard() {
+  const ex = [[L('내일 3시 치과', 'tomorrow 3pm dentist'), L('일정이 달력에 들어가요', 'Goes on your calendar')],
+    ['[ ] ' + L('우유 사기', 'buy milk'), L('할 일로 모여요', 'Becomes a to-do')],
+    [L('금요일 7시 교회 모임 #교회 @민수', 'Friday 7pm church #church @sam'), L('태그·사람으로도 찾아요', 'Find it by tag or person')]];
+  return `<div class="welcome"><h2>${L('이렇게 적어 보세요', 'Try writing like this')}</h2><p>${L('누르면 입력창에 들어가요. 날짜와 시간은 알아서 읽어요.', 'Tap one to put it in the box. Dates and times are read for you.')}</p>
+    <div class="wex">${ex.map(([v, h]) => `<button type="button" data-act="cmpIns" data-v="${esc(v)}"><span class="wt">${v.startsWith('[ ] ') ? `<i class="mcb" aria-hidden="true"></i>${esc(v.slice(4))}` : esc(v)}</span><small>${esc(h)}</small></button>`).join('')}</div></div>`;
+}
 function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
@@ -210,20 +257,19 @@ function vToday() {
     const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
     if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}${i <= 2 ? `<span>${d.getMonth() + 1}/${d.getDate()} ${WDS()[d.getDay()]}</span>` : ''}</div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
   }
-  const recent = live().sort((a, b) => b.u - a.u).slice(0, 3);
+  const recent = live().sort((a, b) => b.u - a.u).slice(0, 3), first = !live().length;
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
-  <div class="composer"><textarea id="cmp" rows="3" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
-    <div class="chips" id="cmpChips"></div>
+  <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
+    <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
     <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('콕 저장', 'Save')}</button></div></div>
   ${ann.length ? `<h2 class="hd hd1"><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
-  <h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b><span>${cnt(todayEv.length)}</span></h2>
+  ${first ? welcomeCard() : `<h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
   ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
-  <h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b><span>${cnt(tds.filter(x => !x.done).length)}</span></h2>
-  ${tds.length ? `<div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : `<div class="empty">${L('메모에 <code>[ ] 우유 사기</code>처럼 적으면 여기 모여요.', 'Write <code>[ ] buy milk</code> in a note and it shows up here.')}</div>`}
-  <h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2>${up ? `<div class="upc">${up}</div>` : `<div class="empty">${L('앞으로 일주일 동안 일정이 없어요.', 'Nothing scheduled for the next week.')}</div>`}
-  <h2 class="hd hd2"><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('') || `<div class="empty">${L('아직 메모가 없어요.', 'No notes yet.')}</div>`}</div>`;
+  ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : ''}
+  ${up ? `<h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2><div class="upc">${up}</div>` : ''}
+  ${recent.length ? `<h2 class="hd hd2"><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('')}</div>` : ''}`}`;
 }
 function noteKinds(n) {
   const k = new Set(), evs = evsOf(n.id);
@@ -479,7 +525,7 @@ function wheelOpen(e, which) {
     dur: st && e.time && e.endTime && !e.end ? Math.max(0, toMin(e.endTime) - toMin(e.time)) : 0 };
 }
 function wheelHTML() {
-  const w = wheel, e = S.ev[w.id]; if (!e) return '';
+  const w = wheel, e = w.id === CMPW ? cmpEv : S.ev[w.id]; if (!e) return '';
   const col = (k, items, v, cls = '') => `<div class="wc${cls}" data-wk="${k}" role="listbox">${items.map(([val, lab]) => `<div class="wi${val === v ? ' on' : ''}" data-wv="${val}" role="option">${esc(lab)}</div>`).join('')}</div>`;
   const t = todayD(), cur = MK.fromYmd(w.d), from = MK.addDays(cur < t ? cur : t, -60), to = MK.addDays(cur > t ? cur : t, 400), days = [];
   for (let d = from; d <= to; d = MK.addDays(d, 1)) days.push(MK.ymd(d));
@@ -494,7 +540,7 @@ function wheelHTML() {
   const durs = [...new Set([0, 30, 60, 120, w.dur])].sort((a, b) => a - b);
   return `<div class="whp">
     <div class="whl">${cols}</div>
-    ${w.which === 'start' && w.timed && !e.end ? `<div class="reps durs">${durs.map(m => `<button data-act="whDur" data-v="${m}" aria-pressed="${m === w.dur}">${esc(durLabel(m))}</button>`).join('')}</div>` : ''}
+    ${w.which === 'start' && w.timed && !e.end && w.id !== CMPW ? `<div class="reps durs">${durs.map(m => `<button data-act="whDur" data-v="${m}" aria-pressed="${m === w.dur}">${esc(durLabel(m))}</button>`).join('')}</div>` : ''}
     <div class="btns">${w.which === 'end' && (e.end || e.endTime) ? `<button class="btn sm ghost" data-act="whNoEnd">${L('끝 지우기', 'Clear end')}</button>` : ''}<div class="sp"></div><button class="btn sm ghost" data-act="whCancel">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="whDone">${L('완료', 'Done')}</button></div></div>`;
 }
 // 바퀴를 그린 뒤 고른 칸이 가운데 오게
@@ -526,7 +572,7 @@ function wheelRead(c) {
   if (!it || !wheel) return;
   if (!it.classList.contains('on')) { c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); it.classList.add('on'); tick(); }
   wheel[c.dataset.wk] = it.dataset.wv;
-  const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, wheel.which, wheel);
+  const e = wheel.id === CMPW ? cmpEv : S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, wheel.which, wheel);
 }
 let whRaf = 0;
 document.addEventListener('scroll', ev => {
@@ -851,7 +897,10 @@ function render() {
   const draft = $('#cmp') ? $('#cmp').value : '';
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vCol();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
-  if ($('#cmp')) { $('#cmp').value = draft; $('#cmpChips').innerHTML = chipsFor(draft); }
+  if ($('#cmp')) {
+    $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft);
+    if (wheel && wheel.id === CMPW) { const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit(); }
+  } else if (wheel && wheel.id === CMPW) { wheel = null; cmpEv = null; }
   if (keep) { const q = document.getElementById(keep); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   if (sheetCtx) renderSheet();
 }
@@ -899,7 +948,7 @@ document.addEventListener('click', ev => {
       const d = MK.fromYmd(calSel), y = d.getFullYear() !== todayD().getFullYear();
       const txt = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ' ';
       backToCal = calSel; tab = 'today'; render(); window.scrollTo(0, 0);
-      const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = chipsFor(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
+      const c = $('#cmp'); if (c) { c.value = txt; $('#cmpChips').innerHTML = cmpChipsHTML(txt); c.focus(); c.setSelectionRange(txt.length, txt.length); }
       break;
     }
     case 'settings': trashAll = false; resetOpen = false; openSheet({ type: 'set' }); break;
@@ -937,8 +986,10 @@ document.addEventListener('click', ev => {
     case 'dl': if (expFile) download(expFile.name, $('#expTx').value, expFile.type); break;
     case 'login': case 'loginApple': authErr = ''; el.disabled = true; Cloud.signIn(d.act === 'loginApple' ? 'apple' : 'google').catch(e => { authErr = L('로그인하지 못했어요. (', 'Could not log in. (') + (e.code || e.message) + ')'; render(); }); break;
     case 'whOpen': { audioOn(); const e = S.ev[el.dataset.id]; if (!e) break; if (wheel && wheel.id === e.id && wheel.which === el.dataset.which) wheel = null; else wheelOpen(e, el.dataset.which); renderSheet(); if (wheel) document.querySelector('.whp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
-    case 'whCancel': wheel = null; renderSheet(); break;
-    case 'whDone': wheelDone(); break;
+    case 'whCancel': if (wheel && wheel.id === CMPW) { cmpWheelClose(); break; } wheel = null; renderSheet(); break;
+    case 'whDone': if (wheel && wheel.id === CMPW) { cmpWheelDone(); break; } wheelDone(); break;
+    case 'cmpWheel': audioOn(); cmpWheelOpen(+d.ln); break;
+    case 'cmpIns': cmpInsert(d.v); break;
     case 'whDur': { if (!wheel) break; wheel.dur = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, 'start', wheel); break; }
     case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
     case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
@@ -969,7 +1020,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
 });
 document.addEventListener('input', ev => {
-  if (ev.target.id === 'cmp') $('#cmpChips').innerHTML = chipsFor(ev.target.value);
+  if (ev.target.id === 'cmp') { cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
   if (ev.target.id === 'ed') { const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
   if (ev.target.id === 'cq') { colQ = ev.target.value; softRender('cqres'); }

@@ -81,3 +81,38 @@ def test_trash_confirm_resets_after_4s(t):
     pg.click('[data-act=trash]')  # 다시 첫 번째 누름 → 아직 안 지워짐
     pg.wait_for_timeout(100)
     assert t.state(pg)['notes'][0]['del'] is None
+
+
+def test_first_run_shows_examples_instead_of_empty_boxes(t):
+    # 처음 쓰는 사람: 빈 상자 4개 대신 예시 카드. 예시를 누르면 입력창에 들어감
+    pg = t.page()
+    t.blur(pg)
+    assert pg.locator('.welcome').count() == 1
+    assert pg.locator('#view .empty').count() == 0
+    assert '0개' not in pg.inner_text('#view')
+    pg.locator('.wex button').first.click()
+    assert pg.input_value('#cmp') == '내일 3시 치과'
+    assert '내일' in pg.inner_text('#cmpChips')
+
+
+def test_quick_chip_inserts_todo(t):
+    pg = t.page()
+    pg.click('[data-act=cmpIns][data-v="[ ] "]')
+    assert pg.input_value('#cmp') == '[ ] '
+
+
+def test_composer_chip_wheel_rewrites_text(t):
+    # 입력창 일정 칩을 누르면 바퀴가 뜨고, 날짜를 하루 미루면 글도 '12/12'로 바뀜
+    pg = t.page()
+    pg.fill('#cmp', '금요일 7시 교회 모임 #교회')
+    pg.click('[data-act=cmpWheel]')
+    pg.wait_for_timeout(300)
+    assert pg.is_visible('#cmpWheel .whp')
+    pg.evaluate("document.querySelector('#cmpWheel .wc').scrollTop += 40")
+    pg.wait_for_timeout(300)
+    pg.click('#cmpWheel [data-act=whDone]')
+    assert pg.input_value('#cmp') == '12/12 7시 교회 모임 #교회'
+    assert pg.is_hidden('#cmpWheel')
+    pg.click('[data-act=saveCmp]')
+    ev = [e for e in t.state(pg)['ev'].values() if e['title'].startswith('교회')]
+    assert ev and ev[0]['date'] == '2026-12-12' and ev[0]['time'] == '19:00'

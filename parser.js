@@ -298,7 +298,7 @@ const MK = (() => {
   // 일정 날짜(·시간)를 옮길 때 메모 글도 같이 고쳐요. 고친 줄을 다시 읽어서 날짜·시간만 바뀌고
   // 반복·종류·태그·사람은 그대로일 때만 돌려줘요. 글로 고치기 애매하면(날짜가 '토요일', 기간 등) null.
   // time: 생략하면 시간은 그대로, null이면 종일(시간 글자 지우기), "HH:MM"이면 그 시간으로.
-  function moveDate(line, to, now = new Date(), time) {
+  function moveDate(line, to, now = new Date(), time, opt = {}) {
     if (!line || TODO_RE.test(line)) return null;
     const p = parse(line, now); if (!p || p.end) return null;
     const wantT = time === undefined ? p.time : time;
@@ -326,6 +326,12 @@ const MK = (() => {
     else if ((m = line.match(new RegExp('\\b' + MONRE + '(\\.?\\s+)(\\d{1,2})(st|nd|rd|th)?\\b', 'i')))) c.push(at(m, like(m[1], ENM[M - 1]) + m[2] + (m[4] ? ord(D) : D)));
     else if ((m = line.match(new RegExp('\\b(\\d{1,2})(st|nd|rd|th)?(\\s+(?:of\\s+)?)' + MONRE + '\\b', 'i')))) c.push(at(m, (m[2] ? ord(D) : D) + m[3] + like(m[4], ENM[M - 1])));
     else if ((m = line.match(/(?<![\d월])(\d{1,2})(\s*)일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/))) c.push(at(m, `${D}${m[2]}일`), at(m, `${M}월 ${D}${m[2]}일`), at(m, `${Y}년 ${M}월 ${D}${m[2]}일`));
+    // opt.rel: 날짜 글자가 '금요일', '내일'처럼 상대적인 말뿐이면 그 말을 날짜(12/12)로 바꿔요 (입력창에서만)
+    if (opt.rel && !c.length && p.date !== to) {
+      const rel = en ? new RegExp('\\b(?:(?:next|this)\\s+)?(?:' + WERE + ')\\b|\\btomorrow\\b|\\btoday\\b', 'i')
+        : /(?:(?:다다음|다음|이번|담)\s*주\s*)?(?<![가-힣])[일월화수목금토](?:요일|욜)|글피|모레|내일|오늘/;
+      if ((m = line.match(rel))) c.push(at(m, en ? `${ENM[M - 1][0].toUpperCase()}${ENM[M - 1].slice(1)} ${D}` : `${M}/${D}`));
+    }
     const ins = (x, pos) => { // 시간 글자가 없으면 날짜 글자 바로 뒤에 넣기
       if (pos < 0 || !wantT) return [];
       const h = +wantT.slice(0, 2), mi = +wantT.slice(3, 5), h12 = h % 12 || 12, pm = h >= 12;
