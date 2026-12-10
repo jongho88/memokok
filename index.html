@@ -25,11 +25,11 @@
    PICTURE: the working app itself — composer on top, hanging-time schedule below
    COLOUR and TYPE: white or ink-dark ground, one coral accent for anything scheduled; Pretendard
    LAYOUT: phone column ≤560px, bottom tab bar, full-screen sheets for detail */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--card:light-dark(#fff,#1a1c1f);--soft:light-dark(#f5f5f2,#212328);--ink:light-dark(#16171a,#ecedee);--sub:light-dark(#6b6e75,#9a9da4);--line:light-dark(#e8e8e4,#2d3035);--acc:light-dark(#ec4f2a,#ff7a55);--accs:light-dark(#ffece5,#3a2119);--mark:light-dark(#ffe1d6,#4a2a1f);--ok:light-dark(#1f8a5b,#4cc38a);--sh:light-dark(#2f6fde,#6ea4ff);--shs:light-dark(#e6eefc,#1c2a44)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--card:light-dark(#fff,#1a1c1f);--soft:light-dark(#f5f5f2,#212328);--ink:light-dark(#16171a,#ecedee);--sub:light-dark(#6b6e75,#9a9da4);--line:light-dark(#e8e8e4,#2d3035);--acc:light-dark(#ec4f2a,#ff7a55);--accs:light-dark(#ffece5,#3a2119);--mark:light-dark(#ffe1d6,#4a2a1f);--ok:light-dark(#1f8a5b,#4cc38a);--sh:light-dark(#2f6fde,#6ea4ff);--shs:light-dark(#e6eefc,#1c2a44);--wk:light-dark(#fff2c2,#332c15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-skin=light]{color-scheme:light}:root[data-skin=dark]{color-scheme:dark}
-:root[data-skin=paper]{color-scheme:light;--bg:#f7f2e6;--card:#fffcf4;--soft:#efe8d8;--line:#e3d9c3;--ink:#2a2620;--sub:#7a7262;--acc:#c64f2d;--accs:#f6e2d6;--mark:#f2d8c6}
-:root[data-skin=mint]{color-scheme:light;--bg:#f1f8f5;--card:#fff;--soft:#e3f1ea;--line:#d3e6dc;--ink:#14201b;--sub:#5f6f68;--acc:#0f9d6b;--accs:#dcf3e8;--mark:#cdeedd}
+:root[data-skin=paper]{color-scheme:light;--wk:#f6e4a8;--bg:#f7f2e6;--card:#fffcf4;--soft:#efe8d8;--line:#e3d9c3;--ink:#2a2620;--sub:#7a7262;--acc:#c64f2d;--accs:#f6e2d6;--mark:#f2d8c6}
+:root[data-skin=mint]{color-scheme:light;--wk:#fff2c2;--bg:#f1f8f5;--card:#fff;--soft:#e3f1ea;--line:#d3e6dc;--ink:#14201b;--sub:#5f6f68;--acc:#0f9d6b;--accs:#dcf3e8;--mark:#cdeedd}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -195,7 +195,7 @@ h2 b{color:var(--ink);font-size:16px}
 .caltr.anim{transition:transform .28s cubic-bezier(.22,.8,.3,1)}
 .calpg.nb{position:absolute;top:0;width:100%}
 .grid{position:relative}.grid .day{z-index:1}
-.wkband{position:absolute;inset:-8px -4px;background:linear-gradient(to bottom,transparent,var(--line) 30%,var(--line) 70%,transparent);pointer-events:none;z-index:0}
+.wkband{position:absolute;inset:-8px -4px;background:linear-gradient(to bottom,transparent,var(--wk) 30%,var(--wk) 70%,transparent);pointer-events:none;z-index:0}
 .day.tw{font-size:calc(16px + 2pt)}
 .day.pw:not(.today){opacity:.5}
 .grid .wd{font-size:13px;color:var(--sub);padding:6px 0}
@@ -207,6 +207,7 @@ h2 b{color:var(--ink);font-size:16px}
 .day.hol:not(.today) span{color:var(--acc);font-weight:700}
 .day.today span{background:var(--ink);color:var(--bg);border-radius:999px;width:28px;height:28px;display:grid;place-items:center;font-weight:700}
 .day.sel{background:var(--accs)}
+.day.tw.sel{background:color-mix(in srgb,var(--acc) 24%,transparent)} /* 노란 띠 위에서도 고른 날이 보이게 */
 .day .dots{display:flex;gap:3px;margin-top:4px}
 .day .dots i{width:5px;height:5px;border-radius:50%;background:var(--acc)}
 .day .dots i.a{background:var(--ok)}
@@ -329,7 +330,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.11.0"></script>
-<script type="module" src="app.js?v=1.11.0"></script>
+<script src="parser.js?v=1.11.1"></script>
+<script type="module" src="app.js?v=1.11.1"></script>
 </body>
 </html>
