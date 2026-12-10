@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.17';
+const APP_VERSION = '1.12.18';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -211,7 +211,7 @@ function vToday() {
     if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}${i <= 2 ? `<span>${d.getMonth() + 1}/${d.getDate()} ${WDS()[d.getDay()]}</span>` : ''}</div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
   }
   const recent = live().sort((a, b) => b.u - a.u).slice(0, 3);
-  return `<h1 class="stk">${(d => esc(`${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`))(MK.fromYmd(ts))}</h1>
+  return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
     <div class="chips" id="cmpChips"></div>
@@ -1055,7 +1055,7 @@ function applyLang() {
   const tb = $('.tabs'); if (tb) tb.setAttribute('aria-label', L('메뉴', 'Menu'));
   const v = $('#ver'); if (v) v.setAttribute('aria-label', L('버전', 'Version'));
   const st = document.querySelector('[data-act=settings]'); if (st) st.setAttribute('aria-label', L('설정', 'Settings'));
-  const lb = $('#langBtn'); if (lb) { lb.textContent = LANG === 'ko' ? '🇰🇷' : '🇺🇸'; lb.dataset.lang = LANG === 'ko' ? 'en' : 'ko'; lb.setAttribute('aria-label', LANG === 'ko' ? 'English로 바꾸기' : 'Switch to Korean'); }
+  const lb = $('#langBtn'); if (lb) { lb.textContent = LANG === 'ko' ? 'EN' : '한'; lb.dataset.lang = LANG === 'ko' ? 'en' : 'ko'; lb.setAttribute('aria-label', LANG === 'ko' ? 'English로 바꾸기' : 'Switch to Korean'); }
   document.dispatchEvent(new Event('mk:lang'));
 }
 function setLang(l) {

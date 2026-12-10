@@ -51,7 +51,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .logo{font-weight:800;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
 .logo i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block;box-shadow:0 0 0 4px var(--accs)}
 .langs{display:flex;gap:2px;margin-right:2px}
-.langs button{width:34px;height:36px;border-radius:10px;font-size:22px;line-height:1;display:grid;place-items:center}
+.langs button{min-width:44px;height:44px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ink);background:none;position:relative;isolation:isolate}.langs button::before{content:'';position:absolute;inset:10px 4px;border:1.5px solid var(--line);border-radius:999px;z-index:-1} /* 언어 버튼: 국기 대신 글자 */
 html[lang=en] .edr label{width:54px}
 .iconbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--sub)}
 .iconbtn:hover{background:var(--soft);color:var(--ink)}
@@ -76,13 +76,13 @@ h2 b{color:var(--ink);font-size:16px}
 .todaybtn.dim{color:var(--sub);opacity:.45}
 .muted{color:var(--sub);font-size:13px}
 .sample{font-size:13px;color:var(--sub);margin:-8px 0 14px}
-.sample button,.link{color:var(--acc);font-weight:600;min-height:32px}
+.sample button,.link{color:var(--acc);font-weight:600;min-height:32px}.link{min-height:44px;padding:0 4px;margin:-6px -4px}
 </style>
 <div class="app">
   <header class="top">
     <div class="logo"><i></i><span id="logoT">메모콕 <span class="muted" style="font-weight:500">MemoKok</span></span></div>
     <div style="display:flex;align-items:center"><span class="ver" id="ver" aria-label="버전"></span>
-    <div class="langs"><button type="button" id="langBtn" data-lang="en" aria-label="Switch to English">🇰🇷</button></div>
+    <div class="langs"><button type="button" id="langBtn" data-lang="en" aria-label="Switch to English">EN</button></div>
     <button class="iconbtn" data-act="settings" aria-label="설정"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
 
@@ -182,9 +182,10 @@ h2 b{color:var(--ink);font-size:16px}
 .refl input:focus{border-color:var(--acc);outline:none}
 .todo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--line);background:var(--todo);border-radius:10px}
 .todo:first-child{border-top:0}
-.cb{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid #6b6b6b;background:#fff;display:grid;place-items:center;margin-top:1px}
+.cb{width:20px;height:20px;flex:none;border-radius:6px;position:relative;border:2px solid #6b6b6b;background:#fff;display:grid;place-items:center;margin-top:1px}
 .cb.on{background:var(--acc);border-color:var(--acc)}
-.cb.on::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.cb::before{content:'';position:absolute;inset:-12px} /* 누르는 영역만 44px로 */
+.cb.on::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .todo .tx{flex:1;cursor:pointer}
 .todo.pend .tx{color:var(--sub);text-decoration:line-through}
 .todo .okb{min-height:32px;height:32px;padding:0 14px;font-size:14px;flex:none}
@@ -348,7 +349,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .gate-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin:18px 0 8px}
 .gbtn{width:100%;min-height:52px;font-size:16px}.gbtn.dark{background:#000;color:#fff}
 .err{color:var(--acc);font-size:14px}.small{font-size:12px}
-.ver{font-size:12px;color:var(--sub);font-weight:600;margin-right:4px;font-variant-numeric:tabular-nums}
+.ver{display:none;font-size:12px;color:var(--sub);font-weight:600;margin-right:4px;font-variant-numeric:tabular-nums}
 .btn.kakao{background:#fee500;color:#191600}
 .empty code{background:var(--card);padding:1px 6px;border-radius:6px}
 .qrbox{text-align:center}.qrbox h3{margin:0 0 12px}
@@ -360,7 +361,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.17"></script>
-<script type="module" src="app.js?v=1.12.17"></script>
+<script src="parser.js?v=1.12.18"></script>
+<script type="module" src="app.js?v=1.12.18"></script>
 </body>
 </html>
