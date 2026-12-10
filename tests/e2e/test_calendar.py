@@ -14,7 +14,7 @@ def test_month_navigation_and_repeat_dots(t):
     seen = []
     for _ in range(4):
         pg.click('[data-cal="1"]')
-        pg.wait_for_timeout(80)
+        pg.wait_for_timeout(450)  # 옆으로 넘어가는 동안 기다림
         seen.append((pg.inner_text('.mt'), days_with_dots(pg)))
     assert seen == [('2027년 1월', []), ('2027년 2월', []), ('2027년 3월', ['2027-03-20']), ('2027년 4월', [])], seen
     pg.click('[data-cal="0"]')  # 오늘로
@@ -129,7 +129,7 @@ def test_this_week_band_and_past_weeks_dimmed(t):
     fs = pg.evaluate("[getComputedStyle(document.querySelector('.day[data-day=\"2026-12-10\"]')).fontSize, getComputedStyle(document.querySelector('.day[data-day=\"2026-12-17\"] span')).fontWeight, getComputedStyle(document.querySelector('.day[data-day=\"2026-12-10\"] span')).fontWeight]")
     assert fs[0] != '16px' and fs[1] == fs[2], fs  # 이번 주는 글씨만 크게, 굵기는 그대로
     pg.click('[data-cal="1"]')  # 1월: 이번 주가 화면에 없음
-    pg.wait_for_timeout(100)
+    pg.wait_for_timeout(450)
     assert pg.locator('.wkband').count() == 0 and pg.locator('.day.pw').count() == 0
 
 
@@ -138,3 +138,77 @@ def test_holiday_day_has_no_pill_background(t):
     t.tab(pg, 'cal')
     bg = pg.evaluate("getComputedStyle(document.querySelector('.day[data-day=\"2026-12-25\"]')).backgroundColor")
     assert bg in ('rgba(0, 0, 0, 0)', 'transparent'), bg
+
+
+def drag(pg, x0, x1, steps=8, pause=25):
+    """날짜 칸 위에서 손가락처럼 천천히 끌기"""
+    g = pg.locator('.calpg .grid').first.bounding_box()
+    y = g['y'] + g['height'] / 2
+    pg.mouse.move(x0, y)
+    pg.mouse.down()
+    for i in range(1, steps + 1):
+        pg.mouse.move(x0 + (x1 - x0) * i / steps, y)
+        pg.wait_for_timeout(pause)
+    return y
+
+
+def test_swipe_follows_finger_and_moves_list_with_month(t):
+    pg = t.page()
+    for x in ['12/10 점심', '1/5 치과 3시']:
+        t.save(pg, x)
+    t.tab(pg, 'cal')
+    drag(pg, 320, 140)
+    # 손가락을 떼기 전: 다음 달(일정 목록 포함)이 옆에 따라 들어와 있음
+    assert pg.locator('.calpg.nb[data-n="1"] .evr', has_text='치과').count() == 1
+    assert pg.evaluate("getComputedStyle(document.querySelector('.caltr')).transform") != 'none'
+    pg.mouse.up()
+    pg.wait_for_timeout(500)
+    assert pg.inner_text('.mt') == '2027년 1월'
+    assert pg.locator('.calpg').count() == 1
+    assert [r.split(' | ')[-1] for r in t.texts(pg, '.evr')] == ['치과']
+    assert pg.locator('.wds .wd').count() == 7  # 요일 줄은 제목과 함께 그대로
+
+
+def test_swipe_right_goes_back_and_short_slow_drag_snaps_back(t):
+    pg = t.page()
+    t.tab(pg, 'cal')
+    drag(pg, 80, 300)
+    pg.mouse.up()
+    pg.wait_for_timeout(500)
+    assert pg.inner_text('.mt') == '2026년 11월'
+    drag(pg, 200, 160, steps=4, pause=80)  # 천천히 조금만 → 제자리
+    pg.mouse.up()
+    pg.wait_for_timeout(500)
+    assert pg.inner_text('.mt') == '2026년 11월'
+    assert pg.locator('.calpg').count() == 1
+    assert pg.evaluate("document.querySelector('.caltr').style.transform") in ('translateX(0px)', '')
+
+
+def test_vertical_drag_does_not_change_month_and_tap_after_swipe_is_ignored(t):
+    pg = t.page()
+    t.tab(pg, 'cal')
+    g = pg.locator('.calpg .grid').first.bounding_box()
+    pg.mouse.move(200, g['y'] + 40)
+    pg.mouse.down()
+    for dy in range(10, 160, 15):
+        pg.mouse.move(203, g['y'] + 40 + dy)
+        pg.wait_for_timeout(15)
+    pg.mouse.up()
+    pg.wait_for_timeout(300)
+    assert pg.inner_text('.mt') == '2026년 12월' and pg.locator('.calpg.nb').count() == 0
+    # 밀어서 넘긴 손가락이 날짜 위에서 떨어져도 그 날짜가 눌리지 않음
+    drag(pg, 330, 120)
+    pg.mouse.up()
+    pg.wait_for_timeout(500)
+    assert pg.get_attribute('[data-cal=all]', 'aria-pressed') == 'true'  # 날짜 하나만 보기로 바뀌지 않음
+
+
+def test_arrow_slides_and_title_changes_right_away(t):
+    pg = t.page()
+    t.save(pg, '1/5 치과 3시')
+    t.tab(pg, 'cal')
+    pg.click('[data-cal="1"]')
+    pg.wait_for_timeout(50)
+    assert pg.inner_text('.mt') == '2027년 1월'  # 제목은 바로
+    pg.wait_for_timeout(450)
+    assert pg.locator('.calpg').count() == 1 and [r.split(' | ')[-1] for r in t.texts(pg, '.evr')] == ['치과']
