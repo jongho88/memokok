@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -298,14 +298,14 @@ function vNotes() {
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
   if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
-  const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">
+  const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}"><div id="qres">
   <div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT.filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
   if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
     const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in ' : ''}${dq.label}`) : L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'));
-    return `${head}<p class="muted">${esc(info)}</p><div class="list">${ns.map(n => noteRow(n, dq ? '' : raw)).join('') || empty}</div>`;
+    return `${head}<p class="muted">${esc(info)}</p><div class="list">${ns.map(n => noteRow(n, dq ? '' : raw)).join('') || empty}</div></div>`;
   }
-  if (!ns.length) return `${head}<p class="muted">${L('0개의 메모', '0 notes')}</p>${empty}`;
+  if (!ns.length) return `${head}<p class="muted">${L('0개의 메모', '0 notes')}</p>${empty}</div>`;
   const pins = ns.filter(isPinned), rest = ns.filter(n => !isPinned(n));
   const done = rest.filter(noteDone), act = rest.filter(n => !noteDone(n));
   let out = `${head}<p class="muted">${L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'))}</p>`;
@@ -318,7 +318,7 @@ function vNotes() {
     const open = nOpen.has('done');
     out += grpHead('done', L('지난 메모', 'Finished'), done.length, true, open) + (open ? `<p class="muted gsub">${L('일정이 다 지났고 할 일도 다 끝낸 메모예요.', 'All events are past and all to-dos are done.')}</p><div class="list past">${done.map(n => noteRow(n)).join('')}</div>` : '');
   }
-  return out;
+  return out + '</div>';
 }
 function calParts() {
   const t = todayD(); if (!calM) calM = new Date(t.getFullYear(), t.getMonth(), 1); if (!calSel) calSel = MK.ymd(t);
@@ -385,13 +385,13 @@ function vCol() {
   const ppl = ppl0.filter(([p]) => !q || p.toLowerCase().includes(q));
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
-  return `<h1>${L('모음', 'Browse')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}">
+  return `<h1>${L('모음', 'Browse')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}"><div id="cqres">
   <h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>
   ${tags.length ? `<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
     : q ? `<div class="empty">${L('맞는 태그가 없어요.', 'No matching tags.')}</div>` : `<div class="empty">${L('메모에 #교회 처럼 쓰면 태그가 생겨요.', 'Write #church in a note to create a tag.')}</div>`}
   <h2><b>${L('사람', 'People')}</b><span>${L(ppl.length + '명', String(ppl.length))}</span></h2>
   ${ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : q ? `<div class="empty">${L('맞는 사람이 없어요.', 'No matching people.')}</div>` : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}
-  ${nq ? `<h2><b>${L('메모', 'Notes')}</b><span>${cnt(nts.length)}</span></h2>${nts.length ? `<div class="list">${nts.slice(0, 5).map(n => noteRow(n, raw)).join('')}</div>${nts.length > 5 ? `<button class="btn line sm tmore" data-act="colToNotes">${L(`메모에서 ${nts.length}개 모두 보기`, `See all ${nts.length} in Notes`)}</button>` : ''}` : `<div class="empty">${L('맞는 메모가 없어요.', 'No matching notes.')}</div>`}` : ''}`;
+  ${nq ? `<h2><b>${L('메모', 'Notes')}</b><span>${cnt(nts.length)}</span></h2>${nts.length ? `<div class="list">${nts.slice(0, 5).map(n => noteRow(n, raw)).join('')}</div>${nts.length > 5 ? `<button class="btn line sm tmore" data-act="colToNotes">${L(`메모에서 ${nts.length}개 모두 보기`, `See all ${nts.length} in Notes`)}</button>` : ''}` : `<div class="empty">${L('맞는 메모가 없어요.', 'No matching notes.')}</div>`}` : ''}</div>`;
 }
 
 /* ---------- sheets ---------- */
@@ -819,6 +819,14 @@ function vGate() {
     <div class="gate-btns"><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
     ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
+// 검색창에 글자를 치는 동안엔 검색창은 그대로 두고 아래 결과만 바꿔요.
+// 검색창까지 다시 그리면 한글 조합(ㄱ→교→교회)이 끊겨서 'ㄱ교교ㅎ회회'처럼 써져요.
+function softRender(id) {
+  const cur = document.getElementById(id); if (!cur) { render(); return; }
+  const x = document.createElement('div'); x.innerHTML = tab === 'notes' ? vNotes() : tab === 'col' ? vCol() : '';
+  const nx = x.querySelector('#' + id); if (!nx) { render(); return; }
+  cur.innerHTML = nx.innerHTML;
+}
 function render() {
   bump();
   const v = $('#view');
@@ -949,8 +957,8 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') $('#cmpChips').innerHTML = chipsFor(ev.target.value);
   if (ev.target.id === 'ed') { const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
-  if (ev.target.id === 'q') { query = ev.target.value; render(); }
-  if (ev.target.id === 'cq') { colQ = ev.target.value; render(); }
+  if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
+  if (ev.target.id === 'cq') { colQ = ev.target.value; softRender('cqres'); }
 });
 // 메모 편집칸: 글 길이에 맞게 높이 조절
 (function () {
