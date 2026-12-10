@@ -167,7 +167,7 @@ h2 b{color:var(--ink);font-size:16px}
 .evr.past{opacity:.6}
 .daylab span{color:var(--sub);font-weight:500;margin-left:6px}
 .upc .daylab{margin:0;padding:12px 0 2px;border-top:1px solid var(--line)}.upc .daylab:first-child{border-top:0;padding-top:4px}
-.upc .evr{border-top:0;position:relative}.upc .evr+.evr::before{content:'';position:absolute;top:0;left:80px;width:32px;height:1px;background:var(--line)} /* 다가오는 한 주: 날짜 사이 긴 선, 같은 날 일정 사이 짧은 선 */
+.upc .evr{border-top:0;position:relative}.upc .evr+.evr::before{content:'';position:absolute;top:0;left:80px;right:0;height:1px;background:var(--line)} /* 다가오는 한 주: 날짜 사이 긴 선, 같은 날 일정 사이 짧은 선 */
 .tdev,.empty.tdev{background:var(--sandbg);border-radius:14px}.list.tdev{padding:0 12px}.list.tdev>.evr:first-child{border-top:0} /* 오늘 일정: 입력창과 같은 옅은 모래색 */
 .empty{padding:18px;border-radius:14px;background:var(--soft);color:var(--sub);font-size:13px;text-align:center}
 .dday{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -360,7 +360,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.14"></script>
-<script type="module" src="app.js?v=1.12.14"></script>
+<script src="parser.js?v=1.12.15"></script>
+<script type="module" src="app.js?v=1.12.15"></script>
 </body>
 </html>
