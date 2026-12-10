@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.14.7';
+const APP_VERSION = '1.15.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -892,11 +892,72 @@ function applySkin() { const s = S.skin || 'auto'; if (s === 'auto') document.do
 /* ---------- render ---------- */
 function vGate() {
   if (!store.ready && !authErr) return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><p class="muted">${L('불러오는 중…', 'Loading…')}</p></div>`;
-  return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><h1>${L('메모콕', 'MemoKok')}</h1><p class="lead">${L('적기만 하면 일정이 되는 메모', 'Write it, and it’s scheduled')}</p>
-    <p class="muted gtxt">${L('“금요일 7시 교회 모임”이라고 쓰면<br>달력에 콕, 일정이 잡혀요.<br>시간, 요일, 날짜를 자동으로 인식해요.<br>태그(#, @)를 사용하면 더 편해요.', 'Type “Friday 7pm church meetup” and<br>it lands on your calendar.<br>Times, weekdays and dates are recognized automatically.<br>Tags (#, @) make it even easier.')}</p>
+  return `<div class="gate-in gd">${gateDemoHTML()}
+    <div class="brand"><img src="icons/icon-192.png" alt="" width="76" height="76"><div class="bt"><h1>${L('메모콕', 'MemoKok')}</h1><p class="lead">${L('적기만 하면 일정이 되는 메모', 'Write it, and it’s scheduled')}</p></div></div>
     <div class="gate-btns"><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
     ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
+// 로그인 전 화면 데모: 일정 3줄을 쓰고 '콕 저장' → 일정 칩이 달력 날짜로 쏙 들어가요. (날짜는 오늘 기준으로 자동)
+const gdItems = () => {
+  const t = todayD(), W = WDS();
+  const E = LANG === 'ko' ? [['7시', '교회 모임 #교회', '19:00'], ['10시', '치과', '10:00'], ['12시', '식사 약속 @민수', '12:00']] : [['7pm', 'church meetup #church', '19:00'], ['10am', 'dentist', '10:00'], ['12pm', 'lunch @sam', '12:00']];
+  return [1, 4, 10].map((n, i) => {
+    const d = MK.addDays(t, n), md = `${d.getMonth() + 1}/${d.getDate()}`, f = fmtT(E[i][2]);
+    return { ds: MK.ymd(d), text: `${md} ${W[d.getDay()]} ${E[i][0]} ${E[i][1]}`, chip: LANG === 'ko' ? `${md}(${W[d.getDay()]}) ${f.ap} ${f.hm}` : `${W[d.getDay()]} ${md} · ${f.hm} ${f.ap}` };
+  });
+};
+function gateDemoHTML() {
+  const t = todayD(), start = MK.addDays(t, -t.getDay()), W = WDS();
+  const cells = Array.from({ length: 28 }, (_, i) => { const d = MK.addDays(start, i); return `<span class="day${MK.ymd(d) === MK.ymd(t) ? ' today' : ''}${d.getMonth() !== t.getMonth() ? ' out' : ''}" data-d="${MK.ymd(d)}"><span class="dnum">${d.getDate()}</span><div class="dots"></div></span>`; }).join('');
+  return `<div class="gdemo" id="gdemo" aria-hidden="true"><div class="composer"><textarea id="gdta" rows="3" readonly tabindex="-1"></textarea><div class="chips" id="gdchips"></div>
+    <div class="row"><span class="muted kbhint"></span><span class="btn" id="gdsave">${L('콕 저장', 'Save')}</span></div></div>
+    <div class="gdcal"><p class="gdt">${L(`${t.getMonth() + 1}월`, t.toLocaleDateString('en-US', { month: 'long' }))}</p><div class="grid wds">${W.map(w => `<div class="wd">${w}</div>`).join('')}</div><div class="grid">${cells}</div></div><svg class="gdov" id="gdov"></svg></div>`;
+}
+let gdT = [];
+function gateDemo() {
+  gdT.forEach(clearTimeout); gdT = [];
+  const demo = $('#gdemo'); if (!demo) return;
+  const items = gdItems(), at = (ms, f) => gdT.push(setTimeout(() => { if ($('#gdemo') === demo) f(); }, ms));
+  const NSV = 'http://www.w3.org/2000/svg', ta = $('#gdta'), chips = $('#gdchips'), ov = $('#gdov'), save = $('#gdsave'), comp = demo.querySelector('.composer');
+  const rel = el => { const a = demo.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - a.left + b.width / 2, y: b.top - a.top }; };
+  const cell = ds => demo.querySelector(`.day[data-d="${ds}"]`);
+  const dot = ds => { const i = document.createElement('i'); cell(ds).querySelector('.dots').append(i); requestAnimationFrame(() => i.classList.add('go')); };
+  const reset = () => { ta.value = ''; chips.innerHTML = ''; ov.innerHTML = ''; demo.style.opacity = 1; comp.classList.remove('saved'); save.classList.remove('press'); demo.querySelectorAll('.dots i').forEach(e => e.remove()); };
+  const chipFor = k => { const c = document.createElement('span'); c.className = 'chip ev'; c.textContent = items[k].chip; c.id = 'gdc' + k; chips.append(c); requestAnimationFrame(() => c.classList.add('go')); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { reset(); ta.value = items.map(x => x.text).join('\n'); items.forEach((_, k) => chipFor(k)); comp.classList.add('saved'); items.forEach(it => dot(it.ds)); return; }
+  const fly = (k, delay) => at(delay, () => {
+    const c = $('#gdc' + k); if (!c) return;
+    const cr = c.getBoundingClientRect(), dr = demo.getBoundingClientRect(), B = rel(cell(items[k].ds)), sx = cr.left - dr.left, sy = cr.top - dr.top;
+    const g = c.cloneNode(true); g.removeAttribute('id'); g.className = 'chip ev go';
+    Object.assign(g.style, { position: 'absolute', left: sx + 'px', top: sy + 'px', margin: 0, zIndex: 5 });
+    demo.append(g); c.style.visibility = 'hidden';
+    const dx = B.x - (sx + cr.width / 2), dy = B.y + 14 - (sy + cr.height / 2);
+    const fl = g.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1, offset: 0 }, { transform: `translate(${dx * .35}px,${dy * .22}px) scale(.9)`, opacity: 1, offset: .35 },
+      { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .9, offset: .92 }, { transform: `translate(${dx}px,${dy}px) scale(.05)`, opacity: 0, offset: 1 }], { duration: 760, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' });
+    fl.onfinish = () => {
+      g.remove();
+      const r = document.createElementNS(NSV, 'circle'); r.setAttribute('pathLength', '1'); r.setAttribute('cx', B.x); r.setAttribute('cy', B.y + 17); r.setAttribute('r', 17);
+      ov.append(r); requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('go')));
+      dot(items[k].ds); cell(items[k].ds).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+    };
+  });
+  const run = () => {
+    reset(); const per = 42, gap = 550; let t = 450;
+    items.forEach((it, k) => {
+      const st = t;
+      for (let i = 1; i <= it.text.length; i++) at(st + i * per, () => { ta.value = items.map((x, j) => j < k ? x.text : j === k ? it.text.slice(0, i) : '').filter((x, j) => j <= k).join('\n'); });
+      at(st + it.text.length * per + 160, () => chipFor(k));
+      t = st + it.text.length * per + 160 + gap;
+    });
+    at(t + 300, () => save.classList.add('press'));
+    at(t + 460, () => { save.classList.remove('press'); comp.classList.add('saved'); });
+    items.forEach((_, k) => fly(k, t + 560 + k * 420));
+    at(t + 560 + 3 * 420 + 3000, () => { demo.style.transition = 'opacity .45s'; demo.style.opacity = 0; });
+    at(t + 560 + 3 * 420 + 3600, run);
+  };
+  run();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { gdT.forEach(clearTimeout); gdT = []; } else if ($('#gdemo')) gateDemo(); });
 // 자정이 지나면 '오늘'을 새 날로: 앱을 켜 둔 채 밤을 넘기거나 다시 열었을 때 (어제 표시가 남지 않게)
 let shownDay = null;
 function dayRollover() {
@@ -923,7 +984,7 @@ function render() {
   const v = $('#view');
   const gate = Cloud.enabled && !user;
   document.body.classList.toggle('gate', gate);
-  if (gate) { v.innerHTML = vGate(); return; }
+  if (gate) { v.innerHTML = vGate(); gateDemo(); return; }
   const keep = document.activeElement && ['q', 'cq'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : '';
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
