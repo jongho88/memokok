@@ -52,12 +52,12 @@ class T:
     def __init__(self, browser, base):
         self.browser, self.base, self.errors, self._ctx = browser, base, [], []
 
-    def page(self, path='/', lang='ko', scheme='light', width=390, height=800):
+    def page(self, path='/', lang='ko', scheme='light', width=390, height=800, now=None):
         ctx = self.browser.new_context(viewport={'width': width, 'height': height}, locale='ko-KR' if lang == 'ko' else 'en-US',
                                        timezone_id=TZ, color_scheme=scheme, accept_downloads=True)
         self._ctx.append(ctx)
         pg = ctx.new_page()
-        pg.clock.install(time=NOW)
+        pg.clock.install(time=now or NOW)
         pg.clock.resume()
         pg.on('pageerror', lambda e: self.errors.append(str(e)))
         pg.goto(self.base + path)

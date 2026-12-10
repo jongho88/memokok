@@ -212,3 +212,28 @@ def test_arrow_slides_and_title_changes_right_away(t):
     assert pg.inner_text('.mt') == '2027년 1월'  # 제목은 바로
     pg.wait_for_timeout(450)
     assert pg.locator('.calpg').count() == 1 and [r.split(' | ')[-1] for r in t.texts(pg, '.evr')] == ['치과']
+
+
+def test_today_selected_shows_one_mark(t):
+    pg = t.page()
+    t.tab(pg, 'cal')
+    pg.click('.day[data-day="2026-12-09"]')
+    pg.wait_for_timeout(100)
+    st = pg.evaluate("(() => { const d = document.querySelector('.day[data-day=\"2026-12-09\"]'); return [d.className.includes('sel'), getComputedStyle(d).backgroundColor, getComputedStyle(d.querySelector('span')).backgroundColor]; })()")
+    assert st[0] and st[1] in ('rgba(0, 0, 0, 0)', 'transparent'), st  # 고른 상자 없이
+    assert st[2] == 'rgb(236, 79, 42)', st  # 동그라미만 주황으로
+
+
+def test_day_rolls_over_after_midnight(t):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    pg = t.page(now=datetime(2026, 12, 9, 23, 58, tzinfo=ZoneInfo('America/New_York')))
+    t.save(pg, '내일 3시 치과')
+    assert t.texts(pg, '.tdev .evr') == []
+    t.tab(pg, 'cal')
+    assert pg.evaluate("document.querySelector('.day.today').dataset.day") == '2026-12-09'
+    pg.clock.fast_forward('03:00')  # 켜 둔 채로 자정을 넘김
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("document.querySelector('.day.today').dataset.day") == '2026-12-10'
+    t.tab(pg, 'today')
+    assert [r.split(' | ')[-1] for r in t.texts(pg, '.tdev .evr')] == ['치과']

@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.8';
+const APP_VERSION = '1.12.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -819,6 +819,18 @@ function vGate() {
     <div class="gate-btns"><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
     ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
+// 자정이 지나면 '오늘'을 새 날로: 앱을 켜 둔 채 밤을 넘기거나 다시 열었을 때 (어제 표시가 남지 않게)
+let shownDay = null;
+function dayRollover() {
+  const ds = MK.ymd(todayD()); if (!shownDay) { shownDay = ds; return; }
+  if (ds === shownDay) return;
+  const old = shownDay; shownDay = ds;
+  if (calSel === old) calSel = ds; // 어제를 고른 채였으면 오늘로
+  if (calM && MK.ymd(calM).slice(0, 7) === old.slice(0, 7) && ds.slice(0, 7) !== old.slice(0, 7)) calM = new Date(todayD().getFullYear(), todayD().getMonth(), 1);
+  if (S) render();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) dayRollover(); });
+setInterval(dayRollover, 60000);
 // 검색창에 글자를 치는 동안엔 검색창은 그대로 두고 아래 결과만 바꿔요.
 // 검색창까지 다시 그리면 한글 조합(ㄱ→교→교회)이 끊겨서 'ㄱ교교ㅎ회회'처럼 써져요.
 function softRender(id) {
@@ -828,6 +840,7 @@ function softRender(id) {
   cur.innerHTML = nx.innerHTML;
 }
 function render() {
+  if (!shownDay) shownDay = MK.ymd(todayD());
   bump();
   const v = $('#view');
   const gate = Cloud.enabled && !user;
