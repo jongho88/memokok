@@ -5,7 +5,7 @@ def test_person_page_lists_upcoming_and_notes(t):
     pg = t.page()
     t.save(pg, '12/20일 주일 식사 약속 @김주형 @정성우')
     t.set_state(pg, "for (const e of Object.values(S.ev)) e.title = '일 주일 식사 약속'")  # 옛 버전 제목
-    t.tab(pg, 'col')
+    t.tab(pg, 'per')
     pg.click('[data-per="김주형"]')
     pg.wait_for_timeout(200)
     txt = pg.inner_text('#sheet')

@@ -52,9 +52,10 @@ def test_search_tags_people_and_notes(t):
     pg.wait_for_timeout(150)
     assert tag_names(pg) == ['교회']
     assert pg.evaluate('document.activeElement.id') == 'cq'
+    pg.click('[data-nv=per]')
     pg.fill('#cq', '민')
     pg.wait_for_timeout(150)
-    assert tag_names(pg) == [] and t.texts(pg, '.person .pn')[0].startswith('@민수')
+    assert pg.locator('.tagcloud button').count() == 0 and t.texts(pg, '.person .pn')[0].startswith('@민수')
     pg.fill('#cq', '교회 준비')
     pg.wait_for_timeout(150)
     assert pg.locator('#view .note').count() == 5 and pg.locator('#view .note mark.hit').count() == 5
@@ -79,3 +80,19 @@ def test_search_hides_empty_sections(t):
     pg.wait_for_timeout(150)
     assert pg.evaluate("document.querySelectorAll('#cqres h2').length") == 0
     assert '찾는 결과가 없어요' in pg.inner_text('#cqres')
+
+
+def test_view_pills_switch_and_toggle_back(t):
+    # 메모 탭: 분류·사람 알약으로 보기 전환, 한 번 더 누르면 메모 목록으로
+    pg = t.page()
+    make_tags(t, pg, 3)
+    t.tab(pg, 'notes')
+    assert pg.locator('.tabs [data-tab]').count() == 3 and pg.locator('.tabs [data-tab=col]').count() == 0
+    assert pg.locator('.kfilter').count() == 1
+    pg.click('[data-nv=tag]'); pg.wait_for_timeout(120)
+    assert pg.locator('.tagcloud button').count() >= 1 and pg.locator('.kfilter').count() == 0
+    assert pg.get_attribute('.tabs [data-tab=notes]', 'aria-current') == 'page'
+    pg.click('[data-nv=per]'); pg.wait_for_timeout(120)
+    assert pg.locator('.tagcloud').count() == 0 and pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'true'
+    pg.click('[data-nv=per]'); pg.wait_for_timeout(120)
+    assert pg.locator('.kfilter').count() == 1 and pg.locator('[data-nv][aria-pressed=true]').count() == 0

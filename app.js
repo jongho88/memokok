@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.13.2';
+const APP_VERSION = '1.14.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -25,7 +25,7 @@ const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
 const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
-let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', sheetCtx = null;
+let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', nView = 'all', sheetCtx = null;
 
 // 기기 저장·로그인 기다리기·동기화는 store.js가, 일정 공유(가족 공간)는 space.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
 const store = createStore({ storage: browserStorage(), cloud: Cloud, normalize: D => refreshTitles(D), spaceId: () => sp.spaceId });
@@ -353,6 +353,7 @@ const grpHead = (k, lab, c, fold, open) => fold
   ? `<button class="ngrp" data-act="ngrp" data-k="${k}" aria-expanded="${open}"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`
   : `<div class="ngrp"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span></div>`;
 function vNotes() {
+  if (nView !== 'all') return vCol();
   const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
   const base = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => b.u - a.u);
   const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
@@ -360,7 +361,7 @@ function vNotes() {
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
   if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
-  const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}"><div id="qres">
+  const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">${viewPills()}<div id="qres">
   <div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT.filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
   if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
@@ -431,6 +432,7 @@ const favTags = () => { try { const a = JSON.parse(localStorage.getItem('memokok
 const setFavTags = a => { try { localStorage.setItem('memokok.favTags', JSON.stringify(a)); } catch (e) {} };
 function tagStats() { const m = new Map(); for (const n of live()) for (const g of MK.tags(n.text)) { const r = m.get(g) || { c: 0, u: 0 }; r.c++; r.u = Math.max(r.u, n.u); m.set(g, r); } return m; }
 const TAGS_SHOW = 10;
+const viewPills = () => `<div class="vsw" role="group" aria-label="${L('보기 방식', 'View')}"><button class="g" data-nv="tag" aria-pressed="${nView === 'tag'}"># ${L('분류', 'Tags')}</button><button class="p" data-nv="per" aria-pressed="${nView === 'per'}">@ ${L('사람', 'People')}</button></div>`;
 function vCol() {
   const ppl0 = allPeople(), t = todayD(), st = tagStats(), fav = favTags().filter(g => st.has(g));
   const raw = colQ.trim(), q = raw.replace(/^[#@]/, '').toLowerCase();
@@ -447,13 +449,14 @@ function vCol() {
   const ppl = ppl0.filter(([p]) => !q || p.toLowerCase().includes(q));
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
-  return `<h1>${L('모음', 'Browse')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}"><div id="cqres">
-  ${q && !tags.length && !ppl.length && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
-  ${q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
-  ${q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
+  const hideT = nView !== 'tag', hideP = nView !== 'per';
+  return `<h1>${L('메모', 'Notes')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}">${viewPills()}<div id="cqres">
+  ${q && (hideT || !tags.length) && (hideP || !ppl.length) && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
+  ${hideT || q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
+  ${hideT || q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
     : `<div class="empty">${L('메모에 #교회 처럼 쓰면 태그가 생겨요.', 'Write #church in a note to create a tag.')}</div>`}
-  ${q && !ppl.length ? '' : `<h2><b>${L('사람', 'People')}</b><span>${L(ppl.length + '명', String(ppl.length))}</span></h2>`}
-  ${ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : q ? '' : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}
+  ${hideP || q && !ppl.length ? '' : `<h2><b>${L('사람', 'People')}</b><span>${L(ppl.length + '명', String(ppl.length))}</span></h2>`}
+  ${hideP ? '' : ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : q ? '' : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}
   ${nq && nts.length ? `<h2><b>${L('메모', 'Notes')}</b><span>${cnt(nts.length)}</span></h2>${nts.length ? `<div class="list">${nts.slice(0, 5).map(n => noteRow(n, raw)).join('')}</div>${nts.length > 5 ? `<button class="btn line sm tmore" data-act="colToNotes">${L(`메모에서 ${nts.length}개 모두 보기`, `See all ${nts.length} in Notes`)}</button>` : ''}` : `<div class="empty">${L('맞는 메모가 없어요.', 'No matching notes.')}</div>`}` : ''}</div>`;
 }
 
@@ -898,7 +901,7 @@ setInterval(dayRollover, 60000);
 // 검색창까지 다시 그리면 한글 조합(ㄱ→교→교회)이 끊겨서 'ㄱ교교ㅎ회회'처럼 써져요.
 function softRender(id) {
   const cur = document.getElementById(id); if (!cur) { render(); return; }
-  const x = document.createElement('div'); x.innerHTML = tab === 'notes' ? vNotes() : tab === 'col' ? vCol() : '';
+  const x = document.createElement('div'); x.innerHTML = tab === 'notes' ? vNotes() : '';
   const nx = x.querySelector('#' + id); if (!nx) { render(); return; }
   cur.innerHTML = nx.innerHTML;
 }
@@ -911,7 +914,7 @@ function render() {
   if (gate) { v.innerHTML = vGate(); return; }
   const keep = document.activeElement && ['q', 'cq'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : '';
-  v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vCol();
+  v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   if ($('#cmp')) {
     $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft);
@@ -925,7 +928,7 @@ function render() {
 const unsure = (el, label) => setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = label; } }, 4000);
 document.addEventListener('click', ev => {
   const wi = ev.target.closest && ev.target.closest('.wi'); if (wi) { const c = wi.parentNode; c.scrollTo({ top: [...c.children].indexOf(wi) * WH, behavior: 'smooth' }); return; }
-  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang],[data-nf]');
+  const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang],[data-nf],[data-nv]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
   const d = el.dataset;
   if (d.lang) { setLang(d.lang); return; }
@@ -937,6 +940,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (d.nf) { nFilter = d.nf; render(); return; }
+  if (d.nv) { nView = nView === d.nv ? 'all' : d.nv; render(); return; }
   if (d.tab) { tab = d.tab; backToCal = null; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
@@ -1011,7 +1015,7 @@ document.addEventListener('click', ev => {
     case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
     case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
     case 'tagsMore': tagsAll = true; render(); break;
-    case 'colToNotes': query = colQ.trim(); tab = 'notes'; render(); window.scrollTo(0, 0); break;
+    case 'colToNotes': query = colQ.trim(); nView = 'all'; tab = 'notes'; render(); window.scrollTo(0, 0); break;
     case 'favTag': { const k = sheetCtx && sheetCtx.key; if (!k) break; const f = favTags(), on = f.includes(k);
       setFavTags(on ? f.filter(x => x !== k) : [...f, k]); renderSheet(); render();
       toast(on ? L('즐겨찾기에서 뺐어요.', 'Removed from favorites.') : L('모음 맨 앞에 보여요.', 'Shown first in Browse.')); break; }

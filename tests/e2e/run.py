@@ -77,7 +77,11 @@ class T:
 
     def tab(self, pg, name):
         self.blur(pg)
-        pg.click(f'.tabs [data-tab={name}]')
+        if name in ('col', 'per'):  # 분류·사람은 메모 탭 안의 알약
+            pg.click('.tabs [data-tab=notes]')
+            pg.click(f'[data-nv={"tag" if name == "col" else "per"}][aria-pressed=false]')
+        else:
+            pg.click(f'.tabs [data-tab={name}]')
         pg.wait_for_timeout(150)
 
     def open_note(self, pg, has_text):
