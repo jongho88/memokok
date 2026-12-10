@@ -237,3 +237,14 @@ def test_day_rolls_over_after_midnight(t):
     assert pg.evaluate("document.querySelector('.day.today').dataset.day") == '2026-12-10'
     t.tab(pg, 'today')
     assert [r.split(' | ')[-1] for r in t.texts(pg, '.tdev .evr')] == ['치과']
+
+
+def test_range_starting_today_is_not_drawn_as_second_circle(t):
+    # 오늘 시작하는 여러 날 일정의 막대 끝이 '오늘' 동그라미 모양으로 그려지던 버그
+    pg = t.page()
+    t.save(pg, '12/9~12/11 여행')
+    t.tab(pg, 'cal')
+    spans = pg.evaluate("[...document.querySelectorAll('.day[data-day=\"2026-12-09\"] span')].map(s => [s.className, getComputedStyle(s).borderRadius, s.getBoundingClientRect().width])")
+    circles = [s for s in spans if s[1] == '999px']
+    assert len(circles) == 1 and circles[0][0] == 'dnum', spans
+    assert any(s[0].startswith('ln') and s[1] == '0px' for s in spans), spans  # 막대는 막대 모양 그대로

@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.9';
+const APP_VERSION = '1.12.10';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -334,7 +334,7 @@ function calParts() {
     const rg = evs.filter(MK.Repeat.isRange), pts = evs.filter(e => !MK.Repeat.isRange(e));
     const rs = rg.some(e => e.date === ds), re_ = rg.some(e => e.end === ds);
     const ln = rg.length ? `<span class="ln${rs && re_ ? ' cv' : rs ? ' s sv' : re_ ? ' e ev' : ''}${rg.every(evShared) ? ' shd' : ''}"></span>` : '';
-    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${tw >= 0 && wk === tw ? 'tw' : tw >= 0 && wk < tw ? 'pw' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span>${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
+    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${tw >= 0 && wk === tw ? 'tw' : tw >= 0 && wk < tw ? 'pw' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span class="dnum">${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
   let monthList = '', monthN = 0;
