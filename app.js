@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.13.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -1136,14 +1136,18 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
   document.body.appendChild(bar);
   let cur = null;
   const isEd = el => el && el.tagName === 'TEXTAREA' && (el.id === 'cmp' || el.id === 'ed');
+  // 키보드 바로 위에 붙여 두기: 아이폰은 키보드가 올라오는 중이나 화면을 밀 때 고정 위치가 흔들려서,
+  // 입력하는 동안 매 프레임 보이는 화면(visualViewport)의 아래 끝에 맞춰요.
+  let raf = 0, last = '';
   const place = () => {
     const vv = window.visualViewport;
-    const off = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-    bar.style.bottom = off + 'px';
+    const y = vv ? Math.round(vv.offsetTop + vv.height - bar.offsetHeight) : window.innerHeight - bar.offsetHeight;
+    const t = `translate3d(0,${y}px,0)`;
+    if (t !== last) { bar.style.transform = t; last = t; }
   };
-  document.addEventListener('focusin', e => { if (isEd(e.target)) { cur = e.target; bar.hidden = false; place(); } });
+  const loop = () => { place(); raf = cur ? requestAnimationFrame(loop) : 0; };
+  document.addEventListener('focusin', e => { if (isEd(e.target)) { cur = e.target; bar.hidden = false; last = ''; if (!raf) loop(); } });
   document.addEventListener('focusout', () => setTimeout(() => { if (!isEd(document.activeElement)) { bar.hidden = true; cur = null; } }, 150));
-  if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
   bar.addEventListener('pointerdown', e => e.preventDefault());
   bar.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !cur) return;

@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#qbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;padding:8px 12px;background:var(--bg2,#f2f2f7);border-top:1px solid var(--bd,#ddd)}
+#qbar{position:fixed;left:0;right:0;top:0;z-index:60;will-change:transform;display:flex;gap:8px;padding:8px 12px;background:var(--bg2,#f2f2f7);border-top:1px solid var(--bd,#ddd)}
 #qbar[hidden]{display:none}
 #qbar button{flex:1;font:600 15px system-ui;padding:10px 0;border-radius:10px;border:1px solid var(--bd,#d0d0d5);background:var(--bg,#fff);color:inherit}
 #qbar button small{font:inherit;margin-left:5px}
@@ -381,7 +381,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.13.0"></script>
-<script type="module" src="app.js?v=1.13.0"></script>
+<script src="parser.js?v=1.13.1"></script>
+<script type="module" src="app.js?v=1.13.1"></script>
 </body>
 </html>
