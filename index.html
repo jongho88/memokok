@@ -60,6 +60,15 @@ h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:8px 0 16px;font-
 h1.stk{position:sticky;top:var(--toph,64px);z-index:4;transform:translateZ(0);background:var(--bg);margin:0 0 8px;padding:8px 0 8px}
 h2{font-size:13px;font-weight:700;color:var(--sub);margin:28px 0 8px;display:flex;justify-content:space-between;align-items:center}
 h2 b{color:var(--ink);font-size:16px}
+/* 오늘 화면 제목: 앞에 주황 점, 뒤에 손으로 그은 듯한 주황 물결선 */
+.hd{justify-content:flex-start;gap:10px}
+.hd::before{content:'';flex:none;width:9px;height:12px;margin-left:-17px;border-radius:50%;background:var(--acc);opacity:.85;transform:rotate(-18deg)}
+.hd::after{content:'';order:1;flex:1;min-width:24px;height:12px;background:var(--acc);opacity:.9}
+.hd>*:not(b){order:2}
+.hd1::after{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%207%20C40%209%2070%208%20110%207%20S170%204%20210%204%20S275%204%20290%206%20S296%209%20298%209%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%207%20C40%209%2070%208%20110%207%20S170%204%20210%204%20S275%204%20290%206%20S296%209%20298%209%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.hd2::after{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%204%20C25%204%2040%205%2055%208%20S110%209%20160%209%20S240%209%20297%209%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%204%20C25%204%2040%205%2055%208%20S110%209%20160%209%20S240%209%20297%209%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.hd3::after{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%207%20C20%209%2035%209%2060%209%20S150%209%20190%208%20S240%204%20260%204%20S290%204%20297%204%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%207%20C20%209%2035%209%2060%209%20S150%209%20190%208%20S240%204%20260%204%20S290%204%20297%204%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+
 .hols{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .hol{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--sub)}
 .hol.off{background:var(--accs);color:var(--acc);font-weight:600}
@@ -353,7 +362,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.10"></script>
-<script type="module" src="app.js?v=1.12.10"></script>
+<script src="parser.js?v=1.12.11"></script>
+<script type="module" src="app.js?v=1.12.11"></script>
 </body>
 </html>
