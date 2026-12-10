@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.20';
+const APP_VERSION = '1.12.21';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -386,12 +386,13 @@ function vCol() {
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
   return `<h1>${L('모음', 'Browse')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}"><div id="cqres">
-  <h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>
-  ${tags.length ? `<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
-    : q ? `<div class="empty">${L('맞는 태그가 없어요.', 'No matching tags.')}</div>` : `<div class="empty">${L('메모에 #교회 처럼 쓰면 태그가 생겨요.', 'Write #church in a note to create a tag.')}</div>`}
-  <h2><b>${L('사람', 'People')}</b><span>${L(ppl.length + '명', String(ppl.length))}</span></h2>
-  ${ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : q ? `<div class="empty">${L('맞는 사람이 없어요.', 'No matching people.')}</div>` : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}
-  ${nq ? `<h2><b>${L('메모', 'Notes')}</b><span>${cnt(nts.length)}</span></h2>${nts.length ? `<div class="list">${nts.slice(0, 5).map(n => noteRow(n, raw)).join('')}</div>${nts.length > 5 ? `<button class="btn line sm tmore" data-act="colToNotes">${L(`메모에서 ${nts.length}개 모두 보기`, `See all ${nts.length} in Notes`)}</button>` : ''}` : `<div class="empty">${L('맞는 메모가 없어요.', 'No matching notes.')}</div>`}` : ''}</div>`;
+  ${q && !tags.length && !ppl.length && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
+  ${q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
+  ${q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
+    : `<div class="empty">${L('메모에 #교회 처럼 쓰면 태그가 생겨요.', 'Write #church in a note to create a tag.')}</div>`}
+  ${q && !ppl.length ? '' : `<h2><b>${L('사람', 'People')}</b><span>${L(ppl.length + '명', String(ppl.length))}</span></h2>`}
+  ${ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : q ? '' : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}
+  ${nq && nts.length ? `<h2><b>${L('메모', 'Notes')}</b><span>${cnt(nts.length)}</span></h2>${nts.length ? `<div class="list">${nts.slice(0, 5).map(n => noteRow(n, raw)).join('')}</div>${nts.length > 5 ? `<button class="btn line sm tmore" data-act="colToNotes">${L(`메모에서 ${nts.length}개 모두 보기`, `See all ${nts.length} in Notes`)}</button>` : ''}` : `<div class="empty">${L('맞는 메모가 없어요.', 'No matching notes.')}</div>`}` : ''}</div>`;
 }
 
 /* ---------- sheets ---------- */

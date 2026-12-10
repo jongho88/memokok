@@ -62,3 +62,20 @@ def test_search_tags_people_and_notes(t):
     pg.wait_for_timeout(150)
     assert pg.get_attribute('.tabs [data-tab=notes]', 'aria-current') == 'page'
     assert pg.input_value('#q') == '교회 준비' and pg.locator('#view .note').count() == 6
+
+
+def test_search_hides_empty_sections(t):
+    # 검색 결과가 없는 칸은 '맞는 ~이 없어요' 대신 칸째 숨김
+    pg = t.page()
+    make_tags(t, pg, 3)
+    t.tab(pg, 'col')
+    pg.fill('#cq', '교회')
+    pg.wait_for_timeout(150)
+    txt = pg.inner_text('#cqres')
+    assert '#교회' in txt and '맞는' not in txt
+    heads = pg.evaluate("[...document.querySelectorAll('#cqres h2 b')].map(b => b.textContent)")
+    assert '사람' not in heads and '태그' in heads
+    pg.fill('#cq', '없는말')
+    pg.wait_for_timeout(150)
+    assert pg.evaluate("document.querySelectorAll('#cqres h2').length") == 0
+    assert '찾는 결과가 없어요' in pg.inner_text('#cqres')
