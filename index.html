@@ -25,7 +25,7 @@
    PICTURE: the working app itself — composer on top, hanging-time schedule below
    COLOUR and TYPE: white or ink-dark ground, one coral accent for anything scheduled; Pretendard
    LAYOUT: phone column ≤560px, bottom tab bar, full-screen sheets for detail */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--card:light-dark(#fff,#1a1c1f);--soft:light-dark(#f5f5f2,#212328);--ink:light-dark(#16171a,#ecedee);--sub:light-dark(#6b6e75,#9a9da4);--line:light-dark(#e8e8e4,#2d3035);--acc:light-dark(#ec4f2a,#ff7a55);--accs:light-dark(#ffece5,#3a2119);--mark:light-dark(#ffe1d6,#4a2a1f);--ok:light-dark(#1f8a5b,#4cc38a);--sh:light-dark(#2f6fde,#6ea4ff);--shs:light-dark(#e6eefc,#1c2a44);--wk:light-dark(#fff2c2,#332c15)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--card:light-dark(#fff,#1a1c1f);--soft:light-dark(#f5f5f2,#212328);--ink:light-dark(#16171a,#ecedee);--sub:light-dark(#6b6e75,#9a9da4);--line:light-dark(#e8e8e4,#2d3035);--acc:light-dark(#ec4f2a,#ff7a55);--accs:light-dark(#ffece5,#3a2119);--mark:light-dark(#ffe1d6,#4a2a1f);--ok:light-dark(#1f8a5b,#4cc38a);--sh:light-dark(#2f6fde,#6ea4ff);--shs:light-dark(#e6eefc,#1c2a44);--wk:light-dark(#fff2c2,#332c15);--todo:light-dark(#fdf9d6,#2e2a17)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-skin=light]{color-scheme:light}:root[data-skin=dark]{color-scheme:dark}
 :root[data-skin=paper]{color-scheme:light;--wk:#f6e4a8;--bg:#f7f2e6;--card:#fffcf4;--soft:#efe8d8;--line:#e3d9c3;--ink:#2a2620;--sub:#7a7262;--acc:#c64f2d;--accs:#f6e2d6;--mark:#f2d8c6}
@@ -166,7 +166,7 @@ h2 b{color:var(--ink);font-size:16px}
 .refl .r{display:flex;gap:6px}
 .refl input{flex:1;min-height:44px;border:1.5px solid transparent;border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
 .refl input:focus{border-color:var(--acc);outline:none}
-.todo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--line);background:#FFF48A;border-radius:10px}
+.todo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--line);background:var(--todo);border-radius:10px}
 .todo:first-child{border-top:0}
 .cb{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid #6b6b6b;background:#fff;display:grid;place-items:center;margin-top:1px}
 .cb.on{background:var(--acc);border-color:var(--acc)}
@@ -345,7 +345,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.1"></script>
-<script type="module" src="app.js?v=1.12.1"></script>
+<script src="parser.js?v=1.12.2"></script>
+<script type="module" src="app.js?v=1.12.2"></script>
 </body>
 </html>
