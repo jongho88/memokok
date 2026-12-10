@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.13';
+const APP_VERSION = '1.12.14';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -222,7 +222,7 @@ function vToday() {
   ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
   <h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b><span>${cnt(tds.filter(x => !x.done).length)}</span></h2>
   ${tds.length ? `<div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : `<div class="empty">${L('메모에 <code>[ ] 우유 사기</code>처럼 적으면 여기 모여요.', 'Write <code>[ ] buy milk</code> in a note and it shows up here.')}</div>`}
-  <h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2>${up || `<div class="empty">${L('앞으로 일주일 동안 일정이 없어요.', 'Nothing scheduled for the next week.')}</div>`}
+  <h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2>${up ? `<div class="upc">${up}</div>` : `<div class="empty">${L('앞으로 일주일 동안 일정이 없어요.', 'Nothing scheduled for the next week.')}</div>`}
   <h2 class="hd hd2"><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('') || `<div class="empty">${L('아직 메모가 없어요.', 'No notes yet.')}</div>`}</div>`;
 }
 function noteKinds(n) {
