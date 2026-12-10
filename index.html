@@ -82,7 +82,8 @@ h2 b{color:var(--ink);font-size:16px}
   </header>
 
 <style>
-.composer{background:var(--card);border:2px solid light-dark(#1e43a3,#7b97e6);border-radius:18px;padding:14px 14px 10px}
+.composer{background:var(--card);border:2px solid light-dark(#1e43a3,#7b97e6);border-radius:18px;padding:14px 14px 10px;transition:border-color .2s}
+.composer:focus-within{border-color:var(--acc)} /* 가만히 있을 땐 파랑, 입력할 땐 주황 */
 .composer textarea,.editor{width:100%;border:0;background:none;resize:none;outline:none;font-size:16px;line-height:1.55;min-height:72px}
 .composer .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .btn{min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--acc);color:#fff}
@@ -344,7 +345,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.3"></script>
-<script type="module" src="app.js?v=1.12.3"></script>
+<script src="parser.js?v=1.12.4"></script>
+<script type="module" src="app.js?v=1.12.4"></script>
 </body>
 </html>
