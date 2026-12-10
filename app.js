@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -891,10 +891,10 @@ function applySkin() { const s = S.skin || 'auto'; if (s === 'auto') document.do
 
 /* ---------- render ---------- */
 function vGate() {
-  if (!store.ready && !authErr) return `<div class="gate-in"><img class="mark" src="icons/icon-192.png" alt="" width="72" height="72"><p class="muted">${L('불러오는 중…', 'Loading…')}</p></div>`;
+  const ready = store.ready || authErr; // 로그인 상태를 확인하는 동안엔 버튼 자리만 비워 둬요 (화면 모양은 그대로)
   return `<div class="gate-in gd">${gateDemoHTML()}
     <div class="brand"><img src="icons/icon-192.png" alt="" width="76" height="76"><div class="bt"><h1>${L('메모콕', 'MemoKok')}</h1><p class="lead">${L('적기만 하면 일정이 되는 메모', 'Write it, and it’s scheduled')}</p></div></div>
-    <div class="gate-btns"><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
+    <div class="gate-btns" id="gdbtns"${ready ? '' : ' style="visibility:hidden"'}><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
     ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
 // 로그인 전 화면 데모: 일정 3줄을 쓰고 '콕 저장' → 일정 칩이 달력 날짜로 쏙 들어가요. (날짜는 오늘 기준으로 자동)
@@ -984,7 +984,13 @@ function render() {
   const v = $('#view');
   const gate = Cloud.enabled && !user;
   document.body.classList.toggle('gate', gate);
-  if (gate) { v.innerHTML = vGate(); gateDemo(); return; }
+  if (gate) {
+    // 이미 떠 있는 로그인 화면은 다시 그리지 않고 버튼 자리만 바꿔요 (애니메이션이 처음부터 다시 시작하지 않게)
+    const cur = $('#gdemo') && $('#gdbtns');
+    if (cur) { const x = document.createElement('div'); x.innerHTML = vGate(); const nb = x.querySelector('#gdbtns'); cur.replaceWith(nb); const er = v.querySelector('.gate-in > .err'); if (er) er.remove(); const ne = x.querySelector('.gate-in > .err'); if (ne) nb.after(ne); }
+    else { v.innerHTML = vGate(); gateDemo(); }
+    return;
+  }
   const keep = document.activeElement && ['q', 'cq'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : '';
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
