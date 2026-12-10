@@ -128,13 +128,16 @@ def test_composer_chip_wheel_rewrites_text(t):
 
 
 def test_fab_goes_to_composer(t):
-    # 오늘·메모 페이지의 떠다니는 + 버튼 → 오늘 입력창
+    # 떠다니는 + 버튼: 오늘은 입력창, 메모는 검색창
     pg = t.page()
     t.save(pg, '아무 메모')
     t.tab(pg, 'notes')
     assert pg.is_visible('#fab')
     pg.click('#fab'); pg.wait_for_timeout(200)
-    assert pg.get_attribute('.tabs [data-tab=today]', 'aria-current') == 'page'
+    assert pg.get_attribute('.tabs [data-tab=notes]', 'aria-current') == 'page'
+    assert pg.evaluate('document.activeElement.id') == 'q'  # 메모 화면의 + 는 검색창으로
+    t.tab(pg, 'today')
+    pg.click('#fab'); pg.wait_for_timeout(200)
     assert pg.evaluate('document.activeElement.id') == 'cmp'
     t.tab(pg, 'cal')
     assert not pg.is_visible('#fab')
