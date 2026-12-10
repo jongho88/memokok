@@ -124,7 +124,10 @@ def test_this_week_band_and_past_weeks_dimmed(t):
     assert pw[0] == '2026-11-29' and pw[-1] == '2026-12-05' and len(pw) == 7, pw
     band = pg.locator('.wkband').bounding_box()
     d9 = pg.locator('.day[data-day="2026-12-09"]').bounding_box()
-    assert abs(band['y'] - d9['y']) < 3 and abs(band['height'] - d9['height']) < 4, (band, d9)  # 딱 한 줄
+    mid = lambda b: b['y'] + b['height'] / 2
+    assert abs(mid(band) - mid(d9)) < 2 and band['height'] < d9['height'] * 1.6, (band, d9)  # 이번 주 한 줄에 (위아래는 그라데이션으로 살짝 넘침)
+    fs = pg.evaluate("[getComputedStyle(document.querySelector('.day[data-day=\"2026-12-10\"]')).fontSize, getComputedStyle(document.querySelector('.day[data-day=\"2026-12-17\"] span')).fontWeight, getComputedStyle(document.querySelector('.day[data-day=\"2026-12-10\"] span')).fontWeight]")
+    assert fs[0] != '16px' and fs[1] == fs[2], fs  # 이번 주는 글씨만 크게, 굵기는 그대로
     pg.click('[data-cal="1"]')  # 1월: 이번 주가 화면에 없음
     pg.wait_for_timeout(100)
     assert pg.locator('.wkband').count() == 0 and pg.locator('.day.pw').count() == 0

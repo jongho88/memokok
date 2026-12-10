@@ -191,8 +191,8 @@ h2 b{color:var(--ink);font-size:16px}
 .cal-h b{font-size:22px;letter-spacing:-.02em}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
 .grid{position:relative}.grid .day{z-index:1}
-.wkband{position:absolute;inset:1px -4px;border-radius:14px;background:var(--soft);box-shadow:0 2px 8px rgba(0,0,0,.08),0 0 0 1px var(--line);pointer-events:none;z-index:0}
-.day.tw span{font-weight:700}
+.wkband{position:absolute;inset:-8px -4px;background:linear-gradient(to bottom,transparent,var(--soft) 30%,var(--soft) 70%,transparent);pointer-events:none;z-index:0}
+.day.tw{font-size:calc(16px + 2pt)}
 .day.pw:not(.today){opacity:.5}
 .grid .wd{font-size:13px;color:var(--sub);padding:6px 0}
 .grid .wd:first-child{color:var(--acc)}
@@ -325,7 +325,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.10.4"></script>
-<script type="module" src="app.js?v=1.10.4"></script>
+<script src="parser.js?v=1.10.5"></script>
+<script type="module" src="app.js?v=1.10.5"></script>
 </body>
 </html>
