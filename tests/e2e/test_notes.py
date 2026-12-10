@@ -128,3 +128,23 @@ def test_moving_relative_date_keeps_text(t):
     s = t.state(pg)
     assert s['notes'][0]['text'] == '내일 점심'
     assert [e['date'] for e in s['ev'].values()] == ['2026-12-25']
+
+
+def test_english_today_inside_korean_memo_is_not_a_date(t):
+    # "Pho Today에서"의 Today는 가게 이름이라 따로 일정을 만들지 않아요
+    pg = t.page()
+    t.save(pg, '12월 13일 사링방 모임 12:30\nPho Today에서')
+    ev = list(t.state(pg)['ev'].values())
+    assert [(e['date'], e['time'], e['title']) for e in ev] == [('2026-12-13', '12:30', '사링방 모임')], ev
+
+
+def test_wrong_saved_event_is_cleaned_up_but_edited_one_kept(t):
+    # 예전 버전이 만든 잘못된 "Pho" 일정은 다시 열면 지워지고, 직접 고친 일정은 남아요
+    pg = t.page()
+    t.save(pg, '12월 13일 사링방 모임 12:30\nPho Today에서')
+    t.save(pg, '점심 Today 같이\n두 번째 줄')
+    js = """const add = (n, line, manual) => { const key = MK.hash(line); S.ev[n.id + ':' + key] = { id: n.id + ':' + key, noteId: n.id, key, date: '2026-12-09', end: null, time: null, endTime: null, title: 'x', tags: [], people: [], repeat: null, kind: 'event', logs: {}, skips: [], manual }; };
+      add(S.notes[1], 'Pho Today에서', false); add(S.notes[0], '점심 Today 같이', true);"""
+    t.set_state(pg, js)
+    ev = sorted((e['title'], e['date']) for e in t.state(pg)['ev'].values())
+    assert ev == [('x', '2026-12-09'), ('사링방 모임', '2026-12-13')], ev  # Pho는 지워지고, 직접 고친 x는 남음

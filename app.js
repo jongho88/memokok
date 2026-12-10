@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.10.2';
+const APP_VERSION = '1.10.3';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -87,13 +87,16 @@ function syncNote(n) {
   bump();
   return { created, sugg };
 }
-// 예전에 저장된 일정 제목·태그·사람을 지금 읽기 규칙으로 다시 맞춰요. (제목은 직접 고칠 수 없어서 항상 메모 글에서 나와요)
+// 예전에 저장된 일정 제목·태그·사람을 지금 읽기 규칙으로 다시 맞춰요. (날짜가 아니게 된 줄의 자동 일정은 지움) (제목은 직접 고칠 수 없어서 항상 메모 글에서 나와요)
 function refreshTitles(D = S) {
   let ch = false;
   for (const e of Object.values(D.ev)) {
     const n = D.notes.find(x => x.id === e.noteId); if (!n) continue;
     const line = n.text.split('\n').find(l => MK.hash(l) === e.key); if (line == null) continue;
-    const r = MK.read(line, new Date(n.c)); if (!r.when || r.todo) continue;
+    const r = MK.read(line, new Date(n.c));
+    // 읽기 규칙이 바뀌어 더는 날짜가 아닌 줄("Pho Today에서")에서 자동으로 생긴 일정은 지워요. 직접 고쳤거나 기록이 있으면 둬요.
+    if (!r.when && !r.todo && !e.manual && !Object.keys(e.logs || {}).length) { delete D.ev[e.id]; ch = true; continue; }
+    if (!r.when || r.todo) continue;
     if (r.title !== e.title || JSON.stringify(r.tags) !== JSON.stringify(e.tags) || JSON.stringify(r.people) !== JSON.stringify(e.people)) { e.title = r.title; e.tags = [...r.tags]; e.people = [...r.people]; ch = true; }
   }
   return ch;

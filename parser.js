@@ -95,6 +95,8 @@ const MK = (() => {
       return d.getDate() === s.getDate() && d.getMonth() === s.getMonth() && (d.getFullYear() - s.getFullYear()) % c.n === 0;
     }
   };
+  // 앞에 붙는 시간 말 + 숫자. 한국어 말(오후 등)은 "2:30"처럼 콜론이 있어야 하고(점심 2인분 같은 오해 방지), AM/PM은 "PM 3"도 돼요.
+  const PTIME_RE = /(오전|오후|아침|점심|저녁|밤|새벽|낮|\b(?:AM|PM|A\.M\.|P\.M\.))\s*(\d{1,2})(?:(?<=(?:AM|PM|M\.)\s*\d{1,2})(?!:)|:([0-5]\d))(?!\d)(?!\s*시)/i;
   function parse(line, now = new Date()) {
     if (!line || !line.trim()) return null;
     const today = sod(now), spans = [];
@@ -152,8 +154,10 @@ const MK = (() => {
       if (s0 && e0 && e0 > s0 && (e0 - s0) / 864e5 <= 120) { date = s0; end = e0; }
     }
 
-    const rels = [[/글피/, 3], [/(?:내일\s*)?모레/, 2], [/내일|tomorrow|\btmrw?\b/i, 1], [/오늘|today|tonight/i, 0]];
-    for (const [re, n] of rels) if (hit(re)) { date = addDays(today, n); break; }
+    // 한글이 섞인 줄(한국어로 쓴 메모)에서 영어 today/tomorrow는 대개 가게·이름의 일부라("Pho Today에서") 날짜로 안 봐요.
+    const enRel = () => !/[가-힣]/.test(line);
+    const rels = [[/글피/, 3], [/(?:내일\s*)?모레/, 2], [/내일/, 1], [/\b(?:tomorrow|tmrw?)\b/i, 1, enRel], [/오늘/, 0], [/\b(?:today|tonight)\b/i, 0, enRel]];
+    for (const [re, n, ok] of rels) { const r = line.match(re); if (r && (!ok || ok(r))) { spans.push(r[0].trim()); date = addDays(today, n); break; } }
     if (!date && (m = hit(/(\d{1,3})\s*일\s*(?:후|뒤)|in\s+(\d{1,3})\s+days?/i))) date = addDays(today, +(m[1] || m[2]));
 
     const koW = line.match(/(?:다다음\s*주|다음\s*주|담주|이번\s*주|금주)?\s*[일월화수목금토](?:요일|욜)/g) || [];
@@ -184,11 +188,18 @@ const MK = (() => {
       else if (!p && h >= 1 && h <= 7) h += 12;
       if (p === '밤' && h === 24) h = 0;
       if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
-    } else if ((m = hit(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i))) {
+    } else if ((m = hit(PTIME_RE))) {
+      // 앞에 붙은 오전·오후·저녁·PM 등 + 숫자: "오후 2:30", "저녁 7:30", "PM 12:30", "PM 3"
+      let h = +m[2]; const mi = +(m[3] || 0), p = m[1];
+      if (/^(오후|저녁|밤|낮|p)/i.test(p) && h < 12) h += 12;
+      else if (/^(오전|아침|새벽|a)/i.test(p) && h === 12) h = 0;
+      else if (p === '점심' && h < 6) h += 12;
+      if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
+    } else if ((m = hit(/(?<![\d/:.])\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i))) {
       let h = +m[1]; const mi = +(m[2] || 0), pm = /p/i.test(m[3]);
       if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0;
       if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
-    } else if ((m = hit(/(?<![\d:/])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/))) {
+    } else if ((m = hit(/(?<![\d:/])([01]?\d|2[0-3]):([0-5]\d)(?!\d)(?:\s*분)?/))) {
       let h = +m[1]; if (/tonight/i.test(line) && h < 12) h += 12;
       time = `${pad(h)}:${m[2]}`;
     } else if (hit(/정오|\bnoon\b/i)) time = '12:00';
@@ -207,6 +218,7 @@ const MK = (() => {
     for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
     t = t.replace(TAIL_MARKS, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
       .replace(/\b(at|on|by)\b/gi, ' ')
+      .replace(/\(\s*(?:[일월화수목금토](?:요일)?|(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?)\s*\)/gi, ' ').replace(/\(\s*\)/g, ' ')
       .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();
     return t || (people(line).join(' ')) || '일정';
@@ -249,17 +261,23 @@ const MK = (() => {
   const ord = d => d + ((d % 100 >= 11 && d % 100 <= 13) ? 'th' : ['th', 'st', 'nd', 'rd'][d % 10] || 'th');
   // 시간 글자 고치기: "3시", "오후 3시 30분", "3시 반", "15:00", "3pm", "3:30 PM", "정오/noon"
   const KTIME = /(오전|오후|아침|점심|저녁|밤|새벽|낮)?(\s*)(\d{1,2}|열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)(\s*)시(?!간|즌|리즈|작|험|장|청|계|댁|골|민|설|절)((\s*)(반|(\d{1,2})\s*분))?/;
-  const ETIME = /\b(\d{1,2})(?::(\d{2}))?(\s*)(a\.?m\.?|p\.?m\.?)(?![a-z])/i, HTIME = /(?<![\d:/])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/, NTIME = /정오|\bnoon\b/i;
+  const ETIME = /(?<![\d/:.])\b(\d{1,2})(?::(\d{2}))?(\s*)(a\.?m\.?|p\.?m\.?)(?![a-z])/i, HTIME = /(?<![\d:/])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/, NTIME = /정오|\bnoon\b/i;
   const AMW = ['오전', '아침', '새벽'], PMW = ['오후', '저녁', '밤', '낮', '점심'];
   function timeCands(x, t, en) {
     const cut = (m, rep) => { const a = x.slice(0, m.index), b = x.slice(m.index + m[0].length); return rep ? a + rep + b : (a.replace(/\s+$/, '') + (b.match(/^\s/) || !a ? b : ' ' + b)).replace(/^\s+/, a ? '' : ''); };
     const tidy = y => y.replace(/ {2,}/g, ' ').trim() === y.trim() ? y : y.replace(/ {2,}/g, ' ');
     let m;
     if (t === null) {
-      for (const re of [KTIME, ETIME, HTIME, NTIME]) if ((m = x.match(re))) return [tidy(cut(m, ''))];
+      for (const re of [KTIME, PTIME_RE, ETIME, HTIME, NTIME]) if ((m = x.match(re))) return [tidy(cut(m, ''))];
       return [x];
     }
     const h = +t.slice(0, 2), mi = +t.slice(3, 5), pm = h >= 12, h12 = h % 12 || 12;
+    if (!x.match(KTIME) && (m = x.match(PTIME_RE))) { // "오후 2:30", "PM 12:30", "PM 3"
+      const gap = m[0].slice(m[1].length).match(/^\s*/)[0], en = /^[ap]/i.test(m[1]);
+      const body = m[3] != null || mi ? `${h12}:${pad(mi)}` : String(h12);
+      const pre = en ? (m[1][0] === m[1][0].toUpperCase() ? (pm ? 'PM' : 'AM') : (pm ? 'pm' : 'am')) : (pm ? PMW : AMW).includes(m[1]) ? m[1] : (pm ? '오후' : '오전');
+      return [cut(m, `${pre}${gap || ' '}${body}`)];
+    }
     if ((m = x.match(KTIME))) {
       const minP = !mi ? '' : (mi === 30 && m[7] === '반' ? (m[6] || ' ') + '반' : ` ${mi}분`);
       const body = `${h12}${m[4]}시${minP}`, std = pm ? '오후' : '오전', out = [];
