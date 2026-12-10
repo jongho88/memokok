@@ -95,10 +95,19 @@ def test_first_run_shows_examples_instead_of_empty_boxes(t):
     assert '내일' in pg.inner_text('#cmpChips')
 
 
-def test_quick_chip_inserts_todo(t):
+def test_quick_row_in_composer(t):
+    # 빠른 입력 줄(할 일·분류·사람)은 입력창 안에 고정, 키보드 위 바는 없음
     pg = t.page()
-    pg.click('[data-act=cmpIns][data-v="[ ] "]')
+    assert pg.locator('.composer .qrow button').count() == 3
+    pg.click('.composer [data-q=chk]')
     assert pg.input_value('#cmp') == '[ ] '
+    pg.type('#cmp', '우유')
+    pg.click('.composer [data-q="#"]')
+    pg.type('#cmp', '장보기')
+    pg.click('.composer [data-q="@"]')
+    assert pg.input_value('#cmp') == '[ ] 우유 #장보기 @'
+    assert pg.evaluate("document.activeElement.id") == 'cmp'
+    assert pg.locator('#qbar').count() == 0
 
 
 def test_composer_chip_wheel_rewrites_text(t):

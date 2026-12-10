@@ -36,16 +36,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#qbar{position:fixed;left:0;right:0;top:0;z-index:60;will-change:transform;display:flex;gap:8px;padding:8px 12px;background:var(--bg2,#f2f2f7);border-top:1px solid var(--bd,#ddd)}
-#qbar[hidden]{display:none}
-#qbar button{flex:1;font:600 15px system-ui;padding:10px 0;border-radius:10px;border:1px solid var(--bd,#d0d0d5);background:var(--bg,#fff);color:inherit}
-#qbar button small{font:inherit;margin-left:5px}
-#qbar button:active{opacity:.6}
 
 /* 입력창 안내 글 대비 */
 .composer textarea::placeholder,.search::placeholder{color:var(--sub);opacity:1}
 /* 입력창: 빠른 입력 칩, 누를 수 있는 일정 칩, 바퀴 */
-.qkl{font-size:12px;color:var(--sub);align-self:center;margin-right:2px}
+.qrow{display:flex;gap:8px;margin-top:10px}.qrow .chip.qk{flex:1;justify-content:center;min-height:36px} /* 빠른 입력 줄: 할 일·분류·사람 */
 .chip.qk{display:inline-flex;align-items:center;gap:5px;background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:32px;padding:0 12px;font-weight:600}
 .chip.tap{display:inline-flex;align-items:center;gap:4px;min-height:32px}
 .chip.tap::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);margin-left:3px;opacity:.7}
@@ -381,7 +376,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.13.1"></script>
-<script type="module" src="app.js?v=1.13.1"></script>
+<script src="parser.js?v=1.13.2"></script>
+<script type="module" src="app.js?v=1.13.2"></script>
 </body>
 </html>

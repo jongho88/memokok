@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.13.1';
+const APP_VERSION = '1.13.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -163,10 +163,26 @@ function chipsFor(text, base, tap) {
   for (const p of MK.people(text)) out.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`);
   return out.join('');
 }
-// 입력창 칩: 글이 있으면 읽은 결과, 비어 있으면 빠른 입력(오늘·내일·할 일)
-const QUICK = () => [[L('오늘', 'Today'), L('오늘 ', 'today ')], [L('내일', 'Tomorrow'), L('내일 ', 'tomorrow ')], [L('할 일', 'To-do'), '[ ] ']];
-const cmpChipsHTML = txt => txt.trim() ? chipsFor(txt, null, true)
-  : `<span class="qkl">${L('빠른 입력', 'Quick')}</span>${QUICK().map(([lab, v]) => `<button type="button" class="chip qk" data-act="cmpIns" data-v="${esc(v)}">${v === '[ ] ' ? '<i class="mcb" aria-hidden="true"></i>' : ''}${esc(lab)}</button>`).join('')}`;
+// 입력창 칩: 읽은 결과 (일정 칩은 눌러서 바퀴로 고쳐요)
+const cmpChipsHTML = txt => txt.trim() ? chipsFor(txt, null, true) : '';
+// 빠른 입력 줄: 할 일 · # 분류 · @ 사람 — 입력창 안에 고정 (키보드 위에 붙이면 아이폰에서 흔들려서)
+const qrowHTML = () => `<div class="qrow">${[['chk', '<i class="mcb" aria-hidden="true"></i>' + L('할 일', 'To-do')], ['#', '# ' + L('분류', 'Tag')], ['@', '@ ' + L('사람', 'Person')]].map(([q, lab]) => `<button type="button" class="chip qk" data-act="qIns" data-q="${q}">${lab}</button>`).join('')}</div>`;
+function qInsert(t, q) {
+  if (!t) return;
+  const v = t.value, a = t.selectionStart ?? v.length, z = t.selectionEnd ?? v.length; let pos;
+  if (q === 'chk') {
+    const ls = v.lastIndexOf('\n', a - 1) + 1;
+    if (/^\s*\[( |x|X|v|V)?\]/.test(v.slice(ls))) { t.focus(); return; }
+    t.value = v.slice(0, ls) + '[ ] ' + v.slice(ls); pos = a + 4;
+  } else {
+    const pre = a > 0 && !/\s/.test(v[a - 1]) ? ' ' : '';
+    t.value = v.slice(0, a) + pre + q + v.slice(z); pos = a + pre.length + 1;
+  }
+  t.focus(); t.setSelectionRange(pos, pos);
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// 빠른 입력 버튼을 눌러도 입력창 포커스(키보드)가 유지되게
+document.addEventListener('pointerdown', e => { if (e.target.closest('.qrow button')) e.preventDefault(); });
 function cmpInsert(v) {
   const c = $('#cmp'); if (!c) return;
   c.value = v + c.value.replace(/^\s+/, ''); c.focus(); c.setSelectionRange(c.value.length, c.value.length);
@@ -261,7 +277,7 @@ function vToday() {
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
-    <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
+    <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>${qrowHTML()}
     <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('콕 저장', 'Save')}</button></div></div>
   ${ann.length ? `<h2 class="hd hd1"><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
@@ -469,7 +485,7 @@ function lineHTML(line, i, n) {
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
   if (c.edit) return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button></div>
-    <textarea class="editor" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea><div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>
+    <textarea class="editor" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>
     <p class="muted">${L('날짜를 고쳐 쓴 줄은 새 일정으로 다시 만들어져요.', 'Lines whose date you change become new events.')}</p>`;
   const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
@@ -990,6 +1006,7 @@ document.addEventListener('click', ev => {
     case 'whDone': if (wheel && wheel.id === CMPW) { cmpWheelDone(); break; } wheelDone(); break;
     case 'cmpWheel': audioOn(); cmpWheelOpen(+d.ln); break;
     case 'cmpIns': cmpInsert(d.v); break;
+    case 'qIns': qInsert(el.closest('.composer') ? $('#cmp') : $('#ed'), d.q); break;
     case 'whDur': { if (!wheel) break; wheel.dur = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, 'start', wheel); break; }
     case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
     case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
@@ -1123,47 +1140,6 @@ store.start({
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-
-// ── 빠른 입력 바: 키보드 위에 [ ] # @ 버튼 ──
-(function quickBar() {
-  const bar = document.createElement('div');
-  bar.id = 'qbar'; bar.hidden = true;
-  const barHTML = () => document.documentElement.lang === 'en'
-    ? '<button type="button" data-q="chk" aria-label="Checkbox">☐ To-do</button><button type="button" data-q="#" aria-label="Tag">#<small>Tag</small></button><button type="button" data-q="@" aria-label="Person">@<small>Person</small></button>'
-    : '<button type="button" data-q="chk" aria-label="체크박스">☐ 할 일</button><button type="button" data-q="#" aria-label="분류">#<small>분류</small></button><button type="button" data-q="@" aria-label="사람">@<small>사람</small></button>';
-  bar.innerHTML = barHTML();
-  document.addEventListener('mk:lang', () => { bar.innerHTML = barHTML(); });
-  document.body.appendChild(bar);
-  let cur = null;
-  const isEd = el => el && el.tagName === 'TEXTAREA' && (el.id === 'cmp' || el.id === 'ed');
-  // 키보드 바로 위에 붙여 두기: 아이폰은 키보드가 올라오는 중이나 화면을 밀 때 고정 위치가 흔들려서,
-  // 입력하는 동안 매 프레임 보이는 화면(visualViewport)의 아래 끝에 맞춰요.
-  let raf = 0, last = '';
-  const place = () => {
-    const vv = window.visualViewport;
-    const y = vv ? Math.round(vv.offsetTop + vv.height - bar.offsetHeight) : window.innerHeight - bar.offsetHeight;
-    const t = `translate3d(0,${y}px,0)`;
-    if (t !== last) { bar.style.transform = t; last = t; }
-  };
-  const loop = () => { place(); raf = cur ? requestAnimationFrame(loop) : 0; };
-  document.addEventListener('focusin', e => { if (isEd(e.target)) { cur = e.target; bar.hidden = false; last = ''; if (!raf) loop(); } });
-  document.addEventListener('focusout', () => setTimeout(() => { if (!isEd(document.activeElement)) { bar.hidden = true; cur = null; } }, 150));
-  bar.addEventListener('pointerdown', e => e.preventDefault());
-  bar.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || !cur) return;
-    const t = cur, v = t.value, a = t.selectionStart, z = t.selectionEnd;
-    let ins, pos;
-    if (b.dataset.q === 'chk') {
-      const ls = v.lastIndexOf('\n', a - 1) + 1;
-      if (/^\s*\[( |x|X|v|V)?\]/.test(v.slice(ls))) return;
-      t.value = v.slice(0, ls) + '[ ] ' + v.slice(ls); pos = a + 4;
-    } else {
-      ins = b.dataset.q; t.value = v.slice(0, a) + ins + v.slice(z); pos = a + 1;
-    }
-    t.setSelectionRange(pos, pos); t.focus();
-    t.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-})();
 
 // 상단 고정 높이 측정 (날짜 제목을 헤더 바로 아래에 붙임)
 (function () {
