@@ -125,3 +125,16 @@ def test_composer_chip_wheel_rewrites_text(t):
     pg.click('[data-act=saveCmp]')
     ev = [e for e in t.state(pg)['ev'].values() if e['title'].startswith('교회')]
     assert ev and ev[0]['date'] == '2026-12-12' and ev[0]['time'] == '19:00'
+
+
+def test_fab_goes_to_composer(t):
+    # 오늘·메모 페이지의 떠다니는 + 버튼 → 오늘 입력창
+    pg = t.page()
+    t.save(pg, '아무 메모')
+    t.tab(pg, 'notes')
+    assert pg.is_visible('#fab')
+    pg.click('#fab'); pg.wait_for_timeout(200)
+    assert pg.get_attribute('.tabs [data-tab=today]', 'aria-current') == 'page'
+    assert pg.evaluate('document.activeElement.id') == 'cmp'
+    t.tab(pg, 'cal')
+    assert not pg.is_visible('#fab')

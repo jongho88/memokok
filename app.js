@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.14.3';
+const APP_VERSION = '1.14.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -928,6 +928,7 @@ function render() {
   const draft = $('#cmp') ? $('#cmp').value : '';
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  $('#fab').hidden = !(tab === 'today' || tab === 'notes');
   if ($('#cmp')) {
     $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft);
     if (wheel && wheel.id === CMPW) { const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit(); }
@@ -1027,6 +1028,7 @@ document.addEventListener('click', ev => {
     case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
     case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
     case 'tagsMore': tagsAll = true; render(); break;
+    case 'fab': { if (tab !== 'today') { tab = 'today'; backToCal = null; render(); } window.scrollTo(0, 0); const c = $('#cmp'); if (c) c.focus({ preventScroll: true }); break; }
     case 'colToNotes': query = colQ.trim(); nView = 'all'; tab = 'notes'; render(); window.scrollTo(0, 0); break;
     case 'favTag': { const k = sheetCtx && sheetCtx.key; if (!k) break; const f = favTags(), on = f.includes(k);
       setFavTags(on ? f.filter(x => x !== k) : [...f, k]); renderSheet(); render();
