@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.12.7';
+const APP_VERSION = '1.12.8';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -219,7 +219,7 @@ function vToday() {
   ${ann.length ? `<h2><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   <h2><b>${L('오늘 일정', 'Today')}</b><span>${cnt(todayEv.length)}</span></h2>
-  ${todayEv.length ? `<div class="list">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
+  ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
   <h2><b>${L('할 일', 'To-do')}</b><span>${cnt(tds.filter(x => !x.done).length)}</span></h2>
   ${tds.length ? `<div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : `<div class="empty">${L('메모에 <code>[ ] 우유 사기</code>처럼 적으면 여기 모여요.', 'Write <code>[ ] buy milk</code> in a note and it shows up here.')}</div>`}
   <h2><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2>${up || `<div class="empty">${L('앞으로 일주일 동안 일정이 없어요.', 'Nothing scheduled for the next week.')}</div>`}

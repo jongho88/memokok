@@ -161,6 +161,7 @@ h2 b{color:var(--ink);font-size:16px}
 .daylab.past{opacity:.5}
 .evr.past{opacity:.6}
 .daylab span{color:var(--sub);font-weight:500;margin-left:6px}
+.tdev,.empty.tdev{background:var(--sandbg);border-radius:14px}.list.tdev{padding:0 12px}.list.tdev>.evr:first-child{border-top:0} /* 오늘 일정: 입력창과 같은 옅은 모래색 */
 .empty{padding:18px;border-radius:14px;background:var(--soft);color:var(--sub);font-size:13px;text-align:center}
 .dday{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
 .dday button{scroll-snap-align:start;flex:none;text-align:left;padding:10px 14px;border-radius:14px;background:var(--soft);min-width:140px}
@@ -351,7 +352,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.7"></script>
-<script type="module" src="app.js?v=1.12.7"></script>
+<script src="parser.js?v=1.12.8"></script>
+<script type="module" src="app.js?v=1.12.8"></script>
 </body>
 </html>
