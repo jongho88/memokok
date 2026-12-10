@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.15.1';
+const APP_VERSION = '1.15.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -894,6 +894,7 @@ function vGate() {
   const ready = store.ready || authErr; // 로그인 상태를 확인하는 동안엔 버튼 자리만 비워 둬요 (화면 모양은 그대로)
   return `<div class="gate-in gd">${gateDemoHTML()}
     <div class="brand"><img src="icons/icon-192.png" alt="" width="76" height="76"><div class="bt"><h1>${L('메모콕', 'MemoKok')}</h1><p class="lead">${L('적기만 하면 일정이 되는 메모', 'Write it, and it’s scheduled')}</p></div></div>
+    <p class="muted gtxt">${L('“금요일 7시 교회 모임”이라고 쓰면<br>달력에 콕, 일정이 잡혀요.<br>시간, 요일, 날짜를 자동으로 인식해요.<br>태그(#, @)를 사용하면 더 편해요.', 'Type “Friday 7pm church meetup” and<br>it lands on your calendar.<br>Times, weekdays and dates are recognized automatically.<br>Tags (#, @) make it even easier.')}</p>
     <div class="gate-btns" id="gdbtns"${ready ? '' : ' style="visibility:hidden"'}><button class="btn gbtn" data-act="login">${L('Google로 계속하기', 'Continue with Google')}</button>${Cloud.apple ? `<button class="btn gbtn dark" data-act="loginApple">${L('Apple로 계속하기', 'Continue with Apple')}</button>` : ''}</div>
     ${authErr ? `<p class="err">${esc(authErr)}</p>` : ''}</div>`;
 }
@@ -909,9 +910,9 @@ const gdItems = () => {
 function gateDemoHTML() {
   const t = todayD(), start = MK.addDays(t, -t.getDay()), W = WDS();
   const cells = Array.from({ length: 28 }, (_, i) => { const d = MK.addDays(start, i); return `<span class="day${MK.ymd(d) === MK.ymd(t) ? ' today' : ''}${d.getMonth() !== t.getMonth() ? ' out' : ''}" data-d="${MK.ymd(d)}"><span class="dnum">${d.getDate()}</span><div class="dots"></div></span>`; }).join('');
-  return `<div class="gdemo" id="gdemo" aria-hidden="true"><div class="composer"><textarea id="gdta" rows="3" readonly tabindex="-1"></textarea><div class="chips" id="gdchips"></div>
+  return `<div class="gdwrap" id="gdwrap"><div class="gdemo" id="gdemo" aria-hidden="true"><div class="composer"><textarea id="gdta" rows="3" readonly tabindex="-1"></textarea><div class="chips" id="gdchips"></div>
     <div class="row"><span class="muted kbhint"></span><span class="btn" id="gdsave">${L('콕 저장', 'Save')}</span></div></div>
-    <div class="gdcal"><p class="gdt">${L(`${t.getMonth() + 1}월`, t.toLocaleDateString('en-US', { month: 'long' }))}</p><div class="grid wds">${W.map(w => `<div class="wd">${w}</div>`).join('')}</div><div class="grid">${cells}</div></div><svg class="gdov" id="gdov"></svg></div>`;
+    <div class="gdcal"><p class="gdt">${L(`${t.getMonth() + 1}월`, t.toLocaleDateString('en-US', { month: 'long' }))}</p><div class="grid wds">${W.map(w => `<div class="wd">${w}</div>`).join('')}</div><div class="grid">${cells}</div></div><svg class="gdov" id="gdov"></svg></div></div>`;
 }
 let gdT = [];
 function gateDemo() {
@@ -919,7 +920,8 @@ function gateDemo() {
   const demo = $('#gdemo'); if (!demo) return;
   const items = gdItems(), at = (ms, f) => gdT.push(setTimeout(() => { if ($('#gdemo') === demo) f(); }, ms));
   const NSV = 'http://www.w3.org/2000/svg', ta = $('#gdta'), chips = $('#gdchips'), ov = $('#gdov'), save = $('#gdsave'), comp = demo.querySelector('.composer');
-  const rel = el => { const a = demo.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - a.left + b.width / 2, y: b.top - a.top }; };
+  const SC = 0.7, wrap = $('#gdwrap'); if (wrap) wrap.style.height = Math.round(demo.offsetHeight * SC) + 'px';
+  const rel = el => { const a = demo.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: (b.left - a.left + b.width / 2) / SC, y: (b.top - a.top) / SC }; }; // 70%로 줄여 보이니 화면 좌표를 원래 크기로 되돌려 써요
   const cell = ds => demo.querySelector(`.day[data-d="${ds}"]`);
   const dot = ds => { const i = document.createElement('i'); cell(ds).querySelector('.dots').append(i); requestAnimationFrame(() => i.classList.add('go')); };
   const reset = () => { ta.value = ''; chips.innerHTML = ''; ov.innerHTML = ''; demo.style.opacity = 1; comp.classList.remove('saved'); save.classList.remove('press'); demo.querySelectorAll('.dots i').forEach(e => e.remove()); };
@@ -927,11 +929,11 @@ function gateDemo() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { reset(); ta.value = items.map(x => x.text).join('\n'); items.forEach((_, k) => chipFor(k)); comp.classList.add('saved'); items.forEach(it => dot(it.ds)); return; }
   const fly = (k, delay) => at(delay, () => {
     const c = $('#gdc' + k); if (!c) return;
-    const cr = c.getBoundingClientRect(), dr = demo.getBoundingClientRect(), B = rel(cell(items[k].ds)), sx = cr.left - dr.left, sy = cr.top - dr.top;
+    const cr = c.getBoundingClientRect(), dr = demo.getBoundingClientRect(), B = rel(cell(items[k].ds)), sx = (cr.left - dr.left) / SC, sy = (cr.top - dr.top) / SC, cw = cr.width / SC, ch = cr.height / SC;
     const g = c.cloneNode(true); g.removeAttribute('id'); g.className = 'chip ev go';
     Object.assign(g.style, { position: 'absolute', left: sx + 'px', top: sy + 'px', margin: 0, zIndex: 5 });
     demo.append(g); c.style.visibility = 'hidden';
-    const dx = B.x - (sx + cr.width / 2), dy = B.y + 14 - (sy + cr.height / 2);
+    const dx = B.x - (sx + cw / 2), dy = B.y + 14 - (sy + ch / 2);
     const fl = g.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1, offset: 0 }, { transform: `translate(${dx * .35}px,${dy * .22}px) scale(.9)`, opacity: 1, offset: .35 },
       { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .9, offset: .92 }, { transform: `translate(${dx}px,${dy}px) scale(.05)`, opacity: 0, offset: 1 }], { duration: 760, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' });
     fl.onfinish = () => {
