@@ -60,10 +60,9 @@ h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:8px 0 16px;font-
 h1.stk{position:sticky;top:var(--toph,64px);z-index:4;transform:translateZ(0);background:var(--bg);margin:0 0 8px;padding:8px 0 8px}
 h2{font-size:13px;font-weight:700;color:var(--sub);margin:28px 0 8px;display:flex;justify-content:space-between;align-items:center}
 h2 b{color:var(--ink);font-size:16px}
-/* 오늘 화면 제목: 앞에 주황 점, 뒤에 주황 직선 */
+/* 오늘 화면 제목: 뒤에 얇은 주황 직선 */
 .hd{justify-content:flex-start;gap:10px}
-.hd::before{content:'';flex:none;width:9px;height:12px;margin-left:-17px;border-radius:50%;background:var(--acc);opacity:.85;transform:rotate(-18deg)}
-.hd::after{content:'';order:1;flex:1;min-width:24px;height:2px;border-radius:1px;background:var(--acc);opacity:.9}
+.hd::after{content:'';order:1;flex:1;min-width:24px;height:1px;background:var(--acc);opacity:.9}
 .hd>*:not(b){order:2}
 
 .hols{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -359,7 +358,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.12.12"></script>
-<script type="module" src="app.js?v=1.12.12"></script>
+<script src="parser.js?v=1.12.13"></script>
+<script type="module" src="app.js?v=1.12.13"></script>
 </body>
 </html>
