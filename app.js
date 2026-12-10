@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.14.2';
+const APP_VERSION = '1.14.3';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -430,7 +430,7 @@ function calParts() {
   `<div class="grid">${cells}${tw >= 0 ? `<div class="wkband" style="grid-row:${tw + 1}/${tw + 2};grid-column:1/-1" aria-hidden="true"></div>` : ''}</div>
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
-  ${calAll ? (monthN ? monthList : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
+  ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${evs.map(e => evRow(e, calSel)).join('')}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
   ${!calAll ? `<button class="btn line addday" data-act="addDay">+ ${L('일정 추가', 'Add on this day')}</button>` : ''}
   ${!calAll && made.length ? `<h2><b style="font-weight:400">${(d => LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 메모` : `Notes from ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`];
 }
