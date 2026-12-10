@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.14.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -676,8 +676,8 @@ function shSettings() {
     <li><code>@엄마 생신 3/15</code> → 매년 기념일, 2주 전부터 D-day</li>
     <li><code>3시쯤?</code>, <code>토요일이나 일요일</code> → 애매하면 물어봐요</li>
     <li><code>[ ] 우유 사기</code> → 할 일, <code>#교회</code> → 태그, <code>@민수</code> → 사람</li></ul>` : `<ul>
-    <li><code>tomorrow 3pm dentist</code>, <code>Tuesday 6pm gym</code>, <code>내일 오후 3시 치과</code> → event</li>
-    <li><code>every Monday 7pm</code>, <code>every 3 months filter Dec 20</code>, <code>매주 수요일 7시</code> → repeating event</li>
+    <li><code>tomorrow 3pm dentist</code>, <code>Tuesday 6pm gym</code> → event</li>
+    <li><code>every Monday 7pm</code>, <code>every 3 months filter Dec 20</code> → repeating event</li>
     <li><code>Jan 23 - 30 cruise</code> → multi-day event</li>
     <li><code>@Mom birthday 3/15</code> → yearly anniversary with a D-day countdown</li>
     <li><code>around 3pm?</code>, <code>Saturday or Sunday</code> → asks you to confirm when unsure</li>
