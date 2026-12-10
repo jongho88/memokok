@@ -1,0 +1,64 @@
+# 모음 페이지: 검색, 최근에 쓴 태그 순서 10개 + 더 보기, 즐겨찾기 태그
+
+
+def make_tags(t, pg, n=13):
+    names = ['교회', '가게', '집', '건강', '운동', '여행', '가족', '세금', '차', '은행', '학교', '친구', '쇼핑'][:n]
+    for i, g in enumerate(names):
+        t.save(pg, f'메모 {i} #{g}' + (' @민수' if i == 0 else ''))
+        pg.wait_for_timeout(15)
+    return names
+
+
+def tag_names(pg):
+    return pg.evaluate("[...document.querySelectorAll('.tagcloud button')].map(b => b.dataset.tag)")
+
+
+def test_recent_tags_first_then_more(t):
+    pg = t.page()
+    names = make_tags(t, pg)
+    t.tab(pg, 'col')
+    assert tag_names(pg) == names[::-1][:10]  # 최근에 쓴 순서로 10개
+    assert pg.inner_text('[data-act=tagsMore]') == '태그 더 보기 (3개 더)'
+    pg.click('[data-act=tagsMore]')
+    pg.wait_for_timeout(100)
+    assert len(tag_names(pg)) == 13
+
+
+def test_favorite_tag_comes_first(t):
+    pg = t.page()
+    make_tags(t, pg)
+    t.tab(pg, 'col')
+    pg.click('[data-act=tagsMore]')
+    pg.click('[data-tag="교회"]')
+    pg.wait_for_timeout(150)
+    pg.click('[data-act=favTag]')
+    pg.wait_for_timeout(100)
+    assert pg.get_attribute('[data-act=favTag]', 'aria-pressed') == 'true'
+    t.close_sheet(pg)
+    assert tag_names(pg)[0] == '교회' and pg.locator('.tagcloud button.fav .star').count() == 1
+    pg.reload()
+    pg.wait_for_selector('.tabs [data-tab=today]')
+    t.tab(pg, 'col')
+    assert tag_names(pg)[0] == '교회'  # 이 기기에 저장됨
+
+
+def test_search_tags_people_and_notes(t):
+    pg = t.page()
+    make_tags(t, pg, 4)
+    for i in range(6):
+        t.save(pg, f'교회 준비 {i}')
+    t.tab(pg, 'col')
+    pg.fill('#cq', '#교')
+    pg.wait_for_timeout(150)
+    assert tag_names(pg) == ['교회']
+    assert pg.evaluate('document.activeElement.id') == 'cq'
+    pg.fill('#cq', '민')
+    pg.wait_for_timeout(150)
+    assert tag_names(pg) == [] and t.texts(pg, '.person .pn')[0].startswith('@민수')
+    pg.fill('#cq', '교회 준비')
+    pg.wait_for_timeout(150)
+    assert pg.locator('#view .note').count() == 5 and pg.locator('#view .note mark.hit').count() == 5
+    pg.click('[data-act=colToNotes]')
+    pg.wait_for_timeout(150)
+    assert pg.get_attribute('.tabs [data-tab=notes]', 'aria-current') == 'page'
+    assert pg.input_value('#q') == '교회 준비' and pg.locator('#view .note').count() == 6

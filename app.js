@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.11.1';
+const APP_VERSION = '1.12.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -176,16 +176,19 @@ function evRow(e, ds, opts = {}) {
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
     <div class="b"><div class="ttl">${esc(evTitle(e.title))}</div>${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
-function noteRow(n) {
+// hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
+function noteRow(n, hl) {
+  const hre = typeof hl === 'string' && hl.trim() ? new RegExp(esc(hl.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  const H = x => hre ? x.replace(hre, m => `<mark class="hit">${m}</mark>`) : x;
   const NL = n.text.split('\n'), RL = NL.map(l => MK.read(l, new Date(n.c))), h = RL[0].body || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
   const isDone = l => { const t = MK.read(l).todo; return !!(t && t.done); };
-  const rest = RL.slice(1).map(r => r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body)).join(' ');
+  const rest = RL.slice(1).map(r => r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${H(esc(r.body))}</span>` : H(esc(r.body))).join(' ');
   const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
   const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : `${d.getMonth() + 1}/${d.getDate()}`;
   const nevs = evsOf(n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
-  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${esc(h)}</span><small>${when}</small></div>
+  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${isPinned(n) ? '<i class="pinm" aria-hidden="true"></i>' : ''}${H(esc(h))}</span><small>${when}</small></div>
     ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per">@${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {
@@ -230,17 +233,92 @@ function noteKinds(n) {
   if (!k.size) k.add('plain');
   return k;
 }
+// 메모 페이지: 고정 → 이번 주 → 지난 주 → 이번 달 → (지난 달들은 접힘) → 지난 메모(끝난 것, 접힘). 검색하면 한 줄로.
+const myId = () => user ? user.uid : 'local';
+const isPinned = n => (n.pins || []).includes(myId()); // 고정은 나만 (공유 메모도 내 화면에서만 고정)
+// 끝난 메모: 일정이 다 지났고(반복·기념일 없음) 할 일도 다 체크한 메모. 그냥 메모는 끝나는 게 없어요.
+function noteDone(n) {
+  const evs = evsOf(n.id), tds = n.text.split('\n').map(l => MK.read(l).todo).filter(Boolean);
+  if (!evs.length && !tds.length) return false;
+  if (tds.some(t => !t.done)) return false;
+  const ts = MK.ymd(todayD());
+  return evs.every(e => !e.repeat && e.kind !== 'anniv' && (e.end || e.date) < ts);
+}
+// 날짜로 찾기: "11월", "12/3", "12월 3일", "2025년 11월", "오늘/어제/이번주/지난주/이번달/지난달", "november", "last month"…
+const EN_MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function dateQuery(raw) {
+  const s = raw.trim().toLowerCase(), t = todayD(), w0 = MK.addDays(t, -t.getDay()), m0 = new Date(t.getFullYear(), t.getMonth(), 1);
+  const R = (a, b, ko, en) => ({ a: MK.ymd(a), b: MK.ymd(b), label: L(ko, en) });
+  const mName = mo => LANG === 'ko' ? `${mo}월` : new Date(2000, mo - 1, 1).toLocaleDateString('en-US', { month: 'long' });
+  let m;
+  if (/^(오늘|today)$/.test(s)) return R(t, t, '오늘', 'today');
+  if (/^(어제|yesterday)$/.test(s)) return R(MK.addDays(t, -1), MK.addDays(t, -1), '어제', 'yesterday');
+  if (/^(이번\s*주|금주|this\s+week)$/.test(s)) return R(w0, MK.addDays(w0, 6), '이번 주', 'this week');
+  if (/^(지난\s*주|저번\s*주|last\s+week)$/.test(s)) return R(MK.addDays(w0, -7), MK.addDays(w0, -1), '지난 주', 'last week');
+  if (/^(이번\s*달|this\s+month)$/.test(s)) return R(m0, new Date(t.getFullYear(), t.getMonth() + 1, 0), '이번 달', 'this month');
+  if (/^(지난\s*달|저번\s*달|last\s+month)$/.test(s)) return R(new Date(t.getFullYear(), t.getMonth() - 1, 1), MK.addDays(m0, -1), '지난달', 'last month');
+  if ((m = s.match(/^(\d{4})\s*년\s*(\d{1,2})\s*월$/)) && +m[2] >= 1 && +m[2] <= 12) return R(new Date(+m[1], m[2] - 1, 1), new Date(+m[1], +m[2], 0), `${m[1]}년 ${+m[2]}월`, `${mName(+m[2])} ${m[1]}`);
+  if ((m = s.match(/^(\d{1,2})\s*월$/)) && +m[1] >= 1 && +m[1] <= 12) return { mo: +m[1], label: mName(+m[1]) };
+  if ((m = s.match(/^([a-z]{3,9})$/)) && EN_MON.indexOf(m[1].slice(0, 3)) >= 0 && new Date(2000, EN_MON.indexOf(m[1].slice(0, 3)), 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase().startsWith(m[1])) return { mo: EN_MON.indexOf(m[1].slice(0, 3)) + 1, label: mName(EN_MON.indexOf(m[1].slice(0, 3)) + 1) };
+  if ((m = s.match(/^(\d{1,2})\s*월\s*(\d{1,2})\s*일?$/) || s.match(/^(\d{1,2})\/(\d{1,2})$/)) && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) return { mo: +m[1], d: +m[2], label: LANG === 'ko' ? `${+m[1]}월 ${+m[2]}일` : `${mName(+m[1])} ${+m[2]}` };
+  return null;
+}
+function noteInDate(n, dq) {
+  const days = [MK.ymd(new Date(n.c)), MK.ymd(new Date(n.u))];
+  for (const e of evsOf(n.id)) { days.push(e.date); if (e.end) days.push(e.end); }
+  const hit = ds => dq.a ? ds >= dq.a && ds <= dq.b : +ds.slice(5, 7) === dq.mo && (!dq.d || +ds.slice(8) === dq.d);
+  if (days.some(hit)) return true;
+  // 기간 일정이 그 범위를 걸쳐 있으면
+  return !!dq.a && evsOf(n.id).some(e => e.end && e.date <= dq.b && e.end >= dq.a);
+}
+let nOpen = new Set(); // 펼친 묶음 (지난 달들, 지난 메모)
+function noteGroups(list) {
+  const t = todayD(), w0 = MK.addDays(t, -t.getDay()), w1 = MK.addDays(w0, -7), m0 = new Date(t.getFullYear(), t.getMonth(), 1);
+  const g = new Map();
+  for (const n of list) {
+    const d = new Date(n.u); let k, lab, fixed = true;
+    if (d >= w0) { k = 'w0'; lab = L('이번 주', 'This week'); }
+    else if (d >= w1) { k = 'w1'; lab = L('지난 주', 'Last week'); }
+    else if (d >= m0) { k = 'm0'; lab = L('이번 달', 'Earlier this month'); }
+    else { k = `m-${d.getFullYear()}-${MK.pad(d.getMonth() + 1)}`; fixed = false; const y = d.getFullYear() !== t.getFullYear();
+      lab = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월` : d.toLocaleDateString('en-US', { month: 'long', ...(y ? { year: 'numeric' } : {}) }); }
+    if (!g.has(k)) g.set(k, { k, lab, fixed, ns: [] });
+    g.get(k).ns.push(n);
+  }
+  return [...g.values()];
+}
+const grpHead = (k, lab, c, fold, open) => fold
+  ? `<button class="ngrp" data-act="ngrp" data-k="${k}" aria-expanded="${open}"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`
+  : `<div class="ngrp"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span></div>`;
 function vNotes() {
-  const q = query.trim().toLowerCase();
-  const base = live().filter(n => !q || n.text.toLowerCase().includes(q)).sort((a, b) => b.u - a.u);
+  const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
+  const base = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => b.u - a.u);
   const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
   const FT = [['all', L('전체', 'All')], ['event', L('일정', 'Events')], ['todo', L('할 일', 'To-dos')], ['anniv', L('기념일', 'Anniv.')], ['plain', L('메모', 'Notes')]];
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
   if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
-  return `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람도 돼요)', 'Search  (#tags and @people work too)')}" value="${esc(query)}">
-  <div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT.filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>
-  <p class="muted">${L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'))}</p><div class="list">${ns.map(noteRow).join('') || `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`}</div>`;
+  const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">
+  <div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT.filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
+  const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
+  if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
+    const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in ' : ''}${dq.label}`) : L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'));
+    return `${head}<p class="muted">${esc(info)}</p><div class="list">${ns.map(n => noteRow(n, dq ? '' : raw)).join('') || empty}</div>`;
+  }
+  if (!ns.length) return `${head}<p class="muted">${L('0개의 메모', '0 notes')}</p>${empty}`;
+  const pins = ns.filter(isPinned), rest = ns.filter(n => !isPinned(n));
+  const done = rest.filter(noteDone), act = rest.filter(n => !noteDone(n));
+  let out = `${head}<p class="muted">${L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'))}</p>`;
+  if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list">${pins.map(n => noteRow(n)).join('')}</div>`;
+  for (const g of noteGroups(act)) {
+    const open = g.fixed || nOpen.has(g.k);
+    out += grpHead(g.k, g.lab, g.ns.length, !g.fixed, open) + (open ? `<div class="list">${g.ns.map(n => noteRow(n)).join('')}</div>` : '');
+  }
+  if (done.length) {
+    const open = nOpen.has('done');
+    out += grpHead('done', L('지난 메모', 'Finished'), done.length, true, open) + (open ? `<p class="muted gsub">${L('일정이 다 지났고 할 일도 다 끝낸 메모예요.', 'All events are past and all to-dos are done.')}</p><div class="list past">${done.map(n => noteRow(n)).join('')}</div>` : '');
+  }
+  return out;
 }
 function calParts() {
   const t = todayD(); if (!calM) calM = new Date(t.getFullYear(), t.getMonth(), 1); if (!calSel) calSel = MK.ymd(t);
@@ -285,18 +363,35 @@ function calParts() {
 function vCal() { const [h, b] = calParts(); return `${h}<div class="calvp"><div class="caltr"><div class="calpg">${b}</div></div></div>`; }
 // 옆 달 한 장 미리 그리기 (넘기는 동안 보이게). 달 상태는 그대로 둬요.
 function calPage(n) { const keep = [calM, calSel, calAll]; moveMonth(n); const b = calParts()[1]; [calM, calSel, calAll] = keep; return b; }
+// 모음: 맨 위 검색(태그·사람 이름, 메모 내용). 태그는 즐겨찾기 먼저, 그다음 최근에 쓴 순서로 10개 + 더 보기.
+let colQ = '', tagsAll = false;
+const favTags = () => { try { const a = JSON.parse(localStorage.getItem('memokok.favTags') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const setFavTags = a => { try { localStorage.setItem('memokok.favTags', JSON.stringify(a)); } catch (e) {} };
+function tagStats() { const m = new Map(); for (const n of live()) for (const g of MK.tags(n.text)) { const r = m.get(g) || { c: 0, u: 0 }; r.c++; r.u = Math.max(r.u, n.u); m.set(g, r); } return m; }
+const TAGS_SHOW = 10;
 function vCol() {
-  const tags = allTags(), ppl = allPeople(), t = todayD();
+  const ppl0 = allPeople(), t = todayD(), st = tagStats(), fav = favTags().filter(g => st.has(g));
+  const raw = colQ.trim(), q = raw.replace(/^[#@]/, '').toLowerCase();
   const pRow = ([p, c]) => {
     const evs = evLive().filter(e => e.people.includes(p)).map(e => ({ e, d: nextOcc(e, t, 120) })).filter(x => x.d).sort((a, b) => a.d - b.d);
     const nx = evs[0], ann = evs.find(x => x.e.kind === 'anniv');
     const dd = ann ? Math.round((ann.d - t) / 864e5) : null;
     return `<button class="person" data-per="${esc(p)}"><span class="av">${esc([...p][0])}</span><span class="pn">@${esc(p)}<small>${nx ? L('다음: ', 'Next: ') + esc(fmtDay(MK.ymd(nx.d))) + ' ' + esc(evTitle(nx.e.title)) : L('메모 ' + c + '개', c + (c === 1 ? ' note' : ' notes'))}</small></span>${dd !== null && dd <= 60 ? `<span class="pd">${dd === 0 ? 'D-DAY' : 'D-' + dd}</span>` : ''}</button>`;
   };
-  return `<h1>${L('모음', 'Browse')}</h1><h2><b>${L('태그', 'Tags')}</b><span>${cnt(tags.length)}</span></h2>
-  ${tags.length ? `<div class="tagcloud">${tags.map(([g, c]) => `<button data-tag="${esc(g)}">#${esc(g)}<small>${c}</small></button>`).join('')}</div>` : `<div class="empty">${L('메모에 #교회 처럼 쓰면 태그가 생겨요.', 'Write #church in a note to create a tag.')}</div>`}
+  let tags = [...st.keys()].filter(g => !q || g.toLowerCase().includes(q))
+    .sort((a, b) => (fav.includes(b) - fav.includes(a)) || (fav.includes(a) ? fav.indexOf(a) - fav.indexOf(b) : st.get(b).u - st.get(a).u));
+  const more = !q && !tagsAll ? Math.max(0, tags.length - Math.max(TAGS_SHOW, fav.length)) : 0;
+  if (more) tags = tags.slice(0, tags.length - more);
+  const ppl = ppl0.filter(([p]) => !q || p.toLowerCase().includes(q));
+  const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
+  const allT = st.size;
+  return `<h1>${L('모음', 'Browse')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}">
+  <h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>
+  ${tags.length ? `<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
+    : q ? `<div class="empty">${L('맞는 태그가 없어요.', 'No matching tags.')}</div>` : `<div class="empty">${L('메모에 #교회 처럼 쓰면 태그가 생겨요.', 'Write #church in a note to create a tag.')}</div>`}
   <h2><b>${L('사람', 'People')}</b><span>${L(ppl.length + '명', String(ppl.length))}</span></h2>
-  ${ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}`;
+  ${ppl.length ? `<div class="list">${ppl.map(pRow).join('')}</div>` : q ? `<div class="empty">${L('맞는 사람이 없어요.', 'No matching people.')}</div>` : `<div class="empty">${L('메모에 @민수 처럼 쓰면 사람 페이지가 생겨요.', 'Write @sam in a note to create a person page.')}</div>`}
+  ${nq ? `<h2><b>${L('메모', 'Notes')}</b><span>${cnt(nts.length)}</span></h2>${nts.length ? `<div class="list">${nts.slice(0, 5).map(n => noteRow(n, raw)).join('')}</div>${nts.length > 5 ? `<button class="btn line sm tmore" data-act="colToNotes">${L(`메모에서 ${nts.length}개 모두 보기`, `See all ${nts.length} in Notes`)}</button>` : ''}` : `<div class="empty">${L('맞는 메모가 없어요.', 'No matching notes.')}</div>`}` : ''}`;
 }
 
 /* ---------- sheets ---------- */
@@ -332,7 +427,7 @@ function shNote(c) {
   const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
   const d = new Date(n.c), u = new Date(n.u);
-  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm" data-act="edit">${L('편집', 'Edit')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button></div>
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}"><i class="pinm" aria-hidden="true"></i>${isPinned(n) ? L('고정됨', 'Pinned') : L('고정', 'Pin')}</button><button class="btn line sm" data-act="edit">${L('편집', 'Edit')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button></div>
   <div class="nbody">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
   ${MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
@@ -476,7 +571,8 @@ function shCol(c) {
   const logs = evs.flatMap(e => Object.entries(e.logs).map(([ds, tx]) => ({ e, ds, tx }))).sort((a, b) => b.ds.localeCompare(a.ds));
   const re = new RegExp((isT ? '#' : '@') + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'u');
   const ns = live().filter(n => re.test(n.text)).sort((a, b) => b.u - a.u);
-  return `<div class="sh-top">${backBtn()}<div class="sp"></div></div>
+  const isFav = isT && favTags().includes(key);
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div>${isT ? `<button class="btn line sm favb" data-act="favTag" aria-pressed="${isFav}"><i class="star" aria-hidden="true"></i>${isFav ? L('즐겨찾기 됨', 'Favorite') : L('즐겨찾기', 'Favorite')}</button>` : ''}</div>
   <h1>${isT ? '#' : '@'}${esc(key)}</h1>
   <h2><b>${L('다가오는 일정', 'Upcoming')}</b><span>${L('60일', '60 days')}</span></h2>${occ.length ? `<div class="list">${occ.map(o => evRow(o.e, o.ds, { showDay: true })).join('')}</div>` : `<div class="empty">${L('다가오는 일정이 없어요.', 'Nothing upcoming.')}</div>`}
   ${logs.length ? `<h2><b>${L('지난 기록', 'Past logs')}</b></h2>${logs.map(l => `<div class="log"><b>${esc(fmtDay(l.ds))} · ${esc(evTitle(l.e.title))}</b>${esc(l.tx)}</div>`).join('')}` : ''}
@@ -729,12 +825,12 @@ function render() {
   const gate = Cloud.enabled && !user;
   document.body.classList.toggle('gate', gate);
   if (gate) { v.innerHTML = vGate(); return; }
-  const keep = document.activeElement && document.activeElement.id === 'q';
+  const keep = document.activeElement && ['q', 'cq'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : '';
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vCol();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   if ($('#cmp')) { $('#cmp').value = draft; $('#cmpChips').innerHTML = chipsFor(draft); }
-  if (keep) { const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  if (keep) { const q = document.getElementById(keep); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   if (sheetCtx) renderSheet();
 }
 
@@ -824,6 +920,15 @@ document.addEventListener('click', ev => {
     case 'whDur': { if (!wheel) break; wheel.dur = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const e = S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, 'start', wheel); break; }
     case 'whNoEnd': { const e = S.ev[wheel && wheel.id]; wheel = null; if (!e) break; e.end = null; e.endTime = null; e.manual = true; save(); render(); toast(L('끝을 지웠어요.', 'End cleared.')); break; }
     case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
+    case 'tagsMore': tagsAll = true; render(); break;
+    case 'colToNotes': query = colQ.trim(); tab = 'notes'; render(); window.scrollTo(0, 0); break;
+    case 'favTag': { const k = sheetCtx && sheetCtx.key; if (!k) break; const f = favTags(), on = f.includes(k);
+      setFavTags(on ? f.filter(x => x !== k) : [...f, k]); renderSheet(); render();
+      toast(on ? L('즐겨찾기에서 뺐어요.', 'Removed from favorites.') : L('모음 맨 앞에 보여요.', 'Shown first in Browse.')); break; }
+    case 'ngrp': { const k = el.dataset.k; if (nOpen.has(k)) nOpen.delete(k); else nOpen.add(k); render(); break; }
+    case 'pin': { const n = noteById(sheetCtx && sheetCtx.id); if (!n) break; const me = myId(), on = isPinned(n);
+      n.pins = on ? (n.pins || []).filter(x => x !== me) : [...(n.pins || []), me]; save(); render();
+      toast(on ? L('고정을 풀었어요.', 'Unpinned.') : L('메모 페이지 맨 위에 고정했어요.', 'Pinned to the top of Notes.')); break; }
     case 'resetTgl': resetOpen = !resetOpen; renderSheet(); break;
     case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
@@ -845,6 +950,7 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') $('#cmpChips').innerHTML = chipsFor(ev.target.value);
   if (ev.target.id === 'ed') { const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; render(); }
+  if (ev.target.id === 'cq') { colQ = ev.target.value; render(); }
 });
 // 메모 편집칸: 글 길이에 맞게 높이 조절
 (function () {

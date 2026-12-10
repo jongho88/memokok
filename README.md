@@ -90,4 +90,6 @@ python3 tests/e2e/run.py calendar   # 파일 이름에 calendar가 들어간 것
 | `test_calendar.py` | 달 이동, 반복 점, 지난 일정 흐리게, '일정 추가' → 저장 → 달력으로 돌아오기 |
 | `test_settings.py` | 일정 내보내기, 휴지통 더 보기, 초기화 펼침 메뉴와 4초 확인 |
 | `test_wheel.py` | 날짜·시간 바퀴: 돌려서 고르기, 길이 버튼, 완료·취소, 끝 날짜 |
+| `test_notes_page.py` | 메모 페이지: 기간별 묶음·지난 달 접기, 지난 메모, 고정, 검색 형광펜, 날짜로 찾기 |
+| `test_browse_page.py` | 모음: 검색, 최근 태그 10개 + 더 보기, 즐겨찾기 태그 |
 | `test_browse_and_share.py` | 사람 페이지, 다크 모드, 일정 공유 만들기·초대·참여·나가기·내보내짐 |
