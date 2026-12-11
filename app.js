@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.8';
+const APP_VERSION = '1.17.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -1242,6 +1242,28 @@ store.start({
   onSync(u) { Cloud.getSpaceId(u.uid).then(id => { if (id) sp.attach(id); else if (S.notes.some(n => n.shared)) sp.detach(); }).finally(checkInvite); }
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+// 새 버전 자동 적용: 아이폰 홈 화면 앱은 다시 열어도 예전 화면이 그대로 이어질 때가 많아서,
+// 앱으로 돌아올 때마다 서버의 버전을 확인하고 새 버전이면 (쓰던 글이 없을 때) 스스로 새로고침해요.
+let updChecking = false;
+async function checkUpdate() {
+  if (updChecking || location.protocol !== 'https:') return; updChecking = true;
+  try {
+    const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    const { v } = await r.json();
+    if (v && v !== APP_VERSION) {
+      const busy = $('#ed') || ($('#cmp') && $('#cmp').value.trim());
+      if (!busy) {
+        try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+        // 같은 버전으로 계속 새로고침되는 일이 없게 한 번만
+        let last = ''; try { last = sessionStorage.getItem('memokok.upd') || ''; } catch (e) {}
+        if (last !== v) { try { sessionStorage.setItem('memokok.upd', v); } catch (e) {} location.reload(); return; }
+      }
+    }
+  } catch (e) {}
+  updChecking = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setTimeout(checkUpdate, 3000);
 }
 
 // 상단 고정 높이 측정 (날짜 제목을 헤더 바로 아래에 붙임)
