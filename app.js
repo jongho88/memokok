@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.27';
+const APP_VERSION = '1.17.28';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -251,7 +251,7 @@ function noteRow(n, hl) {
   const isDone = l => { const t = MK.read(l).todo; return !!(t && t.done); };
   const rest = RL.slice(1).map(r => r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${H(esc(r.body))}</span>` : H(esc(r.body))).join(' ');
   const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
-  const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : (LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : (LANG === 'ko' ? `${d.getMonth() + 1}월${d.getDate()}일` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
   const nevs = evsOf(n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
