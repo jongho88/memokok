@@ -135,7 +135,7 @@ h2 b{color:var(--ink);font-size:16px}
 .chip{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--sub);white-space:nowrap}
 .chip.ev{background:var(--accs);color:var(--acct);font-weight:600}
 .chip.amb{background:none;border:1.5px dashed var(--acc);color:var(--acct)}
-.chip.tdc{background:var(--soft);color:var(--ink)}
+.chip.tdc{background:light-dark(#fbefa6,#4a4120);color:light-dark(#6b5300,#f3dc7a)} /* 할 일 칩: 노랑 */
 .repc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .repc input{width:64px;min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font-size:16px}
 .repc select{min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font-size:16px}
@@ -426,7 +426,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.17.23"></script>
-<script type="module" src="app.js?v=1.17.23"></script>
+<script src="parser.js?v=1.17.24"></script>
+<script type="module" src="app.js?v=1.17.24"></script>
 </body>
 </html>
