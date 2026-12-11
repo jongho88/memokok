@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.3';
+const APP_VERSION = '1.17.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -528,7 +528,6 @@ function shNote(c) {
     <div class="edr"><label>${L('끝', 'End')}</label>${whBtn(e, 'end')}</div>${wheel && wheel.id === e.id && wheel.which === 'end' ? wheelHTML() : ''}
     <div class="edr"><label>${L('반복', 'Repeat')}</label><div class="reps">${[['', L('안 함', 'None')], ...MK.Repeat.choices.map(r => [r, rep(r)])].map(([v, l]) => `<button data-act="rep" data-id="${e.id}" data-v="${v}" aria-pressed="${(e.repeat || '') === v}">${l}</button>`).join('')}<button data-act="repCustom" data-id="${e.id}" aria-pressed="${!!MK.Repeat.custom(e.repeat) || repCustom === e.id}">${MK.Repeat.custom(e.repeat) ? rep(e.repeat) : L('직접 입력', 'Custom')}</button></div></div>
     ${repCustom === e.id ? (c => `<div class="edr"><label></label><div class="repc"><input id="repN" type="number" inputmode="numeric" min="1" max="99" value="${c ? c.n : 3}" aria-label="${L('간격', 'Interval')}"><select id="repU" aria-label="${L('단위', 'Unit')}">${MK.Repeat.units.map(u => `<option value="${u}" ${(c ? c.u : 'm') === u ? 'selected' : ''}>${MK.Repeat.unitLabel(u, LANG)}</option>`).join('')}</select><span class="muted">${L('마다', 'each')}</span><button class="btn sm" data-act="repApply" data-id="${e.id}">${L('적용', 'Apply')}</button></div></div>`)(MK.Repeat.custom(e.repeat)) : ''}
-    <div class="edb"><button class="btn sm ghost" data-unev="${e.id}">${L('일정에서 빼기', 'Remove event')}</button></div>
     ${Object.entries(e.logs).sort().map(([ds, t]) => `<div class="log"><b>${esc(fmtDay(ds))}</b>${esc(t)}</div>`).join('')}</div>`).join('')}`;
 }
 /* ---------- 날짜·시간 바퀴 (손가락으로 돌려서 고르기) ---------- */
