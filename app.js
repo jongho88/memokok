@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.16.4';
+const APP_VERSION = '1.16.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -152,7 +152,7 @@ function chipsFor(text, base, tap) {
   const out = [];
   text.split('\n').forEach((line, li) => {
     const r = MK.read(line, base || now()), p = r.when;
-    if (r.todo) { if (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim()) return; out.push(`<span class="chip todo">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
+    if (r.todo) { if (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim()) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
     if (!p) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
     const body = p.amb ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = p.amb ? 'chip amb' : 'chip ev';
