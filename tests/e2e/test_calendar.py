@@ -248,3 +248,15 @@ def test_range_starting_today_is_not_drawn_as_second_circle(t):
     circles = [s for s in spans if s[1] == '999px']
     assert len(circles) == 1 and circles[0][0] == 'dnum', spans
     assert any(s[0].startswith('ln') and s[1] == '0px' for s in spans), spans  # 막대는 막대 모양 그대로
+
+
+def test_past_events_dim_in_calendar(t):
+    # 달력에서도 지난 날짜의 일정은 오늘 화면처럼 흐리게
+    pg = t.page()
+    t.save(pg, '12/5 3시 지난 약속')
+    t.save(pg, '12/20 3시 다음 약속')
+    t.tab(pg, 'cal')
+    pg.click('.day[data-day="2026-12-05"]'); pg.wait_for_timeout(150)
+    assert pg.locator('.upc .evr.past').count() == 1
+    pg.click('.day[data-day="2026-12-20"]'); pg.wait_for_timeout(150)
+    assert pg.locator('.upc .evr.past').count() == 0
