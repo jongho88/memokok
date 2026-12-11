@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.11';
+const APP_VERSION = '1.17.12';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -997,8 +997,11 @@ function saveEditNow(n) {
   if (!tx.trim()) { toast(L('빈 메모는 저장할 수 없어요. 지우려면 삭제를 눌러 주세요.', 'An empty note can’t be saved. Tap Delete to remove it.')); return false; }
   sheetCtx.edit = false;
   if (tx === n.text) { renderSheet(); return true; }
-  n.text = tx; n.u = Date.now(); shareRule(n); const r = syncNote(n); save(); render();
-  toast(r.created.length ? L(`일정 ${r.created.length}개를 새로 만들었어요.`, `${r.created.length} new event${r.created.length > 1 ? 's' : ''} created.`) : L('저장했어요.', 'Saved.'));
+  // 날짜·글을 고친 줄은 일정이 새로 달리지만, 사용자에게는 '고친 것'이에요. 일정 수가 늘었을 때만 '새로 만들었어요'
+  const before = evsOf(n.id).length;
+  n.text = tx; n.u = Date.now(); shareRule(n); syncNote(n); save(); render();
+  const added = evsOf(n.id).length - before;
+  toast(added > 0 ? L(`일정 ${added}개를 새로 만들었어요.`, `${added} new event${added > 1 ? 's' : ''} created.`) : L('저장했어요.', 'Saved.'));
   return true;
 }
 function render() {
