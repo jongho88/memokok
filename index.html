@@ -232,6 +232,10 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .note .pinm{color:var(--acct);opacity:1}
 .list.pinbox{background:var(--sandbg);border-radius:14px;padding:0 12px} /* 고정 메모: 모래색 둥근 상자 */
 .pinb[aria-pressed=true]{color:var(--acct);border-color:var(--acc)}
+.ibtn{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);-webkit-tap-highlight-color:transparent}
+.ibtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.pinb[aria-pressed=true]{background:var(--accs)}.ibtn.pinb[aria-pressed=true] svg{fill:currentColor}
+.ibtn.del{color:var(--acct);border-color:var(--accs)}
 .note{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}
 .list>.note:first-child{border-top:0}
 .note .h{font-weight:400;display:flex;justify-content:space-between;gap:10px}
@@ -311,7 +315,8 @@ body.gate .fab{display:none}
 .sh-top .sp{flex:1}
 .backb{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 10px 0 2px;color:var(--acct);font-size:17px;font-weight:700}
 .backb svg.i{width:26px;height:26px;stroke:var(--acc)}
-.nacts{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:4px 0 0}
+.nacts .sp{flex:1}
+.nacts{display:flex;justify-content:flex-end;min-height:44px;align-items:center;gap:6px;margin:4px 0 0}
 .nbody{font-size:17.5px;line-height:1.75;margin:14px 0 8px;padding:18px 20px;background:var(--soft);border:1.5px solid var(--line);border-radius:20px}
 #sheet .editor.inl{margin-top:14px;padding:18px 20px;border-radius:20px;line-height:1.75;font-size:17.5px}
 .nl{min-height:1.65em;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -409,7 +414,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.17.17"></script>
-<script type="module" src="app.js?v=1.17.17"></script>
+<script src="parser.js?v=1.17.18"></script>
+<script type="module" src="app.js?v=1.17.18"></script>
 </body>
 </html>
