@@ -138,3 +138,17 @@ def test_fab_goes_to_composer(t):
     assert pg.evaluate('document.activeElement.id') == 'cmp'
     t.tab(pg, 'cal')
     assert not pg.is_visible('#fab')
+
+
+def test_edit_draft_survives_remote_sync(t):
+    # 메모를 고치는 중에 서버 동기화로 화면이 다시 그려져도 쓰던 글이 원래대로 돌아가면 안 돼요
+    pg = t.page()
+    t.save(pg, '우유 사기')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    pg.click('[data-act=edit]'); pg.wait_for_timeout(200)
+    pg.click('#ed'); pg.keyboard.type(' 두 개')
+    pg.evaluate("window.__remote([{type:'added', id:'other1', data:{rev: 5, note:{id:'other1', text:'다른 기기 메모', c: Date.now(), u: Date.now(), del:null, ign:[], acc:[], rev:5}, ev:[]}}])")
+    pg.wait_for_timeout(200)
+    assert pg.input_value('#ed') == '우유 사기 두 개'
+    pg.keyboard.type('!')
+    assert pg.input_value('#ed') == '우유 사기 두 개!'

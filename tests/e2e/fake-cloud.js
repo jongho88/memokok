@@ -8,6 +8,8 @@ const spaces = new Map();
 const invites = new Map();
 let spaceCb = null, spaceDocsCb = null, nextId = 1;
 window.__log = [];
+// 테스트에서 서버 변경이 들어온 것처럼 흉내내요 (다른 메모가 바뀌어 화면이 다시 그려짐)
+window.__remote = list => docsCb && docsCb(list, { src: 'u' });
 // 테스트에서 "다른 사람이 만든 공간에 초대받는" 상황을 흉내내려고 미리 심어 두는 데이터
 spaces.set('s-seed', { id: 's-seed', name: '아내 공간', owner: 'wife-uid', members: ['wife-uid'], memberInfo: { 'wife-uid': { name: '아내' } } });
 invites.set('SEEDCODE', { spaceId: 's-seed', spaceName: '아내 공간', inviter: '아내', by: 'wife-uid' });

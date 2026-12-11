@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.16.7';
+const APP_VERSION = '1.16.8';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -479,8 +479,17 @@ function renderSheet() {
   bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
+  // 고치는 중에 동기화 등으로 다시 그려져도 쓰던 글·커서를 그대로 지켜요
+  const old = c.type === 'note' && c.edit ? $('#ed') : null;
+  const keep = old ? { v: old.value, a: old.selectionStart, z: old.selectionEnd, f: document.activeElement === old } : null;
   $('#sheetIn').innerHTML = c.type === 'note' ? shNote(c) : c.type === 'col' ? shCol(c) : shSettings();
-  if (c.type === 'note' && c.edit) { const ta = $('#ed'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (c.type === 'note' && c.edit) {
+    const ta = $('#ed');
+    if (keep) {
+      ta.value = keep.v; const n = noteById(c.id); if (n) $('#edChips').innerHTML = chipsFor(keep.v, new Date(n.c));
+      if (keep.f) { ta.focus({ preventScroll: true }); ta.setSelectionRange(keep.a, keep.z); }
+    } else { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  }
   if (wheel) wheelInit();
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
