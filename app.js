@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.10';
+const APP_VERSION = '1.17.11';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -710,7 +710,7 @@ function shSettings() {
   <div class="set"><button class="fold" data-act="resetTgl" aria-expanded="${resetOpen}"><h3>${L('초기화', 'Reset')}</h3><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     ${resetOpen ? `<p>${L('모두 지우기: 모든 기기에서 메모와 일정이 지워져요.<br>계정 삭제: 메모와 계정이 함께 지워져요.<br>둘 다 되돌릴 수 없어요.', 'Erase all: notes and events are erased on every device.<br>Delete account: your notes and account are deleted.<br>Neither can be undone.')}</p><div class="btns"><button class="btn sm danger" data-act="wipe">${L('모두 지우기', 'Erase all')}</button>${user ? `<button class="btn sm danger" data-act="delAcct">${L('계정 삭제', 'Delete account')}</button>` : ''}</div>` : ''}</div>
   ${user ? `<div class="set"><button class="btn line sm" data-act="logout">${L('로그아웃', 'Log out')}</button></div>` : ''}
-  <p class="muted">MemoKok v${APP_VERSION}</p>`;
+  <p class="muted">MemoKok v${APP_VERSION} · ${newVer ? `<a href="#" data-act="updNow">${L(`v${newVer}로 업데이트`, `Update to v${newVer}`)}</a>` : `<a href="#" data-act="updCheck">${L('업데이트 확인', 'Check for updates')}</a>`}</p>`;
 }
 
 /* ---------- export ---------- */
@@ -1075,6 +1075,8 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'settings': trashAll = false; resetOpen = false; openSheet({ type: 'set' }); break;
+    case 'updNow': ev.preventDefault(); hardReload(); break;
+    case 'updCheck': ev.preventDefault(); checkUpdate(true); break;
     case 'close': if (sheetCtx && sheetCtx.edit && !saveEditNow(noteById(sheetCtx.id))) break; closeSheet(); break;
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
@@ -1244,22 +1246,26 @@ store.start({
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 // 새 버전 자동 적용: 아이폰 홈 화면 앱은 다시 열어도 예전 화면이 그대로 이어질 때가 많아서,
 // 앱으로 돌아올 때마다 서버의 버전을 확인하고 새 버전이면 (쓰던 글이 없을 때) 스스로 새로고침해요.
-let updChecking = false;
-async function checkUpdate() {
+let updChecking = false, newVer = '';
+async function hardReload() {
+  try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} // 옛 파일이 남아 있지 않게
+  location.reload();
+}
+async function checkUpdate(manual) {
   if (updChecking || location.protocol !== 'https:') return; updChecking = true;
   try {
     const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
     const { v } = await r.json();
     if (v && v !== APP_VERSION) {
+      newVer = v; if (sheetCtx && sheetCtx.type === 'settings') renderSheet();
       const busy = $('#ed') || ($('#cmp') && $('#cmp').value.trim());
-      if (!busy) {
-        try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
-        // 같은 버전으로 계속 새로고침되는 일이 없게 한 번만
-        let last = ''; try { last = sessionStorage.getItem('memokok.upd') || ''; } catch (e) {}
-        if (last !== v) { try { sessionStorage.setItem('memokok.upd', v); } catch (e) {} location.reload(); return; }
-      }
-    }
-  } catch (e) {}
+      let last = ''; try { last = sessionStorage.getItem('memokok.upd') || ''; } catch (e) {}
+      if (!busy && last !== v) { try { sessionStorage.setItem('memokok.upd', v); } catch (e) {} await hardReload(); return; }
+      // 쓰던 글이 있거나 한 번 새로고침해도 안 바뀌었으면, 눌러서 업데이트하게 알려 줘요
+      toast(L(`새 버전(v${v})이 있어요.`, `New version (v${v}) available.`), L('업데이트', 'Update'), hardReload, 10000);
+    } else if (manual) toast(L('최신 버전이에요.', 'You’re up to date.'));
+  } catch (e) { if (manual) toast(L('버전을 확인하지 못했어요. 인터넷을 확인해 주세요.', 'Could not check for updates.')); }
   updChecking = false;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
