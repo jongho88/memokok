@@ -281,7 +281,7 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
 .tabs div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
-.tabs button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--sub);font-weight:600}
+.tabs button{-webkit-tap-highlight-color:transparent;outline:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--sub);font-weight:600}
 .tabs button .tpill{display:grid;place-items:center;width:58px;height:32px;border-radius:16px;transition:background .2s}
 .tabs button .tpill svg.i{width:23px;height:23px}
 .tabs button[aria-current=page]{color:var(--acct)}
@@ -402,7 +402,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.15.3"></script>
-<script type="module" src="app.js?v=1.15.3"></script>
+<script src="parser.js?v=1.15.4"></script>
+<script type="module" src="app.js?v=1.15.4"></script>
 </body>
 </html>
