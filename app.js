@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.24';
+const APP_VERSION = '1.17.25';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -1150,7 +1150,11 @@ document.addEventListener('click', ev => {
     case 'ngrp': { const k = el.dataset.k; if (nOpen.has(k)) nOpen.delete(k); else nOpen.add(k); render(); break; }
     case 'pin': { const n = noteById(sheetCtx && sheetCtx.id); if (!n) break; const me = myId(), on = isPinned(n);
       n.pins = on ? (n.pins || []).filter(x => x !== me) : [...(n.pins || []), me]; save(); render();
-      toast(on ? L('고정을 풀었어요.', 'Unpinned.') : L('메모 페이지 맨 위에 고정했어요.', 'Pinned to the top of Notes.')); break; }
+      { // 삭제처럼 버튼 자리에서 바로 알려 줘요 (아래쪽 알림 대신)
+        const b = $('#sheet [data-act=pin]');
+        if (b) { const ic = b.innerHTML; b.classList.add('sure'); b.textContent = on ? L('고정 풀림', 'Unpinned') : L('고정됨', 'Pinned');
+          setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.innerHTML = ic; } }, 1500); }
+      } break; }
     case 'resetTgl': resetOpen = !resetOpen; renderSheet(); break;
     case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
