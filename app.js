@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.16.8';
+const APP_VERSION = '1.16.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -509,8 +509,7 @@ function lineHTML(line, i, n) {
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
   if (c.edit) return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button></div>
-    <textarea class="editor" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>
-    <p class="muted">${L('날짜를 고쳐 쓴 줄은 새 일정으로 다시 만들어져요.', 'Lines whose date you change become new events.')}</p>`;
+    <textarea class="editor" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`;
   const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
   const d = new Date(n.c), u = new Date(n.u);
