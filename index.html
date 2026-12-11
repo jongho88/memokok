@@ -236,6 +236,7 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .ibtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ibtn.pinb[aria-pressed=true]{background:var(--accs)}.ibtn.pinb[aria-pressed=true] svg{fill:currentColor}
 .ibtn.del{color:var(--acct);border-color:var(--accs)}
+.ibtn.sure{width:auto;padding:0 14px;font-size:14px;font-weight:700;background:var(--accs);white-space:nowrap}
 .note{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}
 .list>.note:first-child{border-top:0}
 .note .h{font-weight:400;display:flex;justify-content:space-between;gap:10px}
@@ -308,6 +309,8 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .fab[hidden]{display:none}.fab .i{width:26px;height:26px;stroke-width:2.4}.fab:active{transform:scale(.94);opacity:.9}
 body.gate .fab{display:none}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;animation:up .22s ease-out}
+.sheet.fall{pointer-events:none;transform-origin:20% 0;box-shadow:0 10px 40px rgba(0,0,0,.18);animation:fall .7s cubic-bezier(.5,0,.85,.35) forwards}
+@keyframes fall{0%{transform:none}18%{transform:translateY(-6px) rotate(-1deg)}100%{transform:translateY(115vh) rotate(14deg)}}
 .sheet[hidden]{display:none}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .sheet .in{max-width:560px;margin:0 auto;padding:0 18px calc(40px + env(safe-area-inset-bottom))}
@@ -415,7 +418,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.17.20"></script>
-<script type="module" src="app.js?v=1.17.20"></script>
+<script src="parser.js?v=1.17.21"></script>
+<script type="module" src="app.js?v=1.17.21"></script>
 </body>
 </html>

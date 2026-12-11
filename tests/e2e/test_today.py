@@ -62,7 +62,7 @@ def test_edit_to_todo_then_trash_and_undo(t):
     assert pg.locator('.evr').count() == 0  # 할 일로 바뀌면 일정에서 빠짐
     t.open_note(pg, '치과')
     pg.click('[data-act=trash]')
-    assert '정말' in pg.inner_text('[data-act=trash]')
+    assert '삭제할까요' in pg.inner_text('[data-act=trash]')
     pg.click('[data-act=trash]')
     pg.wait_for_timeout(150)
     assert pg.locator('#view .note').count() == 0
@@ -77,7 +77,7 @@ def test_trash_confirm_resets_after_4s(t):
     t.open_note(pg, '지울까')
     pg.click('[data-act=trash]')
     pg.wait_for_timeout(4300)
-    assert pg.inner_text('[data-act=trash]') == '삭제'
+    assert pg.locator('[data-act=trash] svg').count() == 1  # 다시 휴지통 아이콘
     pg.click('[data-act=trash]')  # 다시 첫 번째 누름 → 아직 안 지워짐
     pg.wait_for_timeout(100)
     assert t.state(pg)['notes'][0]['del'] is None

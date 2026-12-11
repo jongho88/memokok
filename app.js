@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.20';
+const APP_VERSION = '1.17.21';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -475,6 +475,14 @@ function vCol() {
 /* ---------- sheets ---------- */
 function openSheet(ctx) { sheetCtx = ctx; wheel = null; $('#sheet').hidden = false; renderSheet(); $('#sheet').scrollTop = 0; }
 function closeSheet() { sheetCtx = null; wheel = null; $('#sheet').hidden = true; render(); }
+// 메모를 지울 때: 메모 페이지가 아래로 툭 떨어져 나가고 뒤의 목록이 드러나요 (동작 줄이기면 바로 닫기)
+function dropSheet() {
+  const sh = $('#sheet');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { closeSheet(); return; }
+  sheetCtx = null; wheel = null; render(); // 뒤의 목록을 먼저 새로 그려 두고
+  sh.classList.add('fall');
+  setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 700);
+}
 function renderSheet() {
   bump();
   if (!sheetCtx) return;
@@ -1093,7 +1101,7 @@ document.addEventListener('click', ev => {
     case 'edit': sheetCtx.edit = true; renderSheet(); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
     case 'saveEdit': saveEditNow(n); break;
-    case 'trash': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = L('정말 삭제할까요?', 'Delete this note?'); setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = L('삭제', 'Delete'); } }, 4000); break; } const id = n.id; n.del = Date.now(); save(); closeSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }
+    case 'trash': { if (!el.dataset.sure) { const ic = el.innerHTML; el.dataset.sure = 1; el.classList.add('sure'); el.textContent = L('삭제할까요?', 'Delete?'); setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.classList.remove('sure'); el.innerHTML = ic; } }, 4000); break; } const id = n.id; n.del = Date.now(); save(); dropSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }
     case 'clearSample': S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); render(); toast(L('예시를 지웠어요. 이제 직접 써 보세요.', 'Samples cleared. Now write your own!')); break;
     case 'wipe': if (el.dataset.sure) { S = store.reset({ notes: [], ev: {}, skin: S.skin, sample: false, seeded: true }); closeSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 모두 지울까요?', 'Erase everything?'); unsure(el, L('모두 지우기', 'Erase all')); } break;
     case 'expMd': showExport(L('메모 내보내기', 'Export notes'), live().sort((a, b) => a.c - b.c).map(x => `## ${new Date(x.c).toLocaleString(LOC())}\n\n${x.text}\n`).join('\n'), L('모든 메모를 마크다운 텍스트로 모았어요.', 'All your notes gathered as Markdown text.'), { name: 'memokok-notes.md', type: 'text/markdown' }); break;
