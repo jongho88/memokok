@@ -56,20 +56,16 @@ def test_custom_repeat(t):
     assert list(t.state(pg)['ev'].values())[0]['repeat'] == 'every:4:m'
 
 
-def test_unclear_date_suggestion_accept(t):
+def test_unclear_date_goes_straight_to_calendar(t):
+    # '확인 필요' 기능은 없앴어요: 날짜가 애매해도(요일이 안 맞아도) 바로 일정이 돼요
     pg = t.page()
     pg.fill('#cmp', '3개월마다 약 정리')
     pg.wait_for_timeout(100)
-    assert '확인 필요' in pg.inner_text('#cmpChips')
+    assert '확인 필요' not in pg.inner_text('#cmpChips')
     pg.click('[data-act=saveCmp]')
     pg.wait_for_timeout(150)
-    assert t.state(pg)['ev'] == {}  # 애매하면 바로 넣지 않음
-    t.open_note(pg, '약 정리')
-    assert '애매한 날짜' in pg.inner_text('#sheet .box')
-    pg.click('[data-acc]')
-    pg.wait_for_timeout(150)
     ev = list(t.state(pg)['ev'].values())
-    assert len(ev) == 1 and ev[0]['repeat'] == 'every:3:m' and ev[0]['date'] == '2026-12-09', ev
+    assert len(ev) == 1 and ev[0]['repeat'] == 'every:3:m', ev
 
 
 def test_old_broken_titles_are_repaired(t):

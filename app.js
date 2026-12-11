@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.16.9';
+const APP_VERSION = '1.17.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -75,7 +75,6 @@ function syncNote(n) {
     if (r.todo || !p) return;
     const key = MK.hash(line);
     if (n.ign.includes(key)) return;
-    if (p.amb && !n.acc.includes(key)) { sugg.push({ key, line, p }); return; }
     keys.add(key);
     const id = n.id + ':' + key;
     if (!S.ev[id]) {
@@ -104,7 +103,7 @@ function refreshTitles(D = S) {
 function suggestions(n) {
   const out = [];
   n.text.split('\n').forEach(line => {
-    const r = MK.read(line, now()), p = r.when; if (r.todo || !p || !p.amb) return;
+    const r = MK.read(line, now()), p = r.when; if (true) return; // '확인 필요' 기능은 없앴어요 (날짜가 애매해도 바로 일정으로)
     const key = MK.hash(line);
     if (!n.ign.includes(key) && !n.acc.includes(key)) out.push({ key, line, p });
   });
@@ -155,7 +154,7 @@ function chipsFor(text, base, tap) {
     if (r.todo) { if (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim()) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
     if (!p) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
-    const body = p.amb ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = p.amb ? 'chip amb' : 'chip ev';
+    const body = false ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = 'chip ev';
     // 입력창에서는 일정 칩을 누르면 바퀴로 날짜·시간을 고쳐요
     out.push(tap && !p.end && !p.repeat ? `<button type="button" class="${cls} tap" data-act="cmpWheel" data-ln="${li}" aria-label="${L('날짜·시간 고치기', 'Change date and time')}"><span${wheel && wheel.id === CMPW && wheel.ln === li ? ' id="whPrev"' : ''}>${body}</span></button>` : `<span class="${cls}">${body}</span>`);
   });
