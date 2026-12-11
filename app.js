@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.6';
+const APP_VERSION = '1.17.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -710,7 +710,7 @@ function shSettings() {
   <div class="set"><button class="fold" data-act="resetTgl" aria-expanded="${resetOpen}"><h3>${L('초기화', 'Reset')}</h3><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     ${resetOpen ? `<p>${L('모두 지우기: 모든 기기에서 메모와 일정이 지워져요.<br>계정 삭제: 메모와 계정이 함께 지워져요.<br>둘 다 되돌릴 수 없어요.', 'Erase all: notes and events are erased on every device.<br>Delete account: your notes and account are deleted.<br>Neither can be undone.')}</p><div class="btns"><button class="btn sm danger" data-act="wipe">${L('모두 지우기', 'Erase all')}</button>${user ? `<button class="btn sm danger" data-act="delAcct">${L('계정 삭제', 'Delete account')}</button>` : ''}</div>` : ''}</div>
   ${user ? `<div class="set"><button class="btn line sm" data-act="logout">${L('로그아웃', 'Log out')}</button></div>` : ''}
-  <p class="muted">MemoKok v${APP_VERSION} · ${L('날짜 인식은 기기 안에서만 처리돼요.', 'Dates are recognized on your device only.')}</p>`;
+  <p class="muted">MemoKok v${APP_VERSION}</p>`;
 }
 
 /* ---------- export ---------- */
