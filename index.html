@@ -101,12 +101,11 @@ h2 b{color:var(--ink);font-size:16px}
   </header>
 
 <style>
-.composer{background:var(--sandbg);border:1.5px solid var(--line);border-radius:18px;padding:14px 14px 10px;transition:border-color .2s;position:relative;overflow:hidden;isolation:isolate}
+.composer{background:color-mix(in srgb,var(--sandbg) 87%,var(--sand) 13%);border:1.5px solid var(--line);border-radius:18px;padding:14px 14px 10px;transition:border-color .2s;position:relative;overflow:hidden;isolation:isolate}
 .composer:focus-within{border-color:var(--acc)}
 /* 사막 모래 물결: 가만히 있을 땐 은은하게 흐르고, 입력하면 스르르 사라져요 */
 .composer::before{content:'';position:absolute;top:-60px;left:-240px;width:calc(100% + 480px);height:calc(100% + 120px);z-index:-1;pointer-events:none;background:var(--sand);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%2260%22%20viewBox%3D%220%200%20240%2060%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.1%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%206%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-30%2018%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-70%2030%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-15%2042%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-50%2054%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%22/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 60px repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%2260%22%20viewBox%3D%220%200%20240%2060%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.1%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%206%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%20q30%20-3.2%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-30%2018%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%20q30%20-2.4%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-70%2030%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%20q30%20-3.8%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-15%2042%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%20q30%20-2.8%2060%200%20t60%200%22/%3E%3Cpath%20d%3D%22M-50%2054%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%20q30%20-3.4%2060%200%20t60%200%22/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 60px repeat;opacity:var(--sando);animation:sand 16s linear infinite var(--sd,0s);transition:opacity .6s}
-.composer.snow::before{display:none}
-.snowcv{color:var(--sand);position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.composer:has(#cmp)::before{display:none}
 .composer:focus-within::before{opacity:0;animation-play-state:paused}
 @keyframes sand{to{transform:translate3d(240px,60px,0)}}
 @media (prefers-reduced-motion:reduce){.composer::before{animation:none}}
@@ -406,7 +405,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.16.1"></script>
-<script type="module" src="app.js?v=1.16.1"></script>
+<script src="parser.js?v=1.16.2"></script>
+<script type="module" src="app.js?v=1.16.2"></script>
 </body>
 </html>

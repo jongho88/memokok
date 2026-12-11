@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.16.1';
+const APP_VERSION = '1.16.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -980,62 +980,7 @@ function softRender(id) {
   const nx = x.querySelector('#' + id); if (!nx) { render(); return; }
   cur.innerHTML = nx.innerHTML;
 }
-// ── 입력창 함박눈: 앱을 연 뒤 한 번만 내려서 바닥부터 가득 쌓이면 멈춰요 ──
-const SNOW_N = 120, snow = { cols: new Float32Array(SNOW_N), flakes: [], done: false, raf: 0, last: 0, cv: null };
-const snowReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function snowAttach() {
-  const comp = $('#cmp') && $('#cmp').closest('.composer');
-  cancelAnimationFrame(snow.raf); snow.raf = 0;
-  if (!comp) return;
-  comp.classList.add('snow');
-  const cv = document.createElement('canvas'); cv.className = 'snowcv'; comp.prepend(cv); snow.cv = cv;
-  const r = comp.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-  cv.width = r.width * d; cv.height = r.height * d;
-  snow.W = r.width; snow.H = r.height; snow.d = d; snow.cx = cv.getContext('2d');
-  if (snowReduced && !snow.done) { snow.cols.fill(snow.H * .9); snow.done = true; }
-  snowDraw();
-  if (!snow.done) { snow.last = performance.now(); snow.raf = requestAnimationFrame(snowLoop); }
-}
-function snowDraw() {
-  const { cx, W, H, d, cols } = snow, cw = W / (SNOW_N - 1);
-  const css = snow.cv ? getComputedStyle(snow.cv).color : '#a88a5c'; // light-dark() 색을 실제 색으로 풀어서 사용
-  cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, W, H);
-  cx.fillStyle = css; cx.strokeStyle = css;
-  cx.globalAlpha = .13; cx.beginPath(); cx.moveTo(0, H);
-  for (let i = 0; i < SNOW_N; i++) cx.lineTo(i * cw, H - cols[i]);
-  cx.lineTo(W, H); cx.closePath(); cx.fill();
-  cx.globalAlpha = .3; cx.lineWidth = 1; cx.beginPath();
-  for (let i = 0; i < SNOW_N; i++) { const y = H - cols[i]; i ? cx.lineTo(i * cw, y) : cx.moveTo(0, y); }
-  cx.stroke();
-  for (const f of snow.flakes) { cx.globalAlpha = f.a; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); }
-  cx.globalAlpha = 1;
-}
-function snowLoop(now) {
-  snow.raf = 0;
-  if (!snow.cv || !snow.cv.isConnected) return;
-  // 글을 쓰는 중이거나 화면이 가려져 있으면 쉬어요
-  if (document.hidden || snow.cv.parentElement.matches(':focus-within')) { snow.last = now; snow.raf = requestAnimationFrame(snowLoop); return; }
-  const dt = Math.min(.05, (now - snow.last) / 1000 || .016); snow.last = now;
-  const { W, H, cols, flakes } = snow, cw = W / (SNOW_N - 1), el = now / 1000;
-  const lvl = Math.min(...cols);
-  if (lvl < H - 14) { let n = 120 * dt; while (n > 0) { if (n >= 1 || Math.random() < n) flakes.push({ x: Math.random() * W, y: -6, r: 1 + Math.random() * 1.8, v: 22 + Math.random() * 30, ph: Math.random() * 6, a: .18 + Math.random() * .25 }); n--; } }
-  for (let i = flakes.length - 1; i >= 0; i--) {
-    const f = flakes[i]; f.y += f.v * dt; f.x += Math.sin(el * 1.4 + f.ph) * 14 * dt;
-    const ci = Math.max(0, Math.min(SNOW_N - 1, Math.round(f.x / cw)));
-    if (f.y >= H - cols[ci] - f.r) {
-      for (let k = -2; k <= 2; k++) { const j = ci + k; if (j >= 0 && j < SNOW_N) cols[j] += (k === 0 ? .9 : k % 2 ? .5 : .25) * Math.min(1.2, f.r * .5) * 3; }
-      flakes.splice(i, 1);
-    }
-  }
-  for (let i = 1; i < SNOW_N - 1; i++) { const m = (cols[i - 1] + cols[i + 1]) / 2; if (cols[i] - m > 1.2) { cols[i] -= .15; cols[i - 1] += .075; cols[i + 1] += .075; } }
-  snowDraw();
-  if (flakes.length || Math.min(...cols) < H - 14) snow.raf = requestAnimationFrame(snowLoop);
-  else { snow.done = true; snow.flakes = []; snow.cols.fill(H); snowDraw(); }
-}
-
 function render() {
-  // 물결 라인 애니메이션이 다시 그릴 때마다 처음으로 튀지 않도록 위상을 시계에 고정
-  document.documentElement.style.setProperty('--sd', '-' + ((performance.now() / 1000) % 16).toFixed(3) + 's');
   if (!shownDay) shownDay = MK.ymd(todayD());
   bump();
   const v = $('#view');
@@ -1057,7 +1002,6 @@ function render() {
     $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft);
     if (wheel && wheel.id === CMPW) { const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit(); }
   } else if (wheel && wheel.id === CMPW) { wheel = null; cmpEv = null; }
-  snowAttach();
   if (keep) { const q = document.getElementById(keep); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   if (sheetCtx) renderSheet();
 }
