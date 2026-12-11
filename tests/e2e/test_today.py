@@ -152,3 +152,14 @@ def test_edit_draft_survives_remote_sync(t):
     assert pg.input_value('#ed') == '우유 사기 두 개'
     pg.keyboard.type('!')
     assert pg.input_value('#ed') == '우유 사기 두 개!'
+
+
+def test_tap_note_text_to_edit(t):
+    # 메모 글을 누르면 바로 수정 화면이 돼요 (체크박스는 체크만)
+    pg = t.page()
+    t.save(pg, '병원 가기\n[ ] 약 받기')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    pg.click('#sheet .nbody .cb'); pg.wait_for_timeout(200)
+    assert not pg.query_selector('#ed')
+    pg.click('#sheet .nbody .nl >> nth=0'); pg.wait_for_timeout(200)
+    assert pg.query_selector('#ed')

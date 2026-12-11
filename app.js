@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.4';
+const APP_VERSION = '1.17.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -513,12 +513,12 @@ function shNote(c) {
   const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
   const d = new Date(n.c), u = new Date(n.u);
-  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}"><i class="pinm" aria-hidden="true"></i>${isPinned(n) ? L('고정됨', 'Pinned') : L('고정', 'Pin')}</button><button class="btn line sm" data-act="edit">${L('편집', 'Edit')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button></div>
-  <div class="nbody">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
-  ${MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
-  <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
+  return `<div class="sh-top">${backBtn()}<div class="sp"></div><button class="btn line sm pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}"><i class="pinm" aria-hidden="true"></i>${isPinned(n) ? L('고정됨', 'Pinned') : L('고정', 'Pin')}</button><button class="btn line sm" data-act="edit">${L('수정', 'Edit')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button></div>
   ${sp.spaceId ? (n.by && user && n.by !== user.uid ? `<div class="sharebox on"><div><b>${L('공유된 메모', 'Shared note')}</b><span>${L(esc(nameOf(n.by)) + '님이 공유한 메모예요. 같이 고칠 수 있어요.', 'Shared by ' + esc(nameOf(n.by)) + '. You can edit it together.')}</span></div></div>`
     : `<div class="sharebox ${isShared(n) ? 'on' : ''}"><div><b>${isShared(n) ? L('공유 중', 'Shared') : L('나만 보는 메모', 'Private note')}</b><span>${hasShTag(n.text) ? L('#우리, #함께, #공유 태그가 있어서 공유돼요.', 'Shared because of a #share, #shared or #together tag.') : isShared(n) ? L((sp.space ? esc(sp.space.name) : '일정 공유') + ' 사람들이 함께 봐요.', 'Visible to everyone in ' + (sp.space ? esc(sp.space.name) : 'the shared space') + '.') : L('켜면 가족 공간 사람들도 보고 고칠 수 있어요.', 'Turn on to let people in your shared space view and edit it.')}</span></div><button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('함께', 'Share')}</button></div>`) : ''}
+  <div class="nbody" data-act="edit" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>
+  ${MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
+  <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
   ${evs.length ? `<div class="edh">${L('이 메모에서 만든 일정 · ' + evs.length + '개', 'Events from this note · ' + evs.length)}</div>` : ''}
