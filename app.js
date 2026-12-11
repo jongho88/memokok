@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.21';
+const APP_VERSION = '1.17.22';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -481,7 +481,7 @@ function dropSheet() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { closeSheet(); return; }
   sheetCtx = null; wheel = null; render(); // 뒤의 목록을 먼저 새로 그려 두고
   sh.classList.add('fall');
-  setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 700);
+  setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 1150);
 }
 function renderSheet() {
   bump();
