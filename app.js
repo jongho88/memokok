@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.15.5';
+const APP_VERSION = '1.15.6';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -981,6 +981,8 @@ function softRender(id) {
   cur.innerHTML = nx.innerHTML;
 }
 function render() {
+  // 물결 라인 애니메이션이 다시 그릴 때마다 처음으로 튀지 않도록 위상을 시계에 고정
+  document.documentElement.style.setProperty('--sd', '-' + ((performance.now() / 1000) % 16).toFixed(3) + 's');
   if (!shownDay) shownDay = MK.ymd(todayD());
   bump();
   const v = $('#view');
