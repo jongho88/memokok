@@ -1,5 +1,5 @@
 // MemoKok service worker: app files network-first (so updates arrive), Firebase SDK and fonts cache-first.
-const CACHE = 'memokok-v1.17.12';
+const CACHE = 'memokok-v1.17.13';
 const SHELL = ['./', './index.html', './app.js', './parser.js', './holidays.js', './cloud.js', './store.js', './space.js', './firebase-config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/share.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

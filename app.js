@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.12';
+const APP_VERSION = '1.17.13';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -490,7 +490,7 @@ function renderSheet() {
       if (keep.f) { ta.focus({ preventScroll: true }); ta.setSelectionRange(keep.a, keep.z); }
     } else { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
-  if (c.type === 'note' && c.edit) edFit();
+  if (c.type === 'note' && c.edit) edFit(true);
   if (wheel) wheelInit();
 }
 const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
@@ -990,7 +990,14 @@ function softRender(id) {
   cur.innerHTML = nx.innerHTML;
 }
 // 메모 글 고친 것 저장 (저장 버튼, 뒤로 가기). 못 하면 false
-const edFit = () => { const t = $('#ed'); if (t && t.classList.contains('inl')) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } };
+// 메모 편집칸 높이를 글에 맞춰요. 글이 바뀔 때만, 높이가 실제로 달라질 때만 (커서·스크롤이 튀지 않게)
+const edFit = shrink => {
+  const t = $('#ed'); if (!t) return;
+  if (!shrink) { if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; return; } // 늘어날 때는 접지 않고 바로
+  const sh = $('#sheet'), st = sh ? sh.scrollTop : 0;
+  t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
+  if (sh && sh.scrollTop !== st) sh.scrollTop = st;
+};
 function saveEditNow(n) {
   const ta = $('#ed'); if (!ta || !n) return true;
   const tx = ta.value.replace(/\s+$/, '');
@@ -1027,7 +1034,8 @@ function render() {
     if (wheel && wheel.id === CMPW) { const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit(); }
   } else if (wheel && wheel.id === CMPW) { wheel = null; cmpEv = null; }
   if (keep) { const q = document.getElementById(keep); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
-  if (sheetCtx) renderSheet();
+  // 메모를 고치는 중(편집칸에 커서가 있을 때)에는 시트를 다시 그리지 않아요 — 다시 그리면 커서가 사라져요
+  if (sheetCtx && !(sheetCtx.edit && $('#ed') && document.activeElement === $('#ed'))) renderSheet();
 }
 
 // 확인 단계: 4초 안에 다시 안 누르면 원래 버튼으로
@@ -1146,17 +1154,10 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') { cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
-  if (ev.target.id === 'ed') { edFit(); const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
+  if (ev.target.id === 'ed') { edFit(/^delete/.test(ev.inputType || '')); /* 지울 때만 줄여요 */ const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
   if (ev.target.id === 'cq') { colQ = ev.target.value; softRender('cqres'); }
 });
-// 메모 편집칸: 글 길이에 맞게 높이 조절
-(function () {
-  const fit = el => { if (el && el.id === 'ed') { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, window.innerHeight * 0.45) + 'px'; } };
-  document.addEventListener('input', e => fit(e.target));
-  document.addEventListener('focusin', e => fit(e.target));
-  new MutationObserver(() => fit(document.getElementById('ed'))).observe(document.body, { childList: true, subtree: true });
-})();
 
 // 달을 넘기면 아래 일정 목록도 그 달로: 오늘이 있는 달이면 오늘, 아니면 1일 선택
 function moveMonth(n) {
