@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.17.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -540,7 +540,7 @@ const durLabel = m => !m ? L('끝 시간 없음', 'No end') : LANG === 'ko' ? (m
 function wDay(ds) {
   const d = MK.fromYmd(ds), y = d.getFullYear() !== todayD().getFullYear();
   if (ds === MK.ymd(todayD())) return L('오늘', 'Today');
-  return LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 (${WDS()[d.getDay()]})` : `${WDS()[d.getDay()]} ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) })}`;
+  return LANG === 'ko' ? (y ? `${String(d.getFullYear()).slice(2)}년 ${d.getMonth() + 1}/${d.getDate()} (${WDS()[d.getDay()]})` : `${d.getMonth() + 1}월 ${d.getDate()}일 (${WDS()[d.getDay()]})`) : `${WDS()[d.getDay()]} ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) })}`;
 }
 // 고르는 중인 값(바퀴)에서 24시간 "HH:MM"
 const whTime = w => w.timed ? hm((+w.h12 % 12) + (w.ap === '1' ? 12 : 0), +w.mi) : null;
