@@ -196,3 +196,15 @@ def test_allday_wheel_can_pick_time(t):
     pg.click('[data-act=whDone]'); pg.wait_for_timeout(300)
     ev = list(t.state(pg)['ev'].values())
     assert ev[0]['time'] and ev[0]['time'] >= '12:00', ev
+
+
+def test_composer_grows_with_text(t):
+    # 오늘 입력창은 글이 길어지면 같이 늘어나고(안쪽에 숨은 줄 없음), 저장하면 다시 작아져요
+    pg = t.page()
+    h0 = pg.evaluate("document.querySelector('#cmp').clientHeight")
+    pg.click('#cmp'); pg.keyboard.type('\n'.join(f'{i}번째 줄' for i in range(10)))
+    pg.wait_for_timeout(100)
+    sh, ch = pg.evaluate("(t=>[t.scrollHeight,t.clientHeight])(document.querySelector('#cmp'))")
+    assert ch > h0 and sh <= ch + 1
+    pg.click('[data-act=saveCmp]'); pg.wait_for_timeout(200)
+    assert pg.evaluate("document.querySelector('#cmp').clientHeight") <= h0 + 1

@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.22';
+const APP_VERSION = '1.17.23';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -213,7 +213,7 @@ function cmpWheelDone() {
   const nl = MK.moveDate(lines[w.ln], w.d, now(), t, { rel: true });
   cmpWheelClose();
   if (!nl) { toast(L('글에서 날짜를 바꾸기 어려워요. 직접 고쳐 주세요.', "Couldn't change the date in the text. Please edit it directly.")); return; }
-  lines[w.ln] = nl; c.value = lines.join('\n');
+  lines[w.ln] = nl; c.value = lines.join('\n'); cmpFit(true);
   $('#cmpChips').innerHTML = cmpChipsHTML(c.value); c.focus();
 }
 // 일정이 들어 있는 메모의 나머지 줄(장소·준비물 등)을 일정 밑에 그대로 보여 줘요. 다른 일정 줄은 빼요.
@@ -1000,6 +1000,13 @@ function softRender(id) {
 }
 // 메모 글 고친 것 저장 (저장 버튼, 뒤로 가기). 못 하면 false
 // 메모 편집칸 높이를 글에 맞춰요. 글이 바뀔 때만, 높이가 실제로 달라질 때만 (커서·스크롤이 튀지 않게)
+// 오늘 입력창도 글 길이에 맞춰 늘어나요 — 숨은 줄이 없어야 스페이스 길게 눌러 커서를 어디든 옮길 수 있어요
+const cmpFit = shrink => {
+  const t = $('#cmp'); if (!t) return;
+  if (!shrink) { if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 'px'; return; }
+  const y = window.scrollY; t.style.height = ''; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 'px';
+  if (window.scrollY !== y) window.scrollTo(0, y);
+};
 const edFit = shrink => {
   const t = $('#ed'); if (!t) return;
   if (!shrink) { if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; return; } // 늘어날 때는 접지 않고 바로
@@ -1039,7 +1046,7 @@ function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('#fab').hidden = !(tab === 'today' || tab === 'notes');
   if ($('#cmp')) {
-    $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft);
+    $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft); cmpFit(true);
     if (wheel && wheel.id === CMPW) { const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit(); }
   } else if (wheel && wheel.id === CMPW) { wheel = null; cmpEv = null; }
   if (keep) { const q = document.getElementById(keep); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
@@ -1162,7 +1169,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
 });
 document.addEventListener('input', ev => {
-  if (ev.target.id === 'cmp') { cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
+  if (ev.target.id === 'cmp') { cmpFit(/^delete/.test(ev.inputType || '')); cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
   if (ev.target.id === 'ed') { edFit(/^delete/.test(ev.inputType || '')); /* 지울 때만 줄여요 */ const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
   if (ev.target.id === 'cq') { colQ = ev.target.value; softRender('cqres'); }
