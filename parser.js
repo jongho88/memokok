@@ -306,7 +306,7 @@ const MK = (() => {
     const T = fromYmd(to), Y = T.getFullYear(), M = T.getMonth() + 1, D = T.getDate(), W = T.getDay();
     const en = !/[가-힣]/.test(line);
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    const ok = x => { const q = parse(x, now); return !!q && q.date === to && !q.end && q.time === wantT && q.repeat === p.repeat && q.kind === p.kind && q.amb === p.amb && same(tags(x), tags(line)) && same(people(x), people(line)); };
+    const ok = x => { const q = parse(x, now); return !!q && q.date === to && !q.end && q.time === wantT && q.repeat === p.repeat && q.kind === p.kind && (q.amb === p.amb || !q.amb) && same(tags(x), tags(line)) && same(people(x), people(line)); };
     // 요일도 같이 맞춰요. 한국어 요일은 먼저, 영어 요일 단어(wed, sat 등은 다른 뜻도 있어서)는 날짜만으로 안 될 때만.
     const wkKo = x => x.replace(/(?<![가-힣])([일월화수목금토])(요일|욜)/g, (_, a, b) => KOW[W] + b).replace(/\(([일월화수목금토])\)/g, () => `(${KOW[W]})`);
     const wkEn = x => x.replace(new RegExp('\\b' + WERE + '\\b', 'gi'), w => like(w, ENW[W]));

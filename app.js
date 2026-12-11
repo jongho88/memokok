@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -49,7 +49,8 @@ const nowHM = () => { const d = now(); return MK.pad(d.getHours()) + ':' + MK.pa
 function fmtDay(s) {
   const d = MK.fromYmd(s), diff = Math.round((d - todayD()) / 864e5);
   const base = LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()}(${WDS()[d.getDay()]})` : `${WDS()[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
-  return diff === 0 ? L('오늘', 'Today') : diff === 1 ? L('내일', 'Tomorrow') : diff === 2 ? L('모레', base) : base;
+  const yr = d.getFullYear() !== todayD().getFullYear() ? L(`${d.getFullYear()}년 `, `${d.getFullYear()} `) : ''; // 올해가 아니면 연도도 보여요
+  return diff === 0 ? L('오늘', 'Today') : diff === 1 ? L('내일', 'Tomorrow') : diff === 2 ? L('모레', base) : yr + base;
 }
 const fullDay = s => { const d = MK.fromYmd(s); return LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${WDS()[d.getDay()]}요일` : d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
 function fmtT(t) { if (!t) return null; let [h, m] = t.split(':').map(Number); const ap = h < 12 ? L('오전', 'AM') : L('오후', 'PM'); h = h % 12 || 12; return { ap, hm: `${h}:${MK.pad(m)}` }; }
