@@ -171,7 +171,7 @@ def test_inline_edit_share_button_and_back_saves(t):
     t.settings(pg); pg.fill('#spName', '우리 가족'); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg)
     t.save(pg, '병원 가기')
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
-    assert pg.locator('#sheet .sh-top [data-act=noteShare]').count() == 1
+    assert pg.locator('#sheet .nacts [data-act=noteShare]').count() == 1
     assert pg.locator('#sheet [data-act=edit]').count() == 1  # 수정 버튼 없이 글 자체
     pg.click('#sheet .nbody'); pg.wait_for_timeout(200)
     pg.screenshot(path='/tmp/inline-edit.png')

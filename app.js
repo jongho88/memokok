@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.15';
+const APP_VERSION = '1.17.16';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -516,7 +516,7 @@ function shNote(c) {
   const top = c.edit
     ? `<button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button>`
     : `${sp.spaceId && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn line sm pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}"><i class="pinm" aria-hidden="true"></i>${isPinned(n) ? L('고정됨', 'Pinned') : L('고정', 'Pin')}</button><button class="btn danger sm" data-act="trash">${L('삭제', 'Delete')}</button>`;
-  return `<div class="sh-top">${backBtn()}<div class="sp"></div>${top}</div>
+  return `<div class="sh-top">${backBtn()}</div><div class="nacts">${top}</div>
   ${c.edit ? `<textarea class="editor inl" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`
     : `<div class="nbody" data-act="edit" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>`}
   ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
