@@ -163,3 +163,18 @@ def test_tap_note_text_to_edit(t):
     assert not pg.query_selector('#ed')
     pg.click('#sheet .nbody .nl >> nth=0'); pg.wait_for_timeout(200)
     assert pg.query_selector('#ed')
+
+
+def test_inline_edit_share_button_and_back_saves(t):
+    # 메모 화면: 공유 버튼은 위 줄에, 글은 그 자리에서 고치고 뒤로 가면 저장돼요
+    pg = t.page()
+    t.settings(pg); pg.fill('#spName', '우리 가족'); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg)
+    t.save(pg, '병원 가기')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    assert pg.locator('#sheet .sh-top [data-act=noteShare]').count() == 1
+    assert pg.locator('#sheet [data-act=edit]').count() == 1  # 수정 버튼 없이 글 자체
+    pg.click('#sheet .nbody'); pg.wait_for_timeout(200)
+    pg.screenshot(path='/tmp/inline-edit.png')
+    pg.click('#ed'); pg.keyboard.press('End'); pg.keyboard.type(' 오후')
+    pg.click('#sheet [data-act=close]'); pg.wait_for_timeout(200)
+    assert any(n['text'] == '병원 가기 오후' for n in t.state(pg)['notes'])
