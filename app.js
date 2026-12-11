@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.19';
+const APP_VERSION = '1.17.20';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -557,10 +557,10 @@ function whText(e, which, w) {
 }
 const whBtn = (e, which) => `<button class="edv" data-act="whOpen" data-id="${e.id}" data-which="${which}" aria-expanded="${!!(wheel && wheel.id === e.id && wheel.which === which)}"><span id="${wheel && wheel.id === e.id && wheel.which === which ? 'whPrev' : ''}">${esc(whText(e, which))}</span></button>`;
 function wheelOpen(e, which) {
-  const timed = !!e.time, st = which === 'start';
-  const t = st ? e.time : (e.endTime || (e.time && addMin(e.time, 60)) || e.time);
+  const st = which === 'start';
+  const t = st ? e.time : (e.endTime || (e.time && addMin(e.time, 60)) || e.time), timed = !!t;
   const h = t ? +t.slice(0, 2) : 9, mi = t ? +t.slice(3, 5) : 0;
-  wheel = { id: e.id, which, timed, d: st ? e.date : (e.end || e.date), h12: String(h % 12 || 12), ap: String(+(h >= 12)), mi: String(mi),
+  wheel = { id: e.id, which, timed, d: st ? e.date : (e.end || e.date), h12: String(h % 12 || 12), ap: t ? String(+(h >= 12)) : 'x', mi: String(mi),
     dur: st && e.time && e.endTime && !e.end ? Math.max(0, toMin(e.endTime) - toMin(e.time)) : 0 };
 }
 function wheelHTML() {
@@ -569,8 +569,8 @@ function wheelHTML() {
   const t = todayD(), cur = MK.fromYmd(w.d), from = MK.addDays(cur < t ? cur : t, -60), to = MK.addDays(cur > t ? cur : t, 400), days = [];
   for (let d = from; d <= to; d = MK.addDays(d, 1)) days.push(MK.ymd(d));
   let cols = col('d', days.map(ds => [ds, wDay(ds)]), w.d, ' wd');
-  if (w.timed) {
-    const ap = col('ap', [['0', L('오전', 'AM')], ['1', L('오후', 'PM')]], w.ap);
+  { // 종일 일정도 시간 칸을 보여 줘요. 맨 위 '종일'에서 오전·오후로 돌리면 시간이 생겨요
+    const ap = col('ap', [['x', L('종일', 'All day')], ['0', L('오전', 'AM')], ['1', L('오후', 'PM')]], w.ap);
     const hh = col('h12', Array.from({ length: 12 }, (_, i) => [String(i + 1), String(i + 1)]), w.h12);
     const mins = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), +w.mi])].sort((a, b) => a - b);
     const mm = col('mi', mins.map(m => [String(m), MK.pad(m)]), w.mi);
@@ -578,7 +578,7 @@ function wheelHTML() {
   }
   const durs = [...new Set([0, 30, 60, 120, w.dur])].sort((a, b) => a - b);
   return `<div class="whp">
-    <div class="whl">${cols}</div>
+    <div class="whl${w.timed ? '' : ' ad'}">${cols}</div>
     ${w.which === 'start' && w.timed && !e.end && w.id !== CMPW ? `<div class="reps durs">${durs.map(m => `<button data-act="whDur" data-v="${m}" aria-pressed="${m === w.dur}">${esc(durLabel(m))}</button>`).join('')}</div>` : ''}
     <div class="btns">${w.which === 'end' && (e.end || e.endTime) ? `<button class="btn sm ghost" data-act="whNoEnd">${L('끝 지우기', 'Clear end')}</button>` : ''}<div class="sp"></div><button class="btn sm ghost" data-act="whCancel">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="whDone">${L('완료', 'Done')}</button></div></div>`;
 }
@@ -611,6 +611,7 @@ function wheelRead(c) {
   if (!it || !wheel) return;
   if (!it.classList.contains('on')) { c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); it.classList.add('on'); tick(); }
   wheel[c.dataset.wk] = it.dataset.wv;
+  if (c.dataset.wk === 'ap') { wheel.timed = wheel.ap !== 'x'; c.parentNode.classList.toggle('ad', !wheel.timed); }
   const e = wheel.id === CMPW ? cmpEv : S.ev[wheel.id], pv = document.getElementById('whPrev'); if (e && pv) pv.textContent = whText(e, wheel.which, wheel);
 }
 let whRaf = 0;
@@ -643,6 +644,7 @@ function wheelDone() {
   if (w.which === 'start') {
     if (w.d !== e.date || t !== e.time) { const r = moveEv(e, w.d, t); e = r.e; msg = movedMsg(r); }
     if (w.timed && !e.end) e.endTime = w.dur ? addMin(t, w.dur) : null;
+    if (!t && !e.end) e.endTime = null; // 종일로 돌리면 끝 시간도 지워요
   } else {
     if (w.d < e.date || (w.d === e.date && t && e.time && t <= e.time)) { wheel = w; toast(L('끝이 시작보다 빨라요.', 'The end is before the start.')); return; }
     e.end = w.d > e.date ? w.d : null; e.endTime = t;

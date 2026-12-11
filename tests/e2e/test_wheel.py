@@ -75,10 +75,11 @@ def test_tap_item_selects_it(t):
     pg = t.page()
     t.save(pg, '12/20 점심')
     open_wheel(t, pg, '점심')
-    assert pg.locator('.wc').count() == 1  # 종일 일정은 날짜 바퀴만
+    assert pg.locator('.wc').count() == 4  # 종일 일정도 시간 칸이 있어요 (맨 위가 '종일')
+    assert pg.inner_text('.wc[data-wk=ap] .wi.on') == '종일'
     pg.locator('.wc[data-wk=d] .wi[data-wv="2026-12-22"]').click()
     pg.wait_for_timeout(600)
-    assert picked(pg) == ['d=2026-12-22']
+    assert 'd=2026-12-22' in picked(pg) and 'ap=x' in picked(pg)
     pg.click('[data-act=whDone]')
     pg.wait_for_timeout(150)
     assert t.state(pg)['notes'][0]['text'] == '12/22 점심'

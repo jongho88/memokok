@@ -181,3 +181,18 @@ def test_inline_edit_share_button_and_back_saves(t):
     pg.click('#ed'); pg.keyboard.press('End'); pg.keyboard.type(' 오후')
     pg.click('#sheet [data-act=close]'); pg.wait_for_timeout(200)
     assert any(n['text'] == '병원 가기 오후' for n in t.state(pg)['notes'])
+
+
+def test_allday_wheel_can_pick_time(t):
+    # 종일 일정도 바퀴에 시간 칸이 있고, '종일'에서 오후로 돌리면 시간이 생겨요
+    pg = t.page()
+    t.save(pg, '12/20 교회 바자회')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    pg.click('[data-act=whOpen]'); pg.wait_for_timeout(300)
+    assert pg.locator('.whp .wc').count() == 4
+    assert pg.inner_text('.wc[data-wk=ap] .wi.on') == '종일'
+    pg.evaluate("(()=>{const c=document.querySelector('.wc[data-wk=ap]'); c.scrollTop=2*40; c.dispatchEvent(new Event('scroll'))})()")
+    pg.wait_for_timeout(300)
+    pg.click('[data-act=whDone]'); pg.wait_for_timeout(300)
+    ev = list(t.state(pg)['ev'].values())
+    assert ev[0]['time'] and ev[0]['time'] >= '12:00', ev
