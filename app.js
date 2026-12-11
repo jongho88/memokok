@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.16';
+const APP_VERSION = '1.17.17';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -523,7 +523,6 @@ function shNote(c) {
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
-  ${evs.length ? `<div class="edh">${L('이 메모에서 만든 일정 · ' + evs.length + '개', 'Events from this note · ' + evs.length)}</div>` : ''}
   ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${esc(evTitle(e.title))}</div>
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label>${whBtn(e, 'start')}</div>${wheel && wheel.id === e.id && wheel.which === 'start' ? wheelHTML() : ''}
