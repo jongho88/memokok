@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.7';
+const APP_VERSION = '1.17.8';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -290,7 +290,7 @@ function vToday() {
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
     <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>${qrowHTML()}
-    <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('콕 저장', 'Save')}</button></div></div>
+    <div class="row">${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : `<span class="muted kbhint">${L('⌘/Ctrl + Enter로 저장', '⌘/Ctrl + Enter to save')}</span>`}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
   ${ann.length ? `<h2 class="hd hd1"><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `<h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
@@ -920,7 +920,7 @@ function gateDemoHTML() {
   const t = todayD(), start = MK.addDays(t, -t.getDay()), W = WDS();
   const cells = Array.from({ length: 28 }, (_, i) => { const d = MK.addDays(start, i); return `<span class="day${MK.ymd(d) === MK.ymd(t) ? ' today' : ''}${d.getMonth() !== t.getMonth() ? ' out' : ''}" data-d="${MK.ymd(d)}"><span class="dnum">${d.getDate()}</span><div class="dots"></div></span>`; }).join('');
   return `<div class="gdwrap" id="gdwrap"><div class="gdemo" id="gdemo" aria-hidden="true"><div class="composer"><textarea id="gdta" rows="3" readonly tabindex="-1"></textarea><div class="chips" id="gdchips"></div>
-    <div class="row"><span class="muted kbhint"></span><span class="btn" id="gdsave">${L('콕 저장', 'Save')}</span></div></div>
+    <div class="row"><span class="muted kbhint"></span><span class="btn" id="gdsave">${L('저장', 'Save')}</span></div></div>
     <div class="gdcal"><p class="gdt">${L(`${t.getMonth() + 1}월`, t.toLocaleDateString('en-US', { month: 'long' }))}</p><div class="grid wds">${W.map(w => `<div class="wd">${w}</div>`).join('')}</div><div class="grid">${cells}</div></div><svg class="gdov" id="gdov"></svg></div></div>`;
 }
 let gdT = [];
