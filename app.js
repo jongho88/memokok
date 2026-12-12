@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.33';
+const APP_VERSION = '1.17.34';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -558,11 +558,13 @@ document.addEventListener('focusin', e => {
   const pos = edgPos; edgPos = null;
   sheetCtx.edit = true;
   const acts = $('#sheet .nacts'); if (acts) acts.innerHTML = noteTop(n, true);
-  const wrap = ta.parentNode; wrap.querySelector('.nbody')?.remove(); $('#sheet .nchips')?.remove();
-  ta.id = 'ed'; ta.classList.remove('ghost'); ta.setAttribute('aria-label', L('메모 내용', 'Note text'));
+  // 커서가 들어간 칸의 위치·크기는 절대 바꾸지 않아요 — 키보드가 올라오는 동안 칸이 움직이면 아이폰이 커서를 잃어요.
+  // 투명 칸을 그 자리에서 보이게만 하고(뒤의 글은 높이만 잡아 줌), 버튼·칩은 칸 아래에만 붙여요.
+  const wrap = ta.parentNode; $('#sheet .nchips')?.remove();
+  ta.id = 'ed'; ta.classList.add('live'); ta.setAttribute('aria-label', L('메모 내용', 'Note text'));
   wrap.insertAdjacentHTML('afterend', `${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`);
-  edFit(true);
   if (pos != null) ta.setSelectionRange(pos, pos);
+  setTimeout(() => { if (ta.isConnected && ta.scrollHeight > ta.clientHeight) edFit(); }, 700); // 키보드가 다 올라온 뒤에, 넘치면만 키워요
 });
 function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
@@ -1062,6 +1064,7 @@ const cmpFit = shrink => {
 };
 const edFit = shrink => {
   const t = $('#ed'); if (!t) return;
+  if (t.classList.contains('live')) { const nb = t.parentNode.querySelector('.nbody'); if (nb) { if (shrink) nb.style.minHeight = ''; if (t.scrollHeight > t.clientHeight || shrink) nb.style.minHeight = Math.max(t.scrollHeight, nb.scrollHeight) + 'px'; } return; } // 떠 있는 칸: 뒤 글 상자 높이로 키워요
   if (!shrink) { if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; return; } // 늘어날 때는 접지 않고 바로
   const sh = document.scrollingElement, st = sh ? sh.scrollTop : 0;
   t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
