@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.29';
+const APP_VERSION = '1.17.30';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -512,9 +512,41 @@ function lineHTML(line, i, n) {
   if (p) for (const s of [...new Set(p.spans)].sort((a, b) => b.length - a.length)) if (s) h = h.split(esc(s)).join(`\u0001${esc(s)}\u0002`);
   h = h.replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
   h = h.replace(/#([\p{L}\p{N}_]+)/gu, '<a data-tag="$1">#$1</a>').replace(/@([\p{L}\p{N}_]+)/gu, '<a data-per="$1">@$1</a>');
-  if (m) { const done = m.done; return `<div class="nl td ${done ? 'done' : ''}"><button class="cb ${done ? 'on' : ''}" data-tg="${n.id}:${i}" aria-label="${L('완료 표시', 'Mark done')}"></button><span class="tx">${h}</span></div>`; }
-  return `<div class="nl">${h || ' '}</div>`;
+  if (m) { const done = m.done; return `<div class="nl td ${done ? 'done' : ''}" data-ln="${i}"><button class="cb ${done ? 'on' : ''}" data-tg="${n.id}:${i}" aria-label="${L('완료 표시', 'Mark done')}"></button><span class="tx">${h}</span></div>`; }
+  return `<div class="nl" data-ln="${i}">${h || ' '}</div>`;
 }
+// 메모 글을 누른 자리에 바로 커서를 넣고 수정을 시작해요
+function caretAt(x, y) {
+  const n = noteById(sheetCtx && sheetCtx.id); if (!n) return null;
+  let node, off;
+  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+  else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+  const nl = node && (node.nodeType === 1 ? node : node.parentElement).closest('.nl[data-ln]'); if (!nl) return null;
+  const ln = +nl.dataset.ln, lines = n.text.split('\n'), line = lines[ln]; if (line == null) return null;
+  const box = nl.querySelector('.tx') || nl, pre = document.createRange();
+  let k = 0;
+  try { pre.setStart(box, 0); pre.setEnd(node, off); k = pre.toString().length; } catch (e) { k = 0; }
+  const body = MK.read(line, new Date(n.c)).body, at = Math.max(0, line.indexOf(body));
+  let pos = 0; for (let i = 0; i < ln; i++) pos += lines[i].length + 1;
+  return pos + Math.min(line.length, at + k);
+}
+function startEditAt(x, y) {
+  const pos = x != null ? caretAt(x, y) : null;
+  sheetCtx.edit = true; renderSheet();
+  const ta = $('#ed'); if (!ta) return;
+  ta.focus({ preventScroll: true }); if (pos != null) ta.setSelectionRange(pos, pos);
+}
+// 아이폰: 손가락을 뗄 때 바로 수정으로 바꿔요. 누른 글자가 사라진 뒤 클릭이 따라오면 커서가 잠깐 들어갔다 빠지는 일이 있어서요.
+(function () {
+  let s = null;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; s = e.touches.length === 1 && e.target.closest('#sheet .nbody[data-act=edit]') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!s) return; const t = e.changedTouches[0], st = s; s = null;
+    if (Math.abs(t.clientX - st.x) > 10 || Math.abs(t.clientY - st.y) > 10) return; // 스크롤이었어요
+    if (e.target.closest('[data-tg],[data-tag],[data-per],button,a')) return; // 체크박스·#분류·@사람은 원래대로
+    e.preventDefault(); startEditAt(t.clientX, t.clientY);
+  }, { passive: false });
+})();
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
   const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -1105,7 +1137,7 @@ document.addEventListener('click', ev => {
     case 'updNow': ev.preventDefault(); hardReload(); break;
     case 'updCheck': ev.preventDefault(); checkUpdate(true); break;
     case 'close': if (sheetCtx && sheetCtx.edit && !saveEditNow(noteById(sheetCtx.id))) break; closeSheet(); break;
-    case 'edit': sheetCtx.edit = true; renderSheet(); break;
+    case 'edit': startEditAt(ev.clientX, ev.clientY); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
     case 'saveEdit': saveEditNow(n); break;
     case 'trash': { if (!el.dataset.sure) { const ic = el.innerHTML; el.dataset.sure = 1; el.classList.add('sure'); el.textContent = L('삭제할까요?', 'Delete?'); setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.classList.remove('sure'); el.innerHTML = ic; } }, 4000); break; } const id = n.id; n.del = Date.now(); save(); dropSheet(); toast(L('휴지통으로 옮겼어요.', 'Moved to trash.'), L('되돌리기', 'Undo'), () => { noteById(id).del = null; save(); render(); }); break; }

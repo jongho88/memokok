@@ -208,3 +208,14 @@ def test_composer_grows_with_text(t):
     assert ch > h0 and sh <= ch + 1
     pg.click('[data-act=saveCmp]'); pg.wait_for_timeout(200)
     assert pg.evaluate("document.querySelector('#cmp').clientHeight") <= h0 + 1
+
+
+def test_tap_text_puts_caret_where_tapped(t):
+    # 메모 글을 누르면 그 자리에 커서가 들어간 채로 수정이 시작돼요
+    pg = t.page()
+    t.save(pg, '첫 줄 내용입니다\n[ ] 혈압약 챙기기 #병원')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    box = pg.locator('#sheet .nl[data-ln="1"] .tx').bounding_box()
+    pg.mouse.click(box['x'] + box['width'] * 0.45, box['y'] + box['height'] / 2); pg.wait_for_timeout(200)
+    focused, before = pg.evaluate("(t=>[document.activeElement===t, t.value.slice(0,t.selectionStart).split('\\n').pop()])(document.querySelector('#ed'))")
+    assert focused and before.startswith('[ ] 혈압약'), before
