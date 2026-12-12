@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.38';
+const APP_VERSION = '1.17.39';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -518,7 +518,7 @@ function mergeEdit(base, now, draft) {
   return D.join('\n');
 }
 function renderSheet() {
-  dbg('renderSheet');
+  dbg('renderSheet ' + ((new Error().stack || '').split('\n')[1] || '').replace(/@.*?:(\d+):\d+$/, ':$1').slice(0, 40));
   bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
@@ -1142,6 +1142,7 @@ function render() {
 // 확인 단계: 4초 안에 다시 안 누르면 원래 버튼으로
 const unsure = (el, label) => setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = label; } }, 4000);
 document.addEventListener('click', ev => {
+  if (ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'INPUT') return; // 입력칸을 누른 건 커서 옮기기일 뿐 — 다른 동작(화면 다시 그리기 등)을 하지 않아요
   const wi = ev.target.closest && ev.target.closest('.wi'); if (wi) { const c = wi.parentNode; c.scrollTo({ top: [...c.children].indexOf(wi) * WH, behavior: 'smooth' }); return; }
   const el = ev.target.closest('[data-act],[data-tab],[data-note],[data-tag],[data-per],[data-tg],[data-ok],[data-day],[data-cal],[data-acc],[data-ign],[data-ics],[data-unev],[data-skin],[data-hol],[data-restore],[data-purge],[data-rsave],[data-rskip],[data-lang],[data-nf],[data-nv]');
   if (!el) { if (ev.target.id === 'dlg') $('#dlg').hidden = true; return; }
