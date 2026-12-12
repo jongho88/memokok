@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.35';
+const APP_VERSION = '1.17.36';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -522,7 +522,7 @@ function lineHTML(line, i, n) {
   h = h.replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
   h = h.replace(/#([\p{L}\p{N}_]+)/gu, '<a data-tag="$1">#$1</a>').replace(/@([\p{L}\p{N}_]+)/gu, '<a data-per="$1">@$1</a>');
   if (m) { const done = m.done; return `<div class="nl td ${done ? 'done' : ''}" data-ln="${i}"><button class="cb ${done ? 'on' : ''}" data-tg="${n.id}:${i}" aria-label="${L('완료 표시', 'Mark done')}"></button><span class="tx">${h}</span></div>`; }
-  return `<div class="nl" data-ln="${i}">${h || ' '}</div>`;
+  return `<div class="nl" data-ln="${i}">${h || '<br>'}</div>`; // 빈 줄도 한 줄 높이로 (수정칸과 높이가 같게)
 }
 // 메모 글을 누른 자리에 바로 커서를 넣고 수정을 시작해요
 function caretAt(x, y) {
@@ -579,8 +579,8 @@ function shNote(c) {
   const mine = !(n.by && user && n.by !== user.uid);
   const top = noteTop(n, c.edit);
   return `<div class="sh-top">${backBtn()}</div><div class="nacts">${top}</div>
-  ${c.edit ? `<textarea class="editor inl" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`
-    : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
+  ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`
+    : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" rows="1" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
   ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips nchips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
