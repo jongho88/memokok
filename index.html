@@ -316,6 +316,8 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .fab[hidden]{display:none}.fab .i{width:26px;height:26px;stroke-width:2.4}.fab:active{transform:scale(.94);opacity:.9}
 body.gate .fab{display:none}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;animation:up .22s ease-out}
+html.shopen .app,html.shopen .tabs,html.shopen .fab{display:none}
+html.shopen .sheet{position:relative;inset:auto;min-height:100dvh;overflow:visible;z-index:auto}
 .sheet.fall{pointer-events:none;transform-origin:20% 0;box-shadow:0 10px 40px rgba(0,0,0,.18);animation:fall 1.15s forwards}
 @keyframes fall{ /* 앞부분은 매달린 종이처럼 좌우로 흔들리다가, 툭 떨어져요 */
  0%{transform:none;animation-timing-function:ease-in-out}
@@ -432,7 +434,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.17.31"></script>
-<script type="module" src="app.js?v=1.17.31"></script>
+<script src="parser.js?v=1.17.32"></script>
+<script type="module" src="app.js?v=1.17.32"></script>
 </body>
 </html>

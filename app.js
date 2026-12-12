@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.31';
+const APP_VERSION = '1.17.32';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -473,13 +473,22 @@ function vCol() {
 }
 
 /* ---------- sheets ---------- */
-function openSheet(ctx) { sheetCtx = ctx; wheel = null; $('#sheet').hidden = false; renderSheet(); $('#sheet').scrollTop = 0; }
-function closeSheet() { sheetCtx = null; wheel = null; $('#sheet').hidden = true; render(); }
+// 메모 화면은 '떠 있는 창'이 아니라 페이지 자체로 보여 줘요 (아이폰은 떠 있는 창 안 입력칸에서 첫 터치 커서를 잃어요)
+let sheetY = 0;
+function sheetShow(on) {
+  const sh = $('#sheet'), root = document.documentElement;
+  if (on) { if (sh.hidden) { sheetY = window.scrollY; sh.hidden = false; root.classList.add('shopen'); window.scrollTo(0, 0); } }
+  else if (!sh.hidden) { sh.hidden = true; root.classList.remove('shopen'); window.scrollTo(0, sheetY); }
+}
+function openSheet(ctx) { sheetCtx = ctx; wheel = null; sheetShow(true); renderSheet(); window.scrollTo(0, 0); }
+function closeSheet() { sheetCtx = null; wheel = null; render(); sheetShow(false); }
 // 메모를 지울 때: 메모 페이지가 아래로 툭 떨어져 나가고 뒤의 목록이 드러나요 (동작 줄이기면 바로 닫기)
 function dropSheet() {
   const sh = $('#sheet');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { closeSheet(); return; }
+  const y = window.scrollY;
   sheetCtx = null; wheel = null; render(); // 뒤의 목록을 먼저 새로 그려 두고
+  document.documentElement.classList.remove('shopen'); sh.scrollTop = y; window.scrollTo(0, sheetY); // 목록 위에 떠서
   sh.classList.add('fall');
   setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 1150);
 }
@@ -1042,7 +1051,7 @@ const cmpFit = shrink => {
 const edFit = shrink => {
   const t = $('#ed'); if (!t) return;
   if (!shrink) { if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; return; } // 늘어날 때는 접지 않고 바로
-  const sh = $('#sheet'), st = sh ? sh.scrollTop : 0;
+  const sh = document.scrollingElement, st = sh ? sh.scrollTop : 0;
   t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
   if (sh && sh.scrollTop !== st) sh.scrollTop = st;
 };
@@ -1103,7 +1112,7 @@ document.addEventListener('click', ev => {
   }
   if (d.nf) { nFilter = d.nf; render(); return; }
   if (d.nv) { nView = nView === d.nv ? 'all' : d.nv; render(); return; }
-  if (d.tab) { tab = d.tab; backToCal = null; if (sheetCtx) { sheetCtx = null; $('#sheet').hidden = true; } render(); window.scrollTo(0, 0); return; }
+  if (d.tab) { tab = d.tab; backToCal = null; if (sheetCtx) { sheetCtx = null; sheetShow(false); } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }
