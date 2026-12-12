@@ -158,6 +158,7 @@ h2 b{color:var(--ink);font-size:16px}
 /* 누르자마자 반응: 아이폰의 두 번 탭 확대 기다림(약 0.3초)을 없애고, 누르는 순간 살짝 눌린 모양 */
 /* 아이폰이 누른 곳에 씌우는 회색 상자를 없애요 (메모 글을 누를 때 입력칸 위에 회색 판이 남고 커서를 가리던 원인) */
 html,body,*{-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation} /* 화면 전체에서 '두 번 탭 확대' 판별을 끔 — 입력칸을 한 번 탭해도 바로 커서가 놓이게 */
 button,a,[data-act],[role=button],.share-tg,.ibtn{touch-action:manipulation}
 .ibtn:active,.share-tg:active{transform:scale(.92);transition:transform .06s}
 .share-tg{background:var(--card);flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 8px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;color:var(--sub);font-size:14px}
@@ -438,7 +439,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.17.36"></script>
-<script type="module" src="app.js?v=1.17.36"></script>
+<script src="parser.js?v=1.17.37"></script>
+<script type="module" src="app.js?v=1.17.37"></script>
 </body>
 </html>
