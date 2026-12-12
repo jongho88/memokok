@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.34';
+const APP_VERSION = '1.17.35';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -564,7 +564,6 @@ document.addEventListener('focusin', e => {
   ta.id = 'ed'; ta.classList.add('live'); ta.setAttribute('aria-label', L('메모 내용', 'Note text'));
   wrap.insertAdjacentHTML('afterend', `${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`);
   if (pos != null) ta.setSelectionRange(pos, pos);
-  setTimeout(() => { if (ta.isConnected && ta.scrollHeight > ta.clientHeight) edFit(); }, 700); // 키보드가 다 올라온 뒤에, 넘치면만 키워요
 });
 function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
@@ -1064,7 +1063,7 @@ const cmpFit = shrink => {
 };
 const edFit = shrink => {
   const t = $('#ed'); if (!t) return;
-  if (t.classList.contains('live')) { const nb = t.parentNode.querySelector('.nbody'); if (nb) { if (shrink) nb.style.minHeight = ''; if (t.scrollHeight > t.clientHeight || shrink) nb.style.minHeight = Math.max(t.scrollHeight, nb.scrollHeight) + 'px'; } return; } // 떠 있는 칸: 뒤 글 상자 높이로 키워요
+  if (t.classList.contains('live')) { const nb = t.parentNode.querySelector('.nbody'); if (nb && t.scrollHeight > t.clientHeight + 12) nb.style.minHeight = t.scrollHeight + 3 + 'px'; return; } // 글이 한 줄 넘게 늘었을 때만 키워요 (처음 누를 때는 크기 그대로) // 떠 있는 칸: 뒤 글 상자 높이로 키워요
   if (!shrink) { if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; return; } // 늘어날 때는 접지 않고 바로
   const sh = document.scrollingElement, st = sh ? sh.scrollTop : 0;
   t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px';
