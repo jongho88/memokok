@@ -219,3 +219,19 @@ def test_tap_text_puts_caret_where_tapped(t):
     pg.mouse.click(box['x'] + box['width'] * 0.45, box['y'] + box['height'] / 2); pg.wait_for_timeout(200)
     focused, before = pg.evaluate("(t=>[document.activeElement===t, t.value.slice(0,t.selectionStart).split('\\n').pop()])(document.querySelector('#ed'))")
     assert focused and before.startswith('[ ] 혈압약'), before
+
+
+def test_wheel_change_while_editing_updates_text(t):
+    # 글을 고치는 중에 바퀴로 날짜를 바꾸면 수정칸의 글도 같이 바뀌고, 저장해도 되돌아가지 않아요
+    pg = t.page()
+    t.save(pg, '12/20 3시 치과')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    pg.click('#edg'); pg.wait_for_timeout(200)
+    pg.click('[data-act=whOpen]'); pg.wait_for_timeout(300)
+    pg.evaluate("(()=>{const c=document.querySelector('.wc[data-wk=d]'); c.scrollTop+=40*2; c.dispatchEvent(new Event('scroll'))})()")
+    pg.wait_for_timeout(300); pg.click('[data-act=whDone]'); pg.wait_for_timeout(300)
+    v = pg.input_value('#ed')
+    assert '12/22' in v or '22' in v, v
+    pg.click('[data-act=saveEdit]'); pg.wait_for_timeout(300)
+    ev = list(t.state(pg)['ev'].values())
+    assert ev[0]['date'].endswith('-12-22'), ev

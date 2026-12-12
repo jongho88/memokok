@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.37';
+const APP_VERSION = '1.17.38';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -492,7 +492,33 @@ function dropSheet() {
   sh.classList.add('fall');
   setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 1150);
 }
+// ── 원인 찾기용 기록판: 설정 맨 아래 버전 글자를 5번 누르면 켜지고/꺼져요 (화면 오른쪽 위에 작게 표시) ──
+let dbgTaps = 0, dbgOn = false; try { dbgOn = !!localStorage.getItem('memokok.dbg'); } catch (e) {}
+const dbgLog = [];
+function dbg(m) {
+  if (!dbgOn) return;
+  const t = (performance.now() / 1000).toFixed(2), ae = document.activeElement;
+  dbgLog.push(`${t} ${m} [${ae && ae.id ? '#' + ae.id : ae ? ae.tagName.toLowerCase() : '-'}]`); if (dbgLog.length > 14) dbgLog.shift();
+  let p = document.getElementById('dbgp');
+  if (!p) { p = document.createElement('pre'); p.id = 'dbgp'; p.style.cssText = 'position:fixed;top:env(safe-area-inset-top);right:0;z-index:99;margin:0;padding:4px 6px;max-width:62vw;font:10px/1.25 ui-monospace,monospace;background:rgba(0,0,0,.72);color:#7f7;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(p); }
+  p.textContent = dbgLog.join('\n');
+}
+if (dbgOn) {
+  const tg = e => { const t = e.target; return t && t.id ? '#' + t.id : t && t.tagName ? t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.split(' ')[0] : '') : '?'; };
+  for (const ev of ['touchstart', 'touchend', 'pointerdown', 'click', 'focusin', 'focusout']) document.addEventListener(ev, e => dbg(`${ev} ${tg(e)}`), true);
+  document.addEventListener('selectionchange', () => { const t = document.activeElement; if (t && t.tagName === 'TEXTAREA') dbg(`sel ${t.selectionStart}-${t.selectionEnd}`); });
+  let sy = -1; window.addEventListener('scroll', () => { if (Math.abs(scrollY - sy) > 4) { sy = scrollY; dbg('scrollY ' + Math.round(scrollY)); } }, true);
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => dbg('vv ' + Math.round(visualViewport.height)));
+}
+function mergeEdit(base, now, draft) {
+  if (draft === base) return now; // 아직 안 고쳤으면 새 글 그대로
+  const B = base.split('\n'), N = now.split('\n'); let D = draft.split('\n');
+  if (B.length !== N.length) return draft;
+  B.forEach((b, i) => { if (b !== N[i]) { const k = D.indexOf(b); if (k >= 0) D[k] = N[i]; } });
+  return D.join('\n');
+}
 function renderSheet() {
+  dbg('renderSheet');
   bump();
   if (!sheetCtx) return;
   const c = sheetCtx;
@@ -503,7 +529,10 @@ function renderSheet() {
   if (c.type === 'note' && c.edit) {
     const ta = $('#ed'); 
     if (keep) {
-      ta.value = keep.v; const n = noteById(c.id); if (n) $('#edChips').innerHTML = chipsFor(keep.v, new Date(n.c));
+      const n = noteById(c.id);
+      // 수정 중에 바퀴로 일정 날짜·시간을 바꾸면 메모 글이 바뀌어요. 쓰던 글에도 그 줄 변화를 그대로 옮겨요.
+      if (n && c.edBase != null && n.text !== c.edBase) { keep.v = mergeEdit(c.edBase, n.text, keep.v); c.edBase = n.text; }
+      ta.value = keep.v; if (n) $('#edChips').innerHTML = chipsFor(keep.v, new Date(n.c));
       if (keep.f) { ta.focus({ preventScroll: true }); ta.setSelectionRange(keep.a, keep.z); }
     } else { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
@@ -541,7 +570,7 @@ function caretAt(x, y) {
 }
 function startEditAt(x, y) {
   const pos = x != null ? caretAt(x, y) : null;
-  sheetCtx.edit = true; renderSheet();
+  sheetCtx.edit = true; sheetCtx.edBase = (noteById(sheetCtx.id) || {}).text; renderSheet();
   const ta = $('#ed'); if (!ta) return;
   ta.focus({ preventScroll: true }); if (pos != null) ta.setSelectionRange(pos, pos);
 }
@@ -556,7 +585,7 @@ document.addEventListener('focusin', e => {
   const ta = e.target; if (ta.id !== 'edg' || !sheetCtx) return;
   const n = noteById(sheetCtx.id); if (!n) return;
   const pos = edgPos; edgPos = null;
-  sheetCtx.edit = true;
+  sheetCtx.edit = true; sheetCtx.edBase = n.text;
   const acts = $('#sheet .nacts'); if (acts) acts.innerHTML = noteTop(n, true);
   // 커서가 들어간 칸의 위치·크기는 절대 바꾸지 않아요 — 키보드가 올라오는 동안 칸이 움직이면 아이폰이 커서를 잃어요.
   // 투명 칸을 그 자리에서 보이게만 하고(뒤의 글은 높이만 잡아 줌), 버튼·칩은 칸 아래에만 붙여요.
@@ -773,7 +802,7 @@ function shSettings() {
   <div class="set"><button class="fold" data-act="resetTgl" aria-expanded="${resetOpen}"><h3>${L('초기화', 'Reset')}</h3><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     ${resetOpen ? `<p>${L('모두 지우기: 모든 기기에서 메모와 일정이 지워져요.<br>계정 삭제: 메모와 계정이 함께 지워져요.<br>둘 다 되돌릴 수 없어요.', 'Erase all: notes and events are erased on every device.<br>Delete account: your notes and account are deleted.<br>Neither can be undone.')}</p><div class="btns"><button class="btn sm danger" data-act="wipe">${L('모두 지우기', 'Erase all')}</button>${user ? `<button class="btn sm danger" data-act="delAcct">${L('계정 삭제', 'Delete account')}</button>` : ''}</div>` : ''}</div>
   ${user ? `<div class="set"><button class="btn line sm" data-act="logout">${L('로그아웃', 'Log out')}</button></div>` : ''}
-  <p class="muted">MemoKok v${APP_VERSION} · ${newVer ? `<a href="#" data-act="updNow">${L(`v${newVer}로 업데이트`, `Update to v${newVer}`)}</a>` : `<a href="#" data-act="updCheck">${L('업데이트 확인', 'Check for updates')}</a>`}</p>`;
+  <p class="muted"><span data-act="dbgTap">MemoKok v${APP_VERSION}</span> · ${newVer ? `<a href="#" data-act="updNow">${L(`v${newVer}로 업데이트`, `Update to v${newVer}`)}</a>` : `<a href="#" data-act="updCheck">${L('업데이트 확인', 'Check for updates')}</a>`}</p>`;
 }
 
 /* ---------- export ---------- */
@@ -1083,6 +1112,7 @@ function saveEditNow(n) {
   return true;
 }
 function render() {
+  dbg('render');
   if (!shownDay) shownDay = MK.ymd(todayD());
   bump();
   const v = $('#view');
@@ -1159,6 +1189,7 @@ document.addEventListener('click', ev => {
     case 'settings': trashAll = false; resetOpen = false; openSheet({ type: 'set' }); break;
     case 'updNow': ev.preventDefault(); hardReload(); break;
     case 'updCheck': ev.preventDefault(); checkUpdate(true); break;
+    case 'dbgTap': dbgTaps = (dbgTaps || 0) + 1; if (dbgTaps >= 5) { dbgTaps = 0; try { localStorage.setItem('memokok.dbg', localStorage.getItem('memokok.dbg') ? '' : '1'); } catch (e) {} location.reload(); } break;
     case 'close': if (sheetCtx && sheetCtx.edit && !saveEditNow(noteById(sheetCtx.id))) break; closeSheet(); break;
     case 'edit': startEditAt(ev.clientX, ev.clientY); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
