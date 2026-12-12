@@ -37,7 +37,7 @@ def test_korean_typing_in_composer_and_editor(t):
     pg.click('[data-act=saveCmp]')
     pg.wait_for_timeout(120)
     t.open_note(pg, '교회')
-    pg.click('[data-act=edit]')
+    pg.click('#edg')
     pg.focus('#ed')
     pg.keyboard.press('End')
     ime_type(pg, [[' '], ['ㄱ', '교', '교'], ['ㅎ', '회', '회']])

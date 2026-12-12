@@ -10,7 +10,7 @@ def test_list_and_detail_strip_marks(t):
     assert rows == {'12/3 청소': '매주 #집 @종호', '12/10 월세 내기': '매달'}, rows
     t.open_note(pg, '청소')
     assert pg.inner_text('.nbody') == '12/3 청소'
-    pg.click('[data-act=edit]')
+    pg.click('#edg')
     assert pg.input_value('#ed') == '12/3 청소 매주 #집 @종호'  # 편집할 땐 원문 그대로
 
 

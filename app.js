@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.32';
+const APP_VERSION = '1.17.33';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -545,30 +545,42 @@ function startEditAt(x, y) {
   const ta = $('#ed'); if (!ta) return;
   ta.focus({ preventScroll: true }); if (pos != null) ta.setSelectionRange(pos, pos);
 }
-// 아이폰: 손가락을 뗄 때 바로 수정으로 바꿔요. 누른 글자가 사라진 뒤 클릭이 따라오면 커서가 잠깐 들어갔다 빠지는 일이 있어서요.
-(function () {
-  let s = null;
-  document.addEventListener('touchstart', e => { const t = e.touches[0]; s = e.touches.length === 1 && e.target.closest('#sheet .nbody[data-act=edit]') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
-  document.addEventListener('touchend', e => {
-    if (!s) return; const t = e.changedTouches[0], st = s; s = null;
-    if (Math.abs(t.clientX - st.x) > 10 || Math.abs(t.clientY - st.y) > 10) return; // 스크롤이었어요
-    if (e.target.closest('[data-tg],[data-tag],[data-per],button,a')) return; // 체크박스·#분류·@사람은 원래대로
-    e.preventDefault(); startEditAt(t.clientX, t.clientY);
-  }, { passive: false });
-})();
+// 메모 글 위에는 투명한 입력칸이 깔려 있어요. 누르면 아이폰이 직접 커서를 넣고(새로 만든 칸에 코드로 커서를 넣으면
+// 아이폰이 첫 터치 커서를 잃어요), 그 칸을 그대로 보이게 바꿔 수정을 시작해요.
+let edgPos = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.id === 'edg' ? e.target : null; if (!g) return;
+  g.style.pointerEvents = 'none'; edgPos = caretAt(e.clientX, e.clientY); g.style.pointerEvents = '';
+}, true);
+document.addEventListener('focusin', e => {
+  const ta = e.target; if (ta.id !== 'edg' || !sheetCtx) return;
+  const n = noteById(sheetCtx.id); if (!n) return;
+  const pos = edgPos; edgPos = null;
+  sheetCtx.edit = true;
+  const acts = $('#sheet .nacts'); if (acts) acts.innerHTML = noteTop(n, true);
+  const wrap = ta.parentNode; wrap.querySelector('.nbody')?.remove(); $('#sheet .nchips')?.remove();
+  ta.id = 'ed'; ta.classList.remove('ghost'); ta.setAttribute('aria-label', L('메모 내용', 'Note text'));
+  wrap.insertAdjacentHTML('afterend', `${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`);
+  edFit(true);
+  if (pos != null) ta.setSelectionRange(pos, pos);
+});
+function noteTop(n, edit) {
+  const mine = !(n.by && user && n.by !== user.uid);
+  return edit
+    ? `<button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button>`
+    : `${sp.spaceId && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g></svg></button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+}
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
   const evs = [...evsOf(n.id)].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const sg = suggestions(n);
   const d = new Date(n.c), u = new Date(n.u);
   const mine = !(n.by && user && n.by !== user.uid);
-  const top = c.edit
-    ? `<button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button>`
-    : `${sp.spaceId && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g></svg></button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+  const top = noteTop(n, c.edit);
   return `<div class="sh-top">${backBtn()}</div><div class="nacts">${top}</div>
   ${c.edit ? `<textarea class="editor inl" id="ed" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`
-    : `<div class="nbody" data-act="edit" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div>`}
-  ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
+    : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
+  ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips nchips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}

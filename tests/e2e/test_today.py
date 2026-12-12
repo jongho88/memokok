@@ -51,7 +51,7 @@ def test_edit_to_todo_then_trash_and_undo(t):
     pg = t.page()
     t.save(pg, '내일 3시 치과 #건강')
     t.open_note(pg, '치과')
-    pg.click('[data-act=edit]')
+    pg.click('#edg')
     pg.fill('#ed', '[ ] 내일 3시 치과 예약 전화 #건강')
     pg.click('[data-act=saveEdit]')
     pg.wait_for_timeout(150)
@@ -148,7 +148,7 @@ def test_edit_draft_survives_remote_sync(t):
     pg = t.page()
     t.save(pg, '우유 사기')
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
-    pg.click('[data-act=edit]'); pg.wait_for_timeout(200)
+    pg.click('#edg'); pg.wait_for_timeout(200)
     pg.click('#ed'); pg.keyboard.type(' 두 개')
     pg.evaluate("window.__remote([{type:'added', id:'other1', data:{rev: 5, note:{id:'other1', text:'다른 기기 메모', c: Date.now(), u: Date.now(), del:null, ign:[], acc:[], rev:5}, ev:[]}}])")
     pg.wait_for_timeout(200)
@@ -164,7 +164,7 @@ def test_tap_note_text_to_edit(t):
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
     pg.click('#sheet .nbody .cb'); pg.wait_for_timeout(200)
     assert not pg.query_selector('#ed')
-    pg.click('#sheet .nbody .nl >> nth=0'); pg.wait_for_timeout(200)
+    pg.click('#edg'); pg.wait_for_timeout(200)
     assert pg.query_selector('#ed')
 
 
@@ -175,8 +175,8 @@ def test_inline_edit_share_button_and_back_saves(t):
     t.save(pg, '병원 가기')
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
     assert pg.locator('#sheet .nacts [data-act=noteShare]').count() == 1
-    assert pg.locator('#sheet [data-act=edit]').count() == 1  # 수정 버튼 없이 글 자체
-    pg.click('#sheet .nbody'); pg.wait_for_timeout(200)
+    assert pg.locator('#sheet #edg').count() == 1  # 수정 버튼 없이 글 자체(투명 입력칸)
+    pg.click('#edg'); pg.wait_for_timeout(200)
     pg.screenshot(path='/tmp/inline-edit.png')
     pg.click('#ed'); pg.keyboard.press('End'); pg.keyboard.type(' 오후')
     pg.click('#sheet [data-act=close]'); pg.wait_for_timeout(200)
