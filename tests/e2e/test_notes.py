@@ -40,6 +40,23 @@ def test_kind_filter_counts_and_english_label(t):
     assert 'Anniv. 1' in pg.inner_text('.kfilter').replace('\n', ' ')
 
 
+def test_type_chips_stay_in_tag_view(t):
+    pg = t.page()
+    t.save(pg, '[ ] 우유 사기 #장보기 @유정')
+    t.tab(pg, 'notes')
+    pg.click('[data-nv=tag]')
+    pg.wait_for_timeout(100)
+    assert pg.is_visible('.kfilter') and pg.is_visible('.vsw') and pg.is_visible('[data-tag]')
+    assert not pg.query_selector('.kfilter [aria-pressed=true]')
+    pg.click('[data-nv=per]')
+    pg.wait_for_timeout(100)
+    assert pg.is_visible('.kfilter') and pg.is_visible('[data-per]')
+    pg.click('[data-nf=todo]')
+    pg.wait_for_timeout(100)
+    assert pg.get_attribute('[data-nf=todo]', 'aria-pressed') == 'true'
+    assert pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'false'
+
+
 def test_custom_repeat(t):
     pg = t.page()
     t.save(pg, '에어필터 바꾸기 12월 20일')

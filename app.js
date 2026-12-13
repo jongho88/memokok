@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.41';
+const APP_VERSION = '1.17.42';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -364,17 +364,19 @@ function noteGroups(list) {
 const grpHead = (k, lab, c, fold, open) => fold
   ? `<button class="ngrp" data-act="ngrp" data-k="${k}" aria-expanded="${open}"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`
   : `<div class="ngrp"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span></div>`;
+const FT = () => [['all', L('전체', 'All')], ['event', L('일정', 'Events')], ['todo', L('할 일', 'To-dos')], ['anniv', L('기념일', 'Anniv.')], ['plain', L('메모', 'Notes')]];
+// 종류 칩 줄: 메모 탭에서는 분류·사람 보기에서도 늘 보이게(그때는 아무것도 눌림 아님)
+const kRow = (cnt, on) => `<div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT().filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${on && nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
 function vNotes() {
   if (nView !== 'all') return vCol();
   const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
   const base = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => b.u - a.u);
   const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
-  const FT = [['all', L('전체', 'All')], ['event', L('일정', 'Events')], ['todo', L('할 일', 'To-dos')], ['anniv', L('기념일', 'Anniv.')], ['plain', L('메모', 'Notes')]];
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
   if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
   const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">${viewPills()}<div id="qres">
-  <div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT.filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
+  ${kRow(cnt, true)}`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
   if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
     const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in ' : ''}${dq.label}`) : L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'));
@@ -462,7 +464,7 @@ function vCol() {
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
   const hideT = nView !== 'tag', hideP = nView !== 'per';
-  return `<h1>${L('메모', 'Notes')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}">${viewPills()}<div id="cqres">
+  return `<h1>${L('메모', 'Notes')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}">${viewPills()}${(() => { const b = live(), ks = new Map(b.map(n => [n.id, noteKinds(n)])); return kRow(k => k === 'all' ? b.length : b.filter(n => ks.get(n.id).has(k)).length, false); })()}<div id="cqres">
   ${q && (hideT || !tags.length) && (hideP || !ppl.length) && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
   ${hideT || q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
   ${hideT || q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
@@ -1157,7 +1159,7 @@ document.addEventListener('click', ev => {
     if (inToday) { const n = noteById(id), t = n && MK.read(n.text.split('\n')[+i]).todo; if (t && t.done) pend.add(d.tg); else pend.delete(d.tg); render(); }
     return;
   }
-  if (d.nf) { nFilter = d.nf; render(); return; }
+  if (d.nf) { nFilter = d.nf; nView = 'all'; render(); return; }
   if (d.nv) { nView = nView === d.nv ? 'all' : d.nv; render(); return; }
   if (d.tab) { tab = d.tab; backToCal = null; if (sheetCtx) { sheetCtx = null; sheetShow(false); } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }

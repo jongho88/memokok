@@ -90,7 +90,7 @@ def test_view_pills_switch_and_toggle_back(t):
     assert pg.locator('.tabs [data-tab]').count() == 3 and pg.locator('.tabs [data-tab=col]').count() == 0
     assert pg.locator('.kfilter').count() == 1
     pg.click('[data-nv=tag]'); pg.wait_for_timeout(120)
-    assert pg.locator('.tagcloud button').count() >= 1 and pg.locator('.kfilter').count() == 0
+    assert pg.locator('.tagcloud button').count() >= 1 and pg.locator('.kfilter').count() == 1
     assert pg.get_attribute('.tabs [data-tab=notes]', 'aria-current') == 'page'
     pg.click('[data-nv=per]'); pg.wait_for_timeout(120)
     assert pg.locator('.tagcloud').count() == 0 and pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'true'
