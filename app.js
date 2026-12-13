@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.40';
+const APP_VERSION = '1.17.41';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -475,12 +475,14 @@ function vCol() {
 /* ---------- sheets ---------- */
 // 메모 화면은 '떠 있는 창'이 아니라 페이지 자체로 보여 줘요 (아이폰은 떠 있는 창 안 입력칸에서 첫 터치 커서를 잃어요)
 let sheetY = 0;
+let cmpKeep = ''; try { cmpKeep = localStorage.getItem('memokok.draft') || ''; } catch (e) {}
+const keepDraft = v => { cmpKeep = v; try { v ? localStorage.setItem('memokok.draft', v) : localStorage.removeItem('memokok.draft'); } catch (e) {} };
 function sheetShow(on) {
   const sh = $('#sheet'), root = document.documentElement;
   if (on) { if (sh.hidden) { sheetY = window.scrollY; sh.hidden = false; root.classList.add('shopen'); window.scrollTo(0, 0); } }
   else if (!sh.hidden) { sh.hidden = true; root.classList.remove('shopen'); window.scrollTo(0, sheetY); }
 }
-function openSheet(ctx) { sheetCtx = ctx; wheel = null; sheetShow(true); renderSheet(); window.scrollTo(0, 0); }
+function openSheet(ctx) { sheetCtx = ctx; wheel = null; document.documentElement.classList.toggle('tabson', ctx.type === 'col'); sheetShow(true); renderSheet(); window.scrollTo(0, 0); }
 function closeSheet() { sheetCtx = null; wheel = null; render(); sheetShow(false); }
 // 메모를 지울 때: 메모 페이지가 아래로 툭 떨어져 나가고 뒤의 목록이 드러나요 (동작 줄이기면 바로 닫기)
 function dropSheet() {
@@ -953,7 +955,7 @@ function toast(msg, label, fn, ms = 5000) {
 function saveComposer() {
   const ta = $('#cmp'); const text = ta.value.replace(/\s+$/, ''); if (!text.trim()) { ta.focus(); return; }
   const n = { id: uid(), text, c: Date.now(), u: Date.now(), del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: cmpShare };
-  shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = '';
+  shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = ''; keepDraft('');
   if (backToCal) {
     const ds = r.created.length ? r.created[0].date : backToCal, d = MK.fromYmd(ds);
     backToCal = null; tab = 'cal'; calSel = ds; calAll = false; calM = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -1126,7 +1128,7 @@ function render() {
     return;
   }
   const keep = document.activeElement && ['q', 'cq'].includes(document.activeElement.id) && document.activeElement.id;
-  const draft = $('#cmp') ? $('#cmp').value : '';
+  const draft = $('#cmp') ? $('#cmp').value : cmpKeep; if (draft !== cmpKeep) keepDraft(draft); // 다른 탭에 다녀와도 쓰던 글을 지켜요
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('#fab').hidden = !(tab === 'today' || tab === 'notes');
@@ -1260,7 +1262,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if (!$('#dlg').hidden) $('#dlg').hidden = true; else if (sheetCtx) closeSheet(); }
 });
 document.addEventListener('input', ev => {
-  if (ev.target.id === 'cmp') { cmpFit(/^delete/.test(ev.inputType || '')); cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
+  if (ev.target.id === 'cmp') { keepDraft(ev.target.value); cmpFit(/^delete/.test(ev.inputType || '')); cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
   if (ev.target.id === 'ed') { edFit(/^delete/.test(ev.inputType || '')); /* 지울 때만 줄여요 */ const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
   if (ev.target.id === 'cq') { colQ = ev.target.value; softRender('cqres'); }

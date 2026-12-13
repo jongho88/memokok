@@ -235,3 +235,24 @@ def test_wheel_change_while_editing_updates_text(t):
     pg.click('[data-act=saveEdit]'); pg.wait_for_timeout(300)
     ev = list(t.state(pg)['ev'].values())
     assert ev[0]['date'].endswith('-12-22'), ev
+
+
+def test_composer_draft_survives_tab_switch(t):
+    # 오늘 입력창에 쓰다가 달력·메모에 다녀와도 글이 남아 있어요
+    pg = t.page()
+    pg.fill('#cmp', '내일 3시 치과 예약')
+    t.tab(pg, 'cal'); t.tab(pg, 'notes'); t.tab(pg, 'today')
+    assert pg.input_value('#cmp') == '내일 3시 치과 예약'
+    pg.click('[data-act=saveCmp]'); pg.wait_for_timeout(200)
+    t.tab(pg, 'notes'); t.tab(pg, 'today')
+    assert pg.input_value('#cmp') == ''
+
+
+def test_tabs_stay_on_tag_page(t):
+    # 메모에서 #분류를 눌러 분류 페이지로 가도 아래 메뉴는 그대로 보여요
+    pg = t.page()
+    t.save(pg, '우유 사기 #장보기')
+    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
+    assert not pg.is_visible('.tabs')  # 메모 보기에서는 숨김
+    pg.click('#sheet .nchips [data-tag]'); pg.wait_for_timeout(200)
+    assert pg.is_visible('.tabs')
