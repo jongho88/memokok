@@ -19,8 +19,9 @@ def test_korean_typing_in_search_boxes(t):
     pg = t.page()
     t.save(pg, '교회 회의 #교회')
     t.save(pg, '가게 점검')
-    for tab, sel, res in [('notes', '#q', '#view .note'), ('col', '#cq', '.tagcloud button')]:
+    for tab, sel, res in [('notes', '#q', '#view .note'), ('col', '#q', '.tagcloud button')]:
         t.tab(pg, tab)
+        pg.fill(sel, '')  # 검색창이 하나라 앞에서 쓴 검색어가 남아 있음
         pg.click(sel)
         ime_type(pg, KYOHOE)
         pg.wait_for_timeout(150)

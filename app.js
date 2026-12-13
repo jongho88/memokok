@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.44';
+const APP_VERSION = '1.17.45';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -367,6 +367,8 @@ const grpHead = (k, lab, c, fold, open) => fold
 const FT = () => [['all', L('전체', 'All')], ['event', L('일정', 'Events')], ['todo', L('할 일', 'To-dos')], ['anniv', L('기념일', 'Anniv.')], ['plain', L('메모', 'Notes')]];
 // 종류 칩 줄: 메모 탭에서는 분류·사람 보기에서도 늘 보이게(그때는 아무것도 눌림 아님)
 const kRow = (cnt, on) => `<div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT().filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${on && nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
+// 메모 탭 검색창은 하나: 메모 목록·분류·사람 보기가 같은 검색어를 씀
+const searchBox = () => `<input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">`;
 function vNotes() {
   if (nView !== 'all') return vCol();
   const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
@@ -375,7 +377,7 @@ function vNotes() {
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
   if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
-  const head = `<h1>${L('메모', 'Notes')}</h1><input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">${viewPills()}<div id="qres">
+  const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}<div id="qres">
   ${kRow(cnt, true)}`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
   if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
@@ -441,7 +443,7 @@ function vCal() { const [h, b] = calParts(); return `${h}<div class="calvp"><div
 // 옆 달 한 장 미리 그리기 (넘기는 동안 보이게). 달 상태는 그대로 둬요.
 function calPage(n) { const keep = [calM, calSel, calAll]; moveMonth(n); const b = calParts()[1]; [calM, calSel, calAll] = keep; return b; }
 // 모음: 맨 위 검색(태그·사람 이름, 메모 내용). 태그는 즐겨찾기 먼저, 그다음 최근에 쓴 순서로 10개 + 더 보기.
-let colQ = '', tagsAll = false;
+let tagsAll = false;
 const favTags = () => { try { const a = JSON.parse(localStorage.getItem('memokok.favTags') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 const setFavTags = a => { try { localStorage.setItem('memokok.favTags', JSON.stringify(a)); } catch (e) {} };
 function tagStats() { const m = new Map(); for (const n of live()) for (const g of MK.tags(n.text)) { const r = m.get(g) || { c: 0, u: 0 }; r.c++; r.u = Math.max(r.u, n.u); m.set(g, r); } return m; }
@@ -449,7 +451,7 @@ const TAGS_SHOW = 10;
 const viewPills = () => `<div class="vsw" role="group" aria-label="${L('보기 방식', 'View')}"><button class="g" data-nv="tag" aria-pressed="${nView === 'tag'}"># ${L('분류', 'Tags')}</button><button class="p" data-nv="per" aria-pressed="${nView === 'per'}">@ ${L('사람', 'People')}</button></div>`;
 function vCol() {
   const ppl0 = allPeople(), t = todayD(), st = tagStats(), fav = favTags().filter(g => st.has(g));
-  const raw = colQ.trim(), q = raw.replace(/^[#@]/, '').toLowerCase();
+  const raw = query.trim(), q = raw.replace(/^[#@]/, '').toLowerCase();
   const pRow = ([p, c]) => {
     const evs = evLive().filter(e => e.people.includes(p)).map(e => ({ e, d: nextOcc(e, t, 120) })).filter(x => x.d).sort((a, b) => a.d - b.d);
     const nx = evs[0], ann = evs.find(x => x.e.kind === 'anniv');
@@ -464,7 +466,7 @@ function vCol() {
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
   const hideT = nView !== 'tag', hideP = nView !== 'per';
-  return `<h1>${L('메모', 'Notes')}</h1><input class="search" id="cq" type="search" placeholder="${L('태그·사람·메모 찾기', 'Find tags, people, notes')}" value="${esc(colQ)}">${viewPills()}${(() => { const b = live(), ks = new Map(b.map(n => [n.id, noteKinds(n)])); return kRow(k => k === 'all' ? b.length : b.filter(n => ks.get(n.id).has(k)).length, false); })()}<div id="cqres">
+  return `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}${(() => { const b = live(), ks = new Map(b.map(n => [n.id, noteKinds(n)])); return kRow(k => k === 'all' ? b.length : b.filter(n => ks.get(n.id).has(k)).length, false); })()}<div id="qres">
   ${q && (hideT || !tags.length) && (hideP || !ppl.length) && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
   ${hideT || q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
   ${hideT || q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
@@ -1129,7 +1131,7 @@ function render() {
     else { v.innerHTML = vGate(); gateDemo(); }
     return;
   }
-  const keep = document.activeElement && ['q', 'cq'].includes(document.activeElement.id) && document.activeElement.id;
+  const keep = document.activeElement && ['q'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : cmpKeep; if (draft !== cmpKeep) keepDraft(draft); // 다른 탭에 다녀와도 쓰던 글을 지켜요
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
@@ -1234,7 +1236,7 @@ document.addEventListener('click', ev => {
     case 'allday': { wheel = null; let e = S.ev[el.dataset.id]; if (!e) break; const r = moveEv(e, e.date, e.time || e.endTime ? null : '09:00'); e = r.e; if (!e.time) e.endTime = null; e.manual = true; save(); render(); toast(movedMsg(r)); break; }
     case 'tagsMore': tagsAll = true; render(); break;
     case 'fab': { /* 메모 화면의 + 도 오늘 입력창으로 */ if (tab !== 'today') { tab = 'today'; render(); } window.scrollTo(0, 0); const c = $('#cmp'); if (c) c.focus({ preventScroll: true }); break; }
-    case 'colToNotes': query = colQ.trim(); nView = 'all'; tab = 'notes'; render(); window.scrollTo(0, 0); break;
+    case 'colToNotes': query = query.trim(); nView = 'all'; tab = 'notes'; render(); window.scrollTo(0, 0); break;
     case 'favTag': { const k = sheetCtx && sheetCtx.key; if (!k) break; const f = favTags(), on = f.includes(k);
       setFavTags(on ? f.filter(x => x !== k) : [...f, k]); renderSheet(); render();
       toast(on ? L('즐겨찾기에서 뺐어요.', 'Removed from favorites.') : L('모음 맨 앞에 보여요.', 'Shown first in Browse.')); break; }
@@ -1267,7 +1269,6 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') { keepDraft(ev.target.value); cmpFit(/^delete/.test(ev.inputType || '')); cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
   if (ev.target.id === 'ed') { edFit(/^delete/.test(ev.inputType || '')); /* 지울 때만 줄여요 */ const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
   if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
-  if (ev.target.id === 'cq') { colQ = ev.target.value; softRender('cqres'); }
 });
 
 // 달을 넘기면 아래 일정 목록도 그 달로: 오늘이 있는 달이면 오늘, 아니면 1일 선택

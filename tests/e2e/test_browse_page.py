@@ -48,15 +48,15 @@ def test_search_tags_people_and_notes(t):
     for i in range(6):
         t.save(pg, f'교회 준비 {i}')
     t.tab(pg, 'col')
-    pg.fill('#cq', '#교')
+    pg.fill('#q', '#교')
     pg.wait_for_timeout(150)
     assert tag_names(pg) == ['교회']
-    assert pg.evaluate('document.activeElement.id') == 'cq'
+    assert pg.evaluate('document.activeElement.id') == 'q'
     pg.click('[data-nv=per]')
-    pg.fill('#cq', '민')
+    pg.fill('#q', '민')
     pg.wait_for_timeout(150)
     assert pg.locator('.tagcloud button').count() == 0 and t.texts(pg, '.person .pn')[0].startswith('@민수')
-    pg.fill('#cq', '교회 준비')
+    pg.fill('#q', '교회 준비')
     pg.wait_for_timeout(150)
     assert pg.locator('#view .note').count() == 5 and pg.locator('#view .note mark.hit').count() == 5
     pg.click('[data-act=colToNotes]')
@@ -70,16 +70,16 @@ def test_search_hides_empty_sections(t):
     pg = t.page()
     make_tags(t, pg, 3)
     t.tab(pg, 'col')
-    pg.fill('#cq', '교회')
+    pg.fill('#q', '교회')
     pg.wait_for_timeout(150)
-    txt = pg.inner_text('#cqres')
+    txt = pg.inner_text('#qres')
     assert '#교회' in txt and '맞는' not in txt
-    heads = pg.evaluate("[...document.querySelectorAll('#cqres h2 b')].map(b => b.textContent)")
+    heads = pg.evaluate("[...document.querySelectorAll('#qres h2 b')].map(b => b.textContent)")
     assert '사람' not in heads and '태그' in heads
-    pg.fill('#cq', '없는말')
+    pg.fill('#q', '없는말')
     pg.wait_for_timeout(150)
-    assert pg.evaluate("document.querySelectorAll('#cqres h2').length") == 0
-    assert '찾는 결과가 없어요' in pg.inner_text('#cqres')
+    assert pg.evaluate("document.querySelectorAll('#qres h2').length") == 0
+    assert '찾는 결과가 없어요' in pg.inner_text('#qres')
 
 
 def test_view_pills_switch_and_toggle_back(t):
@@ -96,3 +96,17 @@ def test_view_pills_switch_and_toggle_back(t):
     assert pg.locator('.tagcloud').count() == 0 and pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'true'
     pg.click('[data-nv=per]'); pg.wait_for_timeout(120)
     assert pg.locator('.kfilter').count() == 1 and pg.locator('[data-nv][aria-pressed=true]').count() == 0
+
+
+def test_one_search_box_kept_across_views(t):
+    # 메모 탭 검색창은 하나: 분류·사람 보기로 바꿔도 같은 칸, 같은 검색어
+    pg = t.page()
+    t.save(pg, '교회 준비 #교회 @민수')
+    t.tab(pg, 'notes')
+    assert pg.locator('input.search').count() == 1
+    pg.fill('#q', '교회'); pg.wait_for_timeout(120)
+    pg.click('[data-nv=tag]'); pg.wait_for_timeout(120)
+    assert pg.locator('input.search').count() == 1 and pg.input_value('#q') == '교회'
+    assert pg.locator('.tagcloud button').count() == 1
+    pg.click('[data-nv=tag]'); pg.wait_for_timeout(120)
+    assert pg.input_value('#q') == '교회' and pg.locator('#view .note').count() == 1
