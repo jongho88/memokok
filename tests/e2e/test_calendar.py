@@ -122,6 +122,8 @@ def test_this_week_band_and_past_weeks_dimmed(t):
     assert tw == [f'2026-12-{d:02d}' for d in range(6, 13)], tw  # 12/6(일)~12/12(토)
     pw = pg.evaluate("[...document.querySelectorAll('.day.pw')].map(d => d.dataset.day)")
     assert pw[0] == '2026-11-29' and pw[-1] == '2026-12-05' and len(pw) == 7, pw
+    op = pg.evaluate("getComputedStyle(document.querySelector('.day[data-day=\"2026-12-01\"]')).opacity")
+    assert op == '1', op  # 지난 주 날짜도 흐리게 하지 않음
     band = pg.locator('.wkband').bounding_box()
     d9 = pg.locator('.day[data-day="2026-12-09"]').bounding_box()
     mid = lambda b: b['y'] + b['height'] / 2
