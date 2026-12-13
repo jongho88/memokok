@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.45';
+const APP_VERSION = '1.17.46';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -751,15 +751,12 @@ function wheelDone() {
 function shCol(c) {
   const isT = c.kind === 'tag', key = c.key, t = todayD();
   const evs = evLive().filter(e => (isT ? e.tags : e.people).includes(key));
-  const occ = [];
-  for (let i = 0; i < 60 && occ.length < 12; i++) { const d = MK.addDays(t, i); for (const e of evs) if (MK.Repeat.occurs(e, d)) occ.push({ e, ds: MK.ymd(d) }); }
   const logs = evs.flatMap(e => Object.entries(e.logs).map(([ds, tx]) => ({ e, ds, tx }))).sort((a, b) => b.ds.localeCompare(a.ds));
   const re = new RegExp((isT ? '#' : '@') + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'u');
   const ns = live().filter(n => re.test(n.text)).sort((a, b) => b.u - a.u);
   const isFav = isT && favTags().includes(key);
   return `<div class="sh-top">${backBtn()}<div class="sp"></div>${isT ? `<button class="btn line sm favb" data-act="favTag" aria-pressed="${isFav}"><i class="star" aria-hidden="true"></i>${isFav ? L('즐겨찾기 됨', 'Favorite') : L('즐겨찾기', 'Favorite')}</button>` : ''}</div>
   <h1>${isT ? '#' : '@'}${esc(key)}</h1>
-  <h2><b>${L('다가오는 일정', 'Upcoming')}</b><span>${L('60일', '60 days')}</span></h2>${occ.length ? `<div class="list">${occ.map(o => evRow(o.e, o.ds, { showDay: true })).join('')}</div>` : `<div class="empty">${L('다가오는 일정이 없어요.', 'Nothing upcoming.')}</div>`}
   ${logs.length ? `<h2><b>${L('지난 기록', 'Past logs')}</b></h2>${logs.map(l => `<div class="log"><b>${esc(fmtDay(l.ds))} · ${esc(evTitle(l.e.title))}</b>${esc(l.tx)}</div>`).join('')}` : ''}
   <h2><b>${L('메모', 'Notes')}</b><span>${cnt(ns.length)}</span></h2><div class="list">${ns.map(noteRow).join('')}</div>`;
 }

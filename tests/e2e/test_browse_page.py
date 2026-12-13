@@ -110,3 +110,13 @@ def test_one_search_box_kept_across_views(t):
     assert pg.locator('.tagcloud button').count() == 1
     pg.click('[data-nv=tag]'); pg.wait_for_timeout(120)
     assert pg.input_value('#q') == '교회' and pg.locator('#view .note').count() == 1
+
+
+def test_tag_page_has_no_upcoming_section(t):
+    pg = t.page()
+    t.save(pg, '12/20 병원 #병원')
+    t.tab(pg, 'notes')
+    pg.click('[data-nv=tag]'); pg.wait_for_timeout(120)
+    pg.click('[data-tag="병원"]'); pg.wait_for_timeout(200)
+    txt = pg.inner_text('#sheetIn')
+    assert '다가오는 일정' not in txt and '#병원' in txt

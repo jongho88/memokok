@@ -1,17 +1,16 @@
 # 모음(사람·태그) 화면, 테마, 일정 공유 (가짜 클라우드로 흉내)
 
 
-def test_person_page_lists_upcoming_and_notes(t):
+def test_person_page_lists_notes(t):
+    # 사람·분류 페이지에는 '다가오는 일정' 없이 메모만
     pg = t.page()
     t.save(pg, '12/20일 주일 식사 약속 @김주형 @정성우')
-    t.set_state(pg, "for (const e of Object.values(S.ev)) e.title = '일 주일 식사 약속'")  # 옛 버전 제목
     t.tab(pg, 'per')
     pg.click('[data-per="김주형"]')
     pg.wait_for_timeout(200)
     txt = pg.inner_text('#sheet')
-    assert '@김주형' in txt and '주일 식사 약속' in txt and '12/20(일)' in txt, txt
-    ttl = pg.locator('#sheet .evr .ttl').first.inner_text()
-    assert ttl.split('\n')[-1] == '주일 식사 약속', ttl  # 옛 제목이 고쳐져서 보임
+    assert '@김주형' in txt and '주일 식사 약속' in txt and '다가오는 일정' not in txt, txt
+    assert pg.locator('#sheet .note').count() == 1
 
 
 def test_dark_mode_browse_renders(t):
