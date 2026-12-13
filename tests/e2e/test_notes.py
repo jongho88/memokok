@@ -57,6 +57,15 @@ def test_type_chips_stay_in_tag_view(t):
     assert pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'false'
 
 
+def test_long_title_keeps_time_on_screen(t):
+    pg = t.page()
+    t.save(pg, '1. 메모에서 태그를 선택하면 밑에 있는 메뉴들이 없어짐. 한번더 태그를 선택하면 나타남.\n[ ] 2. 오늘의 입력창에 입력하다가 달력이나 메모로 잠깐 다녀오면 내용이 없어짐.')
+    t.tab(pg, 'notes')
+    r = pg.eval_on_selector('#view .note .h small', 'e => e.getBoundingClientRect().right')
+    w = pg.evaluate('document.documentElement.clientWidth')
+    assert r <= w, (r, w)
+
+
 def test_custom_repeat(t):
     pg = t.page()
     t.save(pg, '에어필터 바꾸기 12월 20일')
