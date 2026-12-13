@@ -262,3 +262,17 @@ def test_past_events_dim_in_calendar(t):
     assert pg.locator('.upc .evr.past').count() == 1
     pg.click('.day[data-day="2026-12-20"]'); pg.wait_for_timeout(150)
     assert pg.locator('.upc .evr.past').count() == 0
+
+
+def test_month_list_puts_past_last(t):
+    # 달력 이달 목록: 오늘·앞으로 먼저, 지난 날은 맨 뒤로
+    pg = t.page()
+    t.save(pg, '12/5 3시 지난 약속')
+    t.save(pg, '12/20 3시 다음 약속')
+    t.save(pg, '12/15 3시 가까운 약속')
+    t.tab(pg, 'cal')
+    rows = t.texts(pg, '.upc .evr')
+    order = [next(k for k in ['지난', '다음', '가까운'] if k in r) for r in rows]
+    assert order == ['가까운', '다음', '지난'], rows
+    labs = t.texts(pg, '.upc .daylab')
+    assert '5' in labs[-1], labs

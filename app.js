@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.46';
+const APP_VERSION = '1.17.47';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -399,6 +399,8 @@ function vNotes() {
   }
   return out + '</div>';
 }
+// 지난 일정은 뒤로 (순서는 그대로 유지)
+const pastLast = (list, done) => [...list.filter(e => !done(e)), ...list.filter(done)];
 function calParts() {
   const t = todayD(); if (!calM) calM = new Date(t.getFullYear(), t.getMonth(), 1); if (!calSel) calSel = MK.ymd(t);
   const start = MK.addDays(calM, -calM.getDay());
@@ -416,16 +418,18 @@ function calParts() {
     cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${tw >= 0 && wk === tw ? 'tw' : tw >= 0 && wk < tw ? 'pw' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span class="dnum">${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
-  let monthList = '', monthN = 0;
+  let monthList = '', monthPast = '', monthN = 0;
   if (calAll) {
     const ms = new Date(calM.getFullYear(), calM.getMonth(), 1), me2 = new Date(calM.getFullYear(), calM.getMonth() + 1, 0);
     const ts = MK.ymd(t);
     for (let d = ms; d <= me2; d = MK.addDays(d, 1)) {
       const ds = MK.ymd(d), list = occOn(d).filter(e => e.repeat !== 'daily' && !(MK.Repeat.isRange(e) && ds !== MK.ymd(MK.fromYmd(e.date) > ms ? MK.fromYmd(e.date) : ms)));
       if (!list.length) continue; monthN += list.length;
-      const isPast = ds < ts;
-      monthList += `<div class="daylab${isPast ? ' past' : ''}">${esc(fullDay(ds))}</div><div class="list">${list.map(e => evRow(e, ds, { past: isPast || (ds === ts && e.time && e.time < nowHM()) })).join('')}</div>`;
+      const isPast = ds < ts, done = e => isPast || (ds === ts && e.time && e.time < nowHM());
+      const row = `<div class="daylab${isPast ? ' past' : ''}">${esc(fullDay(ds))}</div><div class="list">${pastLast(list, done).map(e => evRow(e, ds, { past: done(e) })).join('')}</div>`;
+      if (isPast) monthPast += row; else monthList += row; // 오늘·앞으로 먼저, 지난 날은 맨 뒤로
     }
+    monthList += monthPast;
   }
   const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
   return [`<div class="cal-h"><button class="iconbtn" data-cal="-1" aria-label="${L('이전 달', 'Previous month')}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -434,7 +438,7 @@ function calParts() {
   `<div class="grid">${cells}${tw >= 0 ? `<div class="wkband" style="grid-row:${tw + 1}/${tw + 2};grid-column:1/-1" aria-hidden="true"></div>` : ''}</div>
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
-  ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${evs.map(e => evRow(e, calSel, { past: calSel < MK.ymd(todayD()) || (calSel === MK.ymd(todayD()) && e.time && e.time < nowHM()) })).join('')}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
+  ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${(() => { const done = e => calSel < MK.ymd(todayD()) || (calSel === MK.ymd(todayD()) && e.time && e.time < nowHM()); return pastLast(evs, done).map(e => evRow(e, calSel, { past: done(e) })).join(''); })()}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
   ${!calAll ? `<button class="btn line addday" data-act="addDay">+ ${L('일정 추가', 'Add on this day')}</button>` : ''}
   ${!calAll && made.length ? `<h2><b style="font-weight:400">${(d => LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 메모` : `Notes from ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`];
 }
