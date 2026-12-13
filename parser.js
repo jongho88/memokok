@@ -217,7 +217,7 @@ const MK = (() => {
     let t = line.replace(TODO_RE, '');
     for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
     t = t.replace(TAIL_MARKS, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
-      .replace(/\b(at|on|by)\b/gi, ' ')
+      .replace(/(^|\s)(at|on|by)(?=\s|$)/gi, '$1') // 앞뒤가 띄어쓰기일 때만 (AT&T, on-site 같은 말은 그대로)
       .replace(/\(\s*(?:[일월화수목금토](?:요일)?|(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?)\s*\)/gi, ' ').replace(/\(\s*\)/g, ' ')
       .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();

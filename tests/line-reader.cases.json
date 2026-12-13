@@ -984,6 +984,22 @@
       "body": "Dec 13 (Sun) lunch",
       "tags": [],
       "people": []
+    },
+    {
+      "line": "일요일 AT&T 전화기 딜 알아볼것.",
+      "todo": null,
+      "when": {
+        "date": "2026-12-13",
+        "end": null,
+        "time": null,
+        "repeat": null,
+        "amb": false,
+        "kind": "event"
+      },
+      "title": "AT&T 전화기 딜 알아볼것",
+      "body": "일요일 AT&T 전화기 딜 알아볼것.",
+      "tags": [],
+      "people": []
     }
   ]
 }
