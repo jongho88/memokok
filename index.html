@@ -41,6 +41,13 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .composer textarea::placeholder,.search::placeholder{color:var(--sub);opacity:1}
 /* 입력창: 빠른 입력 칩, 누를 수 있는 일정 칩, 바퀴 */
 .qrow{display:flex;gap:8px;margin-top:10px}.qrow .chip.qk{flex:1;justify-content:center;min-height:36px} /* 빠른 입력 줄: 할 일·분류·사람 */
+/* 할 일·분류·사람·공유·저장을 한 줄에: 알약을 작게 */
+.composer .crow{gap:6px;margin-top:10px}
+.crow .qrow{flex:1;min-width:0;gap:5px;margin:0}
+.crow .qrow .chip.qk{flex:0 1 auto;min-height:34px;padding:0 9px;font-size:13px;white-space:nowrap}
+.crow .share-tg{min-height:34px;padding:0 9px 0 6px;gap:5px;font-size:13px}
+.crow .share-tg i{width:24px;height:14px}.crow .share-tg i::after{width:10px;height:10px}.crow .share-tg[aria-pressed=true] i::after{transform:translateX(10px)}
+.crow .btn{flex:none;min-height:36px;padding:0 14px}
 .chip.qk{display:inline-flex;align-items:center;gap:5px;background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:32px;padding:0 12px;font-weight:600}
 .chip.tap{display:inline-flex;align-items:center;gap:4px;min-height:32px}
 .chip.tap::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);margin-left:3px;opacity:.7}
@@ -440,7 +447,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.17.47"></script>
-<script type="module" src="app.js?v=1.17.47"></script>
+<script src="parser.js?v=1.17.48"></script>
+<script type="module" src="app.js?v=1.17.48"></script>
 </body>
 </html>

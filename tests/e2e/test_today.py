@@ -256,3 +256,22 @@ def test_tabs_stay_on_tag_page(t):
     assert not pg.is_visible('.tabs')  # 메모 보기에서는 숨김
     pg.click('#sheet .nchips [data-tag]'); pg.wait_for_timeout(200)
     assert pg.is_visible('.tabs')
+
+
+def _one_row(pg):
+    tops = pg.evaluate("[...document.querySelectorAll('.crow .qk, .crow .share-tg, .crow [data-act=saveCmp]')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.top + r.height / 2), Math.round(r.right)]; })")
+    w = pg.evaluate('document.documentElement.clientWidth')
+    assert len({tp for tp, _ in tops}) == 1 and max(r for _, r in tops) <= w, (tops, w)
+    return len(tops)
+
+
+def test_quick_pills_and_save_on_one_row(t):
+    # 할 일·분류·사람(·공유)·저장 버튼이 한 줄에
+    for width in (390, 360):
+        pg = t.page(width=width)
+        assert _one_row(pg) == 4
+        if width == 390: pg.screenshot(path='/tmp/crow_plain.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
+    pg = t.page()
+    t.settings(pg); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg); t.tab(pg, 'today')
+    assert _one_row(pg) == 5
+    pg.screenshot(path='/tmp/crow_share.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
