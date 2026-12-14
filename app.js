@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.53';
+const APP_VERSION = '1.17.54';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -217,20 +217,10 @@ function cmpWheelDone() {
   $('#cmpChips').innerHTML = cmpChipsHTML(c.value); c.focus();
 }
 // 일정이 들어 있는 메모의 나머지 줄(장소·준비물 등)을 일정 밑에 그대로 보여 줘요. 다른 일정 줄은 빼요.
-function evDetail(e) {
-  const n = noteById(e.noteId); if (!n) return '';
-  const out = [];
-  for (const line of n.text.split('\n')) {
-    if (!line.trim() || MK.hash(line) === e.key) continue;
-    const r = MK.read(line, new Date(n.c));
-    if (r.when && !r.todo) continue;
-    out.push(r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body || line.trim()));
-  }
-  return out.length ? `<div class="det">${out.join('<br>')}</div>` : '';
-}
-// 메모 화면 일정 카드 제목: 같은 메모의 줄을 쓴 순서대로 (날짜 줄은 제목으로, 다른 일정 줄은 빼고)
-function edtLines(e) {
-  const n = noteById(e.noteId); if (!n) return esc(evTitle(e.title));
+// 일정에 보여줄 줄: 같은 메모의 줄을 쓴 순서대로 (날짜 줄은 제목으로, 다른 일정 줄은 빼고).
+// 첫 줄은 굵은 제목, 나머지는 회색 설명으로 써요 (달력 목록과 메모 화면 일정 카드가 같게).
+function evLines(e) {
+  const n = noteById(e.noteId); if (!n) return [esc(evTitle(e.title))];
   const out = [];
   for (const line of n.text.split('\n')) {
     if (!line.trim()) continue;
@@ -239,8 +229,9 @@ function edtLines(e) {
     if (r.when && !r.todo) continue;
     out.push(r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body || line.trim()));
   }
-  return out.join('<br>') || esc(evTitle(e.title));
+  return out.length ? out : [esc(evTitle(e.title))];
 }
+const evHead = e => { const l = evLines(e); return `<div class="ttl">${l[0]}</div>${l.length > 1 ? `<div class="det">${l.slice(1).join('<br>')}</div>` : ''}`; };
 function evRow(e, ds, opts = {}) {
   const f = fmtT(e.time), past = opts.past, sh = evShared(e);
   const meta = [];
@@ -254,7 +245,7 @@ function evRow(e, ds, opts = {}) {
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
-    <div class="b"><div class="ttl">${esc(evTitle(e.title))}</div>${evDetail(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
+    <div class="b">${evHead(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 // hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
 function noteRow(n, hl) {
@@ -641,7 +632,7 @@ function shNote(c) {
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
-  ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${edtLines(e)}</div>
+  ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${evHead(e)}</div>
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label>${whBtn(e, 'start')}</div>${wheel && wheel.id === e.id && wheel.which === 'start' ? wheelHTML() : ''}
     <div class="edr"><label>${L('끝', 'End')}</label>${whBtn(e, 'end')}</div>${wheel && wheel.id === e.id && wheel.which === 'end' ? wheelHTML() : ''}

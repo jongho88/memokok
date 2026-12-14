@@ -70,8 +70,11 @@ def test_event_card_shows_other_lines(t):
     pg = t.page()
     t.save(pg, '이 종화 장로님 하고 저녁식사\n부부 모임 장소는 일식집 내일 저녁 7시')
     t.open_note(pg, '종화')
-    txt = pg.inner_text('.edc .edt')
-    assert txt.split('\n') == ['이 종화 장로님 하고 저녁식사', '부부 모임 장소는 일식집'], txt
+    assert pg.inner_text('.edc .ttl') == '이 종화 장로님 하고 저녁식사'
+    assert pg.inner_text('.edc .det') == '부부 모임 장소는 일식집'
+    t.close_sheet(pg); t.tab(pg, 'cal')
+    assert pg.inner_text('.evr .ttl') == '이 종화 장로님 하고 저녁식사'
+    assert pg.inner_text('.evr .det') == '부부 모임 장소는 일식집'
 
 
 def test_custom_repeat(t):
