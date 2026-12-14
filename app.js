@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.49';
+const APP_VERSION = '1.17.50';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -290,7 +290,7 @@ function vToday() {
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="4" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
     <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
-    <div class="row crow">${qrowHTML()}${sp.spaceId ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
+    <div class="row crow">${qrowHTML()}${hasSp() ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
   ${ann.length ? `<h2 class="hd hd1"><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `<h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
@@ -483,6 +483,10 @@ function vCol() {
 /* ---------- sheets ---------- */
 // 메모 화면은 '떠 있는 창'이 아니라 페이지 자체로 보여 줘요 (아이폰은 떠 있는 창 안 입력칸에서 첫 터치 커서를 잃어요)
 let sheetY = 0;
+// 일정 공유가 있었는지 기억해 두기: 앱을 열자마자(클라우드 확인 전) 공유 버튼을 다른 버튼과 같이 보여 주려고
+let spHint = false; try { spHint = localStorage.getItem('memokok.sp') === '1'; } catch (e) {}
+const setSpHint = on => { spHint = on; try { on ? localStorage.setItem('memokok.sp', '1') : localStorage.removeItem('memokok.sp'); } catch (e) {} };
+const hasSp = () => !!(sp.spaceId || spHint);
 let cmpKeep = ''; try { cmpKeep = localStorage.getItem('memokok.draft') || ''; } catch (e) {}
 const keepDraft = v => { cmpKeep = v; try { v ? localStorage.setItem('memokok.draft', v) : localStorage.removeItem('memokok.draft'); } catch (e) {} };
 function sheetShow(on) {
@@ -608,7 +612,7 @@ function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
   return edit
     ? `<button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button>`
-    : `${sp.spaceId && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g></svg></button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+    : `${hasSp() && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g></svg></button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
 }
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
@@ -881,8 +885,8 @@ async function showQR() {
 /* ---------- family space (space.js가 데이터/흐름을 맡고, 여기는 화면 문구·버튼만) ---------- */
 const sp = createSpaceModule({
   cloud: Cloud, storage: browserStorage(), user: () => user, me, applyRemote: (list, meta) => store.applyRemote(list, meta), appUrl: () => APP,
-  onAttach() { S.notes.forEach(n => { if (n.shareOn || hasShTag(n.text)) shareRule(n); }); save(); render(); },
-  onDetach() {
+  onAttach() { setSpHint(true); S.notes.forEach(n => { if (n.shareOn || hasShTag(n.text)) shareRule(n); }); save(); render(); },
+  onDetach() { setSpHint(false);
     const mine = n => !n.by || !user || n.by === user.uid;
     for (const n of S.notes.filter(n => n.shared && !mine(n))) dropEv(n.id);
     S.notes = S.notes.filter(n => !(n.shared && !mine(n)));
@@ -1254,7 +1258,7 @@ document.addEventListener('click', ev => {
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'repApply': { const e = S.ev[el.dataset.id]; if (!e) break; const n = parseInt($('#repN').value, 10); if (!(n >= 1)) { $('#repN').focus(); break; } e.repeat = MK.Repeat.make(n, $('#repU').value); e.manual = true; repCustom = null; save(); render(); break; }
     case 'rep': { const e = S.ev[el.dataset.id]; if (!e) break; repCustom = null; e.repeat = el.dataset.v || null; e.manual = true; save(); render(); break; }
-    case 'logout': store.signOut().then(() => location.reload()); break;
+    case 'logout': setSpHint(false); store.signOut().then(() => location.reload()); break;
     case 'delAcct': if (el.dataset.sure) { el.textContent = L('삭제하는 중…', 'Deleting…'); store.deleteAccount().then(() => { location.reload(); }, e => toast(L('계정을 삭제하지 못했어요. 다시 로그인한 뒤 시도해 주세요. (', 'Could not delete the account. Log in again and retry. (') + (e.code || e.message) + ')', null, null, 8000)); } else { el.dataset.sure = 1; el.textContent = L('메모와 계정을 모두 지울까요?', 'Delete all notes and your account?'); unsure(el, L('계정 삭제', 'Delete account')); } break;
     case 'copy': { const tx = $('#expTx'); tx.select(); (navigator.clipboard ? navigator.clipboard.writeText(tx.value) : Promise.reject()).then(() => toast(L('복사했어요.', 'Copied.')), () => toast(L('텍스트를 길게 눌러 직접 복사해 주세요.', 'Press and hold the text to copy it.'))); break; }
     case 'dlgClose': $('#dlg').hidden = true; break;
@@ -1358,7 +1362,7 @@ applyLang();
 { const m = location.hash.match(/^#join-([A-Z0-9]{6,20})$/); if (m) { try { localStorage.setItem('mk.join', m[1]); } catch (e) {} history.replaceState(null, '', location.pathname); } }
 store.start({
   onChange() { S = store.data; user = store.user; authErr = store.authErr || authErr; applySkin(); render(); },
-  onSync(u) { Cloud.getSpaceId(u.uid).then(id => { if (id) sp.attach(id); else if (S.notes.some(n => n.shared)) sp.detach(); }).finally(checkInvite); }
+  onSync(u) { Cloud.getSpaceId(u.uid).then(id => { if (id) { sp.attach(id); return; } if (S.notes.some(n => n.shared)) sp.detach(); if (spHint) { setSpHint(false); render(); } }).finally(checkInvite); }
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 // 새 버전 자동 적용: 아이폰 홈 화면 앱은 다시 열어도 예전 화면이 그대로 이어질 때가 많아서,

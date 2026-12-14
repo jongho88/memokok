@@ -33,6 +33,7 @@ def test_create_invite_and_leave_space(t):
     t.close_sheet(pg)
     t.tab(pg, 'today')
     assert pg.locator('[data-act=cmpShare]').count() == 1  # 공간이 생기면 입력창에 공유 버튼
+    assert pg.evaluate("localStorage.getItem('memokok.sp')") == '1'  # 다음에 열 때 바로 보이게 기억
     t.settings(pg)
     pg.click('[data-act=spInvite]')
     pg.wait_for_timeout(200)
@@ -42,6 +43,7 @@ def test_create_invite_and_leave_space(t):
     pg.click('[data-act=spLeave]')
     pg.wait_for_timeout(200)
     assert pg.locator('[data-act=spCreate]').count() == 1
+    assert pg.evaluate("localStorage.getItem('memokok.sp')") is None
     t.close_sheet(pg)
     t.tab(pg, 'today')
     assert pg.locator('[data-act=cmpShare]').count() == 0
