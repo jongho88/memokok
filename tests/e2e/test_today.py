@@ -275,3 +275,13 @@ def test_quick_pills_and_save_on_one_row(t):
     t.settings(pg); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg); t.tab(pg, 'today')
     assert _one_row(pg) == 5
     pg.screenshot(path='/tmp/crow_share.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
+
+
+def test_composer_four_lines_and_light_hint(t):
+    pg = t.page()
+    assert pg.get_attribute('#cmp', 'rows') == '4'
+    lh = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#cmp')).lineHeight)")
+    assert pg.evaluate("document.querySelector('#cmp').clientHeight") >= lh * 4 - 1
+    pc = pg.evaluate("getComputedStyle(document.querySelector('#cmp'), '::placeholder').color")
+    assert 'rgba' in pc or 'oklab' in pc or 'color(' in pc, pc  # 반투명 = 연하게
+    pg.screenshot(path='/tmp/cmp4.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 360})
