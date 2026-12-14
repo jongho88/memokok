@@ -276,3 +276,11 @@ def test_month_list_puts_past_last(t):
     assert order == ['가까운', '다음', '지난'], rows
     labs = t.texts(pg, '.upc .daylab')
     assert '5' in labs[-1], labs
+
+
+def test_month_title_size(t):
+    pg = t.page()
+    t.save(pg, '12/15 3시 약속')
+    t.tab(pg, 'cal')
+    assert pg.evaluate("getComputedStyle(document.querySelector('.cal-h b')).fontSize") == '27px'
+    pg.screenshot(path='/tmp/calh.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
