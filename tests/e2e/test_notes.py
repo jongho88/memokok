@@ -66,6 +66,14 @@ def test_long_title_keeps_time_on_screen(t):
     assert r <= w, (r, w)
 
 
+def test_event_card_shows_other_lines(t):
+    pg = t.page()
+    t.save(pg, '이 종화 장로님 하고 저녁식사\n부부 모임 장소는 일식집 내일 저녁 7시')
+    t.open_note(pg, '종화')
+    txt = pg.inner_text('.edc')
+    assert '부부 모임 장소는 일식집' in txt and '이 종화 장로님 하고 저녁식사' in txt, txt
+
+
 def test_custom_repeat(t):
     pg = t.page()
     t.save(pg, '에어필터 바꾸기 12월 20일')
