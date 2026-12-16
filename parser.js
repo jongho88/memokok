@@ -166,6 +166,8 @@ const MK = (() => {
     // 날짜를 직접 쓴 경우(12월 25일, 12/25, Dec 25)가 요일보다 먼저예요. 같이 쓴 요일은 제목에서만 빼고,
     // 요일이 날짜와 안 맞으면 "확인 필요"로 표시해요.
     if (!date && (m = hit(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) date = new Date(+m[1], m[2] - 1, +m[3]);
+    // 미국식 월/일/년: 2/17/2027, 2/17/27, 2-17-2027, 2.17.2027 (두 자리 연도는 / 로 쓸 때만)
+    if (!date && (m = hit(/(?<![\d/.:\-])(\d{1,2})(\/)(\d{1,2})\/(\d{4}|\d{2})(?![\d/.:\-])|(?<![\d/.:\-])(\d{1,2})([-.])(\d{1,2})\6(\d{4})(?![\d/.:\-])/))) { const mo = +(m[1] || m[5]), da = +(m[3] || m[7]), y = m[4] || m[8]; if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) date = new Date(y.length === 2 ? 2000 + +y : +y, mo - 1, da); }
     if (!date && (m = hit(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일?/))) date = m[1] ? new Date(+m[1], m[2] - 1, +m[3]) : md(today, m[2] - 1, +m[3]);
     if (!date && (m = hit(/(?<![\d/:])(\d{1,2})\/(\d{1,2})(?![\d/])(?:\s*일(?!\s*요일|욜))?/))) date = md(today, m[1] - 1, +m[2]);
     if (!date && (m = hit(new RegExp('\\b' + MONRE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) date = md(today, ME[m[1].slice(0, 3).toLowerCase()], +m[2]);
@@ -316,10 +318,11 @@ const MK = (() => {
     const c = []; let m;
     const at = (m, rep) => [line.slice(0, m.index) + rep + line.slice(m.index + m[0].length), m.index + rep.length];
     if (p.date === to) {
-      for (const re of [/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/, /(?:\d{4}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일?/, /(?<![\d/:])\d{1,2}\/\d{1,2}(?![\d/])(?:\s*일(?!\s*요일|욜))?/, new RegExp('\\b' + MONRE + '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b', 'i'), new RegExp('\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i'), /(?<![\d월])\d{1,2}\s*일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/, /글피|모레|내일|오늘|tomorrow|today|tonight/i])
+      for (const re of [/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/, /(?<![\d/.:\-])(\d{1,2})(\/)(\d{1,2})\/(\d{4}|\d{2})(?![\d/.:\-])|(?<![\d/.:\-])(\d{1,2})([-.])(\d{1,2})\6(\d{4})(?![\d/.:\-])/, /(?:\d{4}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일?/, /(?<![\d/:])\d{1,2}\/\d{1,2}(?![\d/])(?:\s*일(?!\s*요일|욜))?/, new RegExp('\\b' + MONRE + '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b', 'i'), new RegExp('\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONRE + '\\b', 'i'), /(?<![\d월])\d{1,2}\s*일(?!\s*(?:후|뒤|간|동안|째|요일|마다|에\s*한))/, /글피|모레|내일|오늘|tomorrow|today|tonight/i])
         if ((m = line.match(re))) { c.push([line, m.index + m[0].length]); break; }
       if (!c.length) c.push([line, -1]);
     } else if ((m = line.match(/(\d{4})([-./])(\d{1,2})\2(\d{1,2})/))) { const f = (v, o) => o.length === 2 ? pad(v) : String(v); c.push(at(m, `${Y}${m[2]}${f(M, m[3])}${m[2]}${f(D, m[4])}`)); }
+    else if ((m = line.match(/(?<![\d/.:\-])(\d{1,2})(\/)(\d{1,2})\/(\d{4}|\d{2})(?![\d/.:\-])|(?<![\d/.:\-])(\d{1,2})([-.])(\d{1,2})\6(\d{4})(?![\d/.:\-])/))) { const sep = m[2] || m[6], yl = (m[4] || m[8]).length; c.push(at(m, `${M}${sep}${D}${sep}${yl === 2 ? pad(Y % 100) : Y}`)); }
     else if ((m = line.match(/(?:(\d{4})(\s*)년(\s*))?(\d{1,2})(\s*)월(\s*)(\d{1,2})(\s*일)?/))) {
       const md_ = `${M}${m[5]}월${m[6]}${D}${m[8] || ''}`;
       if (!m[1]) c.push(at(m, md_));

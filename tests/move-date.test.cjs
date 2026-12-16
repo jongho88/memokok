@@ -11,6 +11,9 @@ const check = (line, to, want, ...time) => {
   if (got !== want) { fail++; console.log(`✗ ${JSON.stringify(line)} → ${to} ${time.length ? JSON.stringify(time[0]) : ''}\n   기대: ${JSON.stringify(want)}\n   결과: ${JSON.stringify(got)}`); }
 };
 
+// 미국식 월/일/년
+check('병원 2/17/2027', '2027-02-20', '병원 2/20/2027');
+check('병원 2/17/27', '2027-03-01', '병원 3/1/27');
 // 한국어 "12월 20일"
 check('12월 20일 점심 약속', '2026-12-25', '12월 25일 점심 약속');
 check('12월20일 점심', '2026-12-25', '12월25일 점심');
