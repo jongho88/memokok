@@ -1,0 +1,26 @@
+// 메모 한 개 읽기(MK.readNote) 테스트: node tests/note-reader.test.cjs
+// 날짜만 있는 줄과 시간만 있는 줄은 한 일정으로 묶여요.
+const path = require('path');
+const MK = require(path.join(__dirname, '..', 'parser.js'));
+const NOW = new Date(2026, 11, 15, 11, 50); // 2026-12-15 화요일
+let fail = 0, n = 0;
+const check = (text, want) => {
+  n++; const got = MK.readNote(text, NOW).map(e => [e.when.date, e.when.time, e.title, e.parts.map(p => p.text)]);
+  if (JSON.stringify(got) !== JSON.stringify(want)) { fail++; console.log(`✗ ${JSON.stringify(text)}\n   기대: ${JSON.stringify(want)}\n   결과: ${JSON.stringify(got)}`); }
+};
+// 날짜는 첫 줄, 시간은 둘째 줄 → 일정 하나
+check('이종화 장로님 하고 저녁식사 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시 @이종화',
+  [['2026-12-17', '19:00', '이종화 장로님 하고 저녁식사 부부 모임', ['이종화 장로님 하고 저녁식사 부부 모임', '장소: Kyoto Japanese Restaurant']]]);
+// 순서가 반대여도
+check('저녁 7시\n부부 모임 12월 17일', [['2026-12-17', '19:00', '부부 모임', ['', '부부 모임']]]);
+// 날짜·시간이 한 줄에 다 있으면 그대로
+check('주일 식사 약속 12월 20일 오전 11시\n장소: Hunan Manor', [['2026-12-20', '11:00', '주일 식사 약속', ['주일 식사 약속']]]);
+// 시간이 이미 있는 날짜 줄은 묶지 않아요
+check('회의 12/20 3시\n보고서 1시', [['2026-12-20', '15:00', '회의', ['회의']], ['2026-12-15', '13:00', '보고서', ['보고서']]]);
+// 날짜 줄이 둘이면 시간 줄은 가까운 쪽에
+check('회의 12/20\n발표 12/22\n3시', [['2026-12-20', null, '회의', ['회의']], ['2026-12-22', '15:00', '발표', ['발표', '']]]);
+// 사람은 두 줄에서 모두
+const p = MK.readNote('모임 17일 @김철수\n7시 @이영희', NOW)[0].people;
+n++; if (JSON.stringify(p) !== '["김철수","이영희"]') { fail++; console.log('✗ people', p); }
+console.log(fail ? `${fail}/${n}개 실패` : `${n}개 모두 통과`);
+process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.54';
+const APP_VERSION = '1.17.55';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -71,18 +71,16 @@ const evsOf = id => evByNote().get(id) || [];
 
 function syncNote(n) {
   const created = [], sugg = [], keys = new Set();
-  n.text.split('\n').forEach(line => {
-    const r = MK.read(line, now()), p = r.when;
-    if (r.todo || !p) return;
-    const key = MK.hash(line);
-    if (n.ign.includes(key)) return;
+  for (const x of MK.readNote(n.text, now())) { // 날짜 줄과 시간 줄이 나뉘어 있으면 한 일정으로 묶여 와요
+    const key = x.key, p = x.when;
+    if (n.ign.includes(key)) continue;
     keys.add(key);
     const id = n.id + ':' + key;
     if (!S.ev[id]) {
-      S.ev[id] = { id, noteId: n.id, key, title: r.title, date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: [...r.tags], people: [...r.people], logs: {}, skips: [], manual: false };
+      S.ev[id] = { id, noteId: n.id, key, title: x.title, date: p.date, end: p.end || null, time: p.time, repeat: p.repeat, kind: p.kind, tags: [...x.tags], people: [...x.people], logs: {}, skips: [], manual: false };
       created.push(S.ev[id]);
     }
-  });
+  }
   for (const e of Object.values(S.ev)) if (e.noteId === n.id && !keys.has(e.key)) delete S.ev[e.id];
   bump();
   return { created, sugg };
@@ -92,11 +90,11 @@ function refreshTitles(D = S) {
   let ch = false;
   for (const e of Object.values(D.ev)) {
     const n = D.notes.find(x => x.id === e.noteId); if (!n) continue;
-    const line = n.text.split('\n').find(l => MK.hash(l) === e.key); if (line == null) continue;
-    const r = MK.read(line, new Date(n.c));
+    const hs = n.text.split('\n').map(MK.hash); if (!e.key.split('+').every(h => hs.includes(h))) continue;
+    const r = MK.readNote(n.text, new Date(n.c)).find(x => x.key === e.key);
     // 읽기 규칙이 바뀌어 더는 날짜가 아닌 줄("Pho Today에서")에서 자동으로 생긴 일정은 지워요. 직접 고쳤거나 기록이 있으면 둬요.
-    if (!r.when && !r.todo && !e.manual && !Object.keys(e.logs || {}).length) { delete D.ev[e.id]; ch = true; continue; }
-    if (!r.when || r.todo) continue;
+    if (!r && !e.manual && !Object.keys(e.logs || {}).length) { delete D.ev[e.id]; ch = true; continue; }
+    if (!r) continue;
     if (r.title !== e.title || JSON.stringify(r.tags) !== JSON.stringify(e.tags) || JSON.stringify(r.people) !== JSON.stringify(e.people)) { e.title = r.title; e.tags = [...r.tags]; e.people = [...r.people]; ch = true; }
   }
   return ch;
@@ -148,12 +146,14 @@ function allTags() { const m = {}; for (const n of live()) for (const t of MK.ta
 function allPeople() { const m = {}; for (const n of live()) for (const p of MK.people(n.text)) m[p] = (m[p] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1]); }
 
 /* ---------- pieces ---------- */
-function chipsFor(text, base, tap) {
-  const out = [];
+function chipsFor(text, base, tap, nid) {
+  const out = [], b = base || now(), evs = new Map(MK.readNote(text, b).map(x => [x.li, x]));
   text.split('\n').forEach((line, li) => {
-    const r = MK.read(line, base || now()), p = r.when;
+    const r = MK.read(line, b), x = evs.get(li), s = x && nid && S.ev[nid + ':' + x.key];
+    // 일정 칩은 묶인 일정 하나에 하나. 저장된 일정이 있으면 그 날짜·시간(직접 고친 것 포함)을 보여줘요
+    const p = !x ? r.when : s ? { ...x.when, date: s.date, end: s.end, time: s.time, repeat: s.repeat, kind: s.kind } : x.when;
     if (r.todo) { if (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim()) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
-    if (!p) return;
+    if (!x) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
     const body = false ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = 'chip ev';
     // 입력창에서는 일정 칩을 누르면 바퀴로 날짜·시간을 고쳐요
@@ -193,10 +193,10 @@ const CMPW = '__cmp';
 let cmpEv = null;
 function cmpWheelOpen(li) {
   const c = $('#cmp'); if (!c) return;
-  const line = c.value.split('\n')[li], p = line && MK.read(line, now()).when; if (!p) return;
+  const x = MK.readNote(c.value, now()).find(y => y.li === li), p = x && x.when; if (!p) return;
   if (wheel && wheel.id === CMPW && wheel.ln === li) { cmpWheelClose(); return; }
   cmpEv = { id: CMPW, date: p.date, time: p.time || null, end: null, endTime: null };
-  wheelOpen(cmpEv, 'start'); wheel.ln = li;
+  wheelOpen(cmpEv, 'start'); wheel.ln = li; wheel.ti = x.ti;
   $('#cmpChips').innerHTML = cmpChipsHTML(c.value);
   const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit();
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -210,10 +210,10 @@ function cmpWheelDone() {
   document.querySelectorAll('#cmpWheel .wc').forEach(wheelRead);
   const w = wheel, c = $('#cmp'); if (!w || !c) return cmpWheelClose();
   const lines = c.value.split('\n'), t = w.timed ? whTime(w) : null;
-  const nl = MK.moveDate(lines[w.ln], w.d, now(), t, { rel: true });
+  const nl = rewriteLines(lines, w.ln, w.ti, w.d, t, { rel: true });
   cmpWheelClose();
   if (!nl) { toast(L('글에서 날짜를 바꾸기 어려워요. 직접 고쳐 주세요.', "Couldn't change the date in the text. Please edit it directly.")); return; }
-  lines[w.ln] = nl; c.value = lines.join('\n'); cmpFit(true);
+  c.value = nl.join('\n'); cmpFit(true);
   $('#cmpChips').innerHTML = cmpChipsHTML(c.value); c.focus();
 }
 // 일정이 들어 있는 메모의 나머지 줄(장소·준비물 등)을 일정 밑에 그대로 보여 줘요. 다른 일정 줄은 빼요.
@@ -221,14 +221,18 @@ function cmpWheelDone() {
 // 첫 줄은 굵은 제목, 나머지는 회색 설명으로 써요 (달력 목록과 메모 화면 일정 카드가 같게).
 function evLines(e) {
   const n = noteById(e.noteId); if (!n) return [esc(evTitle(e.title))];
+  const xs = MK.readNote(n.text, new Date(n.c)), me = xs.find(x => x.key === e.key), hs = e.key.split('+');
+  const mine = new Map(me ? me.parts.map(p => [p.i, p.text]) : []), other = new Set();
+  for (const x of xs) if (x !== me) x.parts.forEach(p => other.add(p.i));
   const out = [];
-  for (const line of n.text.split('\n')) {
-    if (!line.trim()) continue;
-    if (MK.hash(line) === e.key) { out.push(esc(evTitle(e.title))); continue; }
+  n.text.split('\n').forEach((line, i) => {
+    if (!line.trim()) return;
+    if (mine.has(i)) { const t = mine.get(i); if (t) out.push(esc(evTitle(t))); return; }
+    if (!me && hs.includes(MK.hash(line))) { out.push(esc(evTitle(e.title))); return; } // 직접 고친 일정인데 글은 더는 날짜가 아닐 때
+    if (other.has(i)) return; // 다른 일정의 줄
     const r = MK.read(line, new Date(n.c));
-    if (r.when && !r.todo) continue;
     out.push(r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${esc(r.body)}</span>` : esc(r.body || line.trim()));
-  }
+  });
   return out.length ? out : [esc(evTitle(e.title))];
 }
 const evHead = e => { const l = evLines(e); return `<div class="ttl">${l[0]}</div>${l.length > 1 ? `<div class="det">${l.slice(1).join('<br>')}</div>` : ''}`; };
@@ -550,7 +554,7 @@ function renderSheet() {
       const n = noteById(c.id);
       // 수정 중에 바퀴로 일정 날짜·시간을 바꾸면 메모 글이 바뀌어요. 쓰던 글에도 그 줄 변화를 그대로 옮겨요.
       if (n && c.edBase != null && n.text !== c.edBase) { keep.v = mergeEdit(c.edBase, n.text, keep.v); c.edBase = n.text; }
-      ta.value = keep.v; if (n) $('#edChips').innerHTML = chipsFor(keep.v, new Date(n.c));
+      ta.value = keep.v; if (n) $('#edChips').innerHTML = chipsFor(keep.v, new Date(n.c), false, n.id);
       if (keep.f) { ta.focus({ preventScroll: true }); ta.setSelectionRange(keep.a, keep.z); }
     } else { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
@@ -609,7 +613,7 @@ document.addEventListener('focusin', e => {
   // 투명 칸을 그 자리에서 보이게만 하고(뒤의 글은 높이만 잡아 줌), 버튼·칩은 칸 아래에만 붙여요.
   const wrap = ta.parentNode; $('#sheet .nchips')?.remove();
   ta.id = 'ed'; ta.classList.add('live'); ta.setAttribute('aria-label', L('메모 내용', 'Note text'));
-  wrap.insertAdjacentHTML('afterend', `${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`);
+  wrap.insertAdjacentHTML('afterend', `${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`);
   if (pos != null) ta.setSelectionRange(pos, pos);
 });
 function noteTop(n, edit) {
@@ -626,7 +630,7 @@ function shNote(c) {
   const mine = !(n.by && user && n.by !== user.uid);
   const top = noteTop(n, c.edit);
   return `<div class="sh-top">${backBtn()}</div><div class="nacts">${top}</div>
-  ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c))}</div>`
+  ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`
     : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" rows="1" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
   ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips nchips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>
@@ -730,13 +734,23 @@ document.addEventListener('scroll', ev => {
 }, true);
 // 일정 날짜·시간을 바꾸면 메모 글의 날짜·시간("12/20 3시")도 같이 고쳐요. time: 생략=그대로, null=종일, "HH:MM".
 // 일정은 메모 줄에 묶여 있어서 글이 바뀌면 새 줄로 옮겨 달아요. 글로 고치기 애매하면 일정만 바꿔요.
+// 날짜 줄+시간 줄로 묶인 일정이면 날짜는 날짜 줄에서, 시간은 시간 줄에서 고쳐요. 고친 줄 목록(못 고치면 null)
+function rewriteLines(lines, i, j, date, t, opt) {
+  const out = [...lines];
+  if (j == null || j < 0) { const x = MK.moveDate(lines[i], date, now(), t, opt); if (!x) return null; out[i] = x; return out; }
+  if (!t) return null; // 묶인 일정을 종일로 바꾸는 건 글로 고치기 애매해요
+  const tw = MK.read(lines[j], now()).when; if (!tw) return null;
+  const a = MK.moveDate(lines[i], date, now(), undefined, opt), b = MK.moveDate(lines[j], tw.date, now(), t);
+  if (!a || !b) return null; out[i] = a; out[j] = b; return out;
+}
 function moveEv(e, date, time) {
   const t = time === undefined ? e.time : time;
-  const n = noteById(e.noteId), lines = n ? n.text.split('\n') : [], i = lines.findIndex(l => MK.hash(l) === e.key);
-  const nl = i >= 0 ? MK.moveDate(lines[i], date, now(), t) : null;
-  if (nl && nl !== lines[i]) {
-    lines[i] = nl; n.text = lines.join('\n'); n.u = Date.now();
-    const key = MK.hash(nl), id = n.id + ':' + key;
+  const n = noteById(e.noteId), lines = n ? n.text.split('\n') : [], [h1, h2] = e.key.split('+');
+  const i = lines.findIndex(l => MK.hash(l) === h1), j = h2 ? lines.findIndex(l => MK.hash(l) === h2) : -1;
+  const nl = i >= 0 && (!h2 || j >= 0) ? rewriteLines(lines, i, j, date, t) : null;
+  if (nl && nl.join('\n') !== lines.join('\n')) {
+    n.text = nl.join('\n'); n.u = Date.now();
+    const key = h2 ? MK.hash(nl[i]) + '+' + MK.hash(nl[j]) : MK.hash(nl[i]), id = n.id + ':' + key;
     delete S.ev[e.id]; S.ev[id] = { ...e, id, key, date, time: t };
     n.acc = n.acc.map(x => x === e.key ? key : x);
     bump(); return { e: S.ev[id], rewrote: true };
@@ -1276,7 +1290,7 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('input', ev => {
   if (ev.target.id === 'cmp') { keepDraft(ev.target.value); cmpFit(/^delete/.test(ev.inputType || '')); cmpWheelClose(); $('#cmpChips').innerHTML = cmpChipsHTML(ev.target.value); }
-  if (ev.target.id === 'ed') { edFit(/^delete/.test(ev.inputType || '')); /* 지울 때만 줄여요 */ const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c)); }
+  if (ev.target.id === 'ed') { edFit(/^delete/.test(ev.inputType || '')); /* 지울 때만 줄여요 */ const n = noteById(sheetCtx.id); $('#edChips').innerHTML = chipsFor(ev.target.value, new Date(n.c), false, n.id); }
   if (ev.target.id === 'q') { query = ev.target.value; softRender('qres'); }
 });
 

@@ -77,6 +77,18 @@ def test_event_card_shows_other_lines(t):
     assert pg.inner_text('.evr .det') == '부부 모임 장소는 일식집'
 
 
+def test_date_line_and_time_line_make_one_event(t):
+    pg = t.page()
+    t.save(pg, '이종화 장로님 하고 저녁식사 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시 @이종화')
+    evs = list(t.state(pg)['ev'].values())
+    assert len(evs) == 1, evs
+    assert evs[0]['date'].endswith('-17') and evs[0]['time'] == '19:00', evs[0]
+    t.open_note(pg, '이종화')
+    assert pg.locator('.edc').count() == 1
+    assert pg.inner_text('.edc .ttl') == '이종화 장로님 하고 저녁식사 부부 모임'
+    assert pg.inner_text('.edc .det') == '장소: Kyoto Japanese Restaurant'
+
+
 def test_custom_repeat(t):
     pg = t.page()
     t.save(pg, '에어필터 바꾸기 12월 20일')

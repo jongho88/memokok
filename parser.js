@@ -206,14 +206,16 @@ const MK = (() => {
 
     if (/쯤|\?|아니면|또는|\bor\b|\babout\b|\baround\b|정도|미정|\btbd\b|(요일|욜)이나/i.test(line)) amb = true;
     if (!date && !time && !repeat) return null;
-    if (!date && time) { date = time < `${pad(now.getHours())}:${pad(now.getMinutes())}` ? addDays(today, 1) : today; if (!repeat) amb = true; }
+    let tonly = false;
+    if (!date && time) { tonly = !repeat; date = time < `${pad(now.getHours())}:${pad(now.getMinutes())}` ? addDays(today, 1) : today; if (!repeat) amb = true; }
     if (!date && /^every:/.test(repeat || '')) amb = true;
     if (!date) date = today;
     if (kind === 'anniv' && !repeat) repeat = 'yearly';
-    return { date: ymd(date), end: end ? ymd(end) : null, time, repeat, amb, kind, spans };
+    return { date: ymd(date), end: end ? ymd(end) : null, time, repeat, amb, kind, spans, tonly };
   }
 
-  function title_(line, p) {
+  function title_(line, p) { return strip_(line, p) || (people(line).join(' ')) || '일정'; }
+  function strip_(line, p) {
     let t = line.replace(TODO_RE, '');
     for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
     t = t.replace(TAIL_MARKS, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
@@ -221,7 +223,7 @@ const MK = (() => {
       .replace(/\(\s*(?:[일월화수목금토](?:요일)?|(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?)\s*\)/gi, ' ').replace(/\(\s*\)/g, ' ')
       .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();
-    return t || (people(line).join(' ')) || '일정';
+    return t;
   }
   const tags = s => [...new Set([...s.matchAll(TAG_RE)].map(x => x[1]))];
   const people = s => [...new Set([...s.matchAll(PPL_RE)].map(x => x[1]))];
@@ -345,6 +347,39 @@ const MK = (() => {
     }
     return null;
   }
-  return { read, parse, moveDate, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+  // 메모 한 개 읽기: 일정 목록을 돌려줘요. 한 메모 안에서 날짜만 있는 줄("부부 모임 17일")과
+  // 시간만 있는 줄("장소: Kyoto 7시")은 한 일정으로 묶어요 (날짜 줄에 가장 가까운 시간 줄 하나).
+  //   key   : 일정 열쇠. 혼자면 줄 hash, 묶이면 "날짜줄hash+시간줄hash"
+  //   li/ti : 날짜(주) 줄 번호 / 묶인 시간 줄 번호(-1)
+  //   when  : 날짜는 날짜 줄, 시간은 시간 줄에서
+  //   parts : [{ i, text }] 일정에 속한 줄을 날짜·시간 글자를 빼고 (빈 글자면 '')
+  function readNote(text, now = new Date()) {
+    const lines = (text || '').split('\n'), rs = lines.map(l => read(l, now));
+    const isEv = i => rs[i].when && !rs[i].todo;
+    const D = [], T = [];
+    rs.forEach((r, i) => { if (!isEv(i)) return; const w = r.when;
+      if (w.tonly) T.push(i); else if (!w.time && !w.end) D.push(i); });
+    const pair = new Map(), used = new Set();
+    for (const t of T) {
+      let best = -1;
+      for (const d of D) if (!pair.has(d) && (best < 0 || Math.abs(d - t) < Math.abs(best - t) || (Math.abs(d - t) === Math.abs(best - t) && d < t))) best = d;
+      if (best >= 0) { pair.set(best, t); used.add(t); }
+    }
+    const out = [];
+    rs.forEach((r, i) => {
+      if (!isEv(i) || used.has(i)) return;
+      const t = pair.has(i) ? pair.get(i) : -1;
+      const w = t < 0 ? r.when : { ...r.when, time: rs[t].when.time, spans: [...r.when.spans] };
+      const parts = [{ i, text: strip_(lines[i], r.when) }];
+      if (t >= 0) parts.push({ i: t, text: strip_(lines[t], rs[t].when) });
+      parts.sort((a, b) => a.i - b.i);
+      const own = t < 0 ? r.title : (parts.map(x => x.text).find(Boolean) || [...r.people, ...rs[t].people].join(' ') || '일정');
+      const uniq = a => [...new Set(a)];
+      out.push({ key: t < 0 ? hash(lines[i]) : hash(lines[i]) + '+' + hash(lines[t]), li: i, ti: t, when: w, title: own,
+        tags: uniq([...r.tags, ...(t < 0 ? [] : rs[t].tags)]), people: uniq([...r.people, ...(t < 0 ? [] : rs[t].people)]), parts });
+    });
+    return out;
+  }
+  return { read, readNote, parse, moveDate, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
 })();
 if (typeof module !== 'undefined') module.exports = MK;
