@@ -98,6 +98,7 @@ def test_support_tab_is_right_of_notes(t):
     assert pg.get_attribute('.sup-btn', 'target') == '_blank'
     assert pg.get_attribute('.sup-btn', 'rel') == 'noopener noreferrer'
     assert pg.is_hidden('#fab')
+    assert pg.inner_text('.sup-btn').split('\n') == ['Buy Me a Coffee로', '커피 한 잔 응원하기'], pg.inner_text('.sup-btn')
     assert pg.inner_text('.tabs [data-tab=support] .tl') == '후원'
     assert pg.eval_on_selector('.tabs [data-tab=support] .tl', 'e => getComputedStyle(e).visibility') == 'visible'
     pg.screenshot(path='/home/claude/prev/support-tab.png', full_page=True)

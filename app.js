@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.59';
+const APP_VERSION = '1.17.60';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -469,7 +469,7 @@ function vSupport() {
     <div class="sup-it">${ic(ICO.server)}<div><b>${L('안정적인 운영과 유지보수', 'Stable running and upkeep')}</b><span>${L('서버와 호스팅 비용, 오류 수정, 보안 점검에 사용됩니다.', 'Used for hosting and server costs, bug fixes, and security checks.')}</span></div></div>
     <div class="sup-it">${ic(ICO.spark)}<div><b>${L('실사용 기반 기능 개선', 'Features based on real use')}</b><span>${L('메모콕을 쓰시면서 필요한 기능을 꾸준히 추가합니다.', 'New features are added steadily based on how people actually use MemoKok.')}</span></div></div>
     <div class="sup-it">${ic(ICO.heart)}<div><b>${L('자유로운 응원 방식', 'Support as you like')}</b><span>${L('모든 기능은 후원 여부와 관계없이 무료로 이용할 수 있습니다. 마음이 쓰일 때 커피 한 잔으로 응원해 주시면 큰 힘이 됩니다.', 'Every feature is free whether or not you support. If you feel like it, a coffee is a big help.')}</span></div></div>
-    <a class="sup-btn" href="${SUP_URL}" target="_blank" rel="noopener noreferrer">${ic(ICO.mug)}<span>${L('Buy Me a Coffee로 커피 한 잔 응원하기', 'Buy me a coffee')}</span></a>
+    <a class="sup-btn" href="${SUP_URL}" target="_blank" rel="noopener noreferrer">${ic(ICO.mug)}<span>${L('Buy Me a Coffee로<br>커피 한 잔 응원하기', 'Buy me a coffee')}</span></a>
     <p class="sup-note">${L('외부 사이트(buymeacoffee.com)로 새 창에서 이동합니다.', 'Opens buymeacoffee.com in a new window.')}</p>
   </div>
   <p class="sup-thx">${L('메모콕을 사용해 주셔서 진심으로 감사합니다.', 'Thank you for using MemoKok.')}</p></div>`;
