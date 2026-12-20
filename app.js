@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.58';
+const APP_VERSION = '1.17.59';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -584,7 +584,7 @@ function renderSheet() {
   if (c.type === 'note' && c.edit) edFit(true);
   if (wheel) wheelInit();
 }
-const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') }[tab] || L('뒤로', 'Back'));
+const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse'), support: L('후원', 'Support') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
 const noteRepeats = n => [...new Set(evsOf(n.id).filter(e => e.repeat && e.kind !== 'anniv').map(e => e.repeat))];
 const repChips = n => noteRepeats(n).map(r => `<span class="chip">${esc(rep(r))}</span>`).join('');
@@ -1386,7 +1386,7 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.title = L('MemoKok 메모콕', 'MemoKok');
   const lt = $('#logoT'); if (lt) lt.innerHTML = LANG === 'ko' ? '메모콕 <span class="muted" style="font-weight:500">MemoKok</span>' : 'MemoKok';
-  const names = { today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse') };
+  const names = { today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse'), support: L('후원', 'Support') };
   document.querySelectorAll('.tabs button').forEach(b => { if (b.lastChild) b.lastChild.textContent = names[b.dataset.tab]; });
   const tb = $('.tabs'); if (tb) tb.setAttribute('aria-label', L('메뉴', 'Menu'));
   const v = $('#ver'); if (v) v.setAttribute('aria-label', L('버전', 'Version'));

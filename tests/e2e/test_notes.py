@@ -98,6 +98,8 @@ def test_support_tab_is_right_of_notes(t):
     assert pg.get_attribute('.sup-btn', 'target') == '_blank'
     assert pg.get_attribute('.sup-btn', 'rel') == 'noopener noreferrer'
     assert pg.is_hidden('#fab')
+    assert pg.inner_text('.tabs [data-tab=support] .tl') == '후원'
+    assert pg.eval_on_selector('.tabs [data-tab=support] .tl', 'e => getComputedStyle(e).visibility') == 'visible'
     pg.screenshot(path='/home/claude/prev/support-tab.png', full_page=True)
     pg.evaluate('window.scrollTo(0, document.body.scrollHeight)'); pg.wait_for_timeout(150)
     pg.screenshot(path='/home/claude/prev/support-bottom.png')
