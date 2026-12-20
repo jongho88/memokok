@@ -89,6 +89,20 @@ def test_date_line_and_time_line_make_one_event(t):
     assert pg.inner_text('.edc .det') == '장소: Kyoto Japanese Restaurant'
 
 
+def test_support_tab_is_right_of_notes(t):
+    pg = t.page()
+    tabs = pg.eval_on_selector_all('.tabs button', 'bs => bs.map(b => b.dataset.tab)')
+    assert tabs == ['today', 'cal', 'notes', 'support'], tabs
+    t.tab(pg, 'support')
+    assert pg.locator('.sup-btn').count() == 1
+    assert pg.get_attribute('.sup-btn', 'target') == '_blank'
+    assert pg.get_attribute('.sup-btn', 'rel') == 'noopener noreferrer'
+    assert pg.is_hidden('#fab')
+    pg.screenshot(path='/home/claude/prev/support-tab.png', full_page=True)
+    pg.evaluate('window.scrollTo(0, document.body.scrollHeight)'); pg.wait_for_timeout(150)
+    pg.screenshot(path='/home/claude/prev/support-bottom.png')
+
+
 def test_custom_repeat(t):
     pg = t.page()
     t.save(pg, '에어필터 바꾸기 12월 20일')

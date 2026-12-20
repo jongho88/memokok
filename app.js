@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.57';
+const APP_VERSION = '1.17.58';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -451,6 +451,29 @@ function calParts() {
   ${!calAll && made.length ? `<h2><b style="font-weight:400">${(d => LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 메모` : `Notes from ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`];
 }
 // 달력 화면: 위 제목줄은 그대로, 아래(날짜 칸 + 일정 목록)가 한 장으로 좌우로 넘어가요.
+// 후원 탭: 앱은 모두 무료예요. 마음이 쓰일 때만 커피 한 잔으로 응원받는 곳이에요.
+const SUP_URL = 'https://buymeacoffee.com/jongho88';
+function vSupport() {
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICO = {
+    mug: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2"/><path d="M9 3.5c-.8 1 .8 1.8 0 3M12.5 3.5c-.8 1 .8 1.8 0 3"/>',
+    server: '<rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="14" width="17" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
+    spark: '<path d="M9 4l1.6 3.4L14 9l-3.4 1.6L9 14l-1.6-3.4L4 9l3.4-1.6z"/><path d="M17 13l.8 1.7L19.5 15.5l-1.7.8L17 18l-.8-1.7L14.5 15.5l1.7-.8z"/>',
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  };
+  return `<div class="sup"><div class="sup-card">
+    <div class="sup-ico">${ic(ICO.mug)}</div>
+    <p class="sup-lead">${L('MemoKok은 메모 속 날짜를 달력 일정으로 바꿔 주는 앱입니다. 혼자 쓰는 분도, 가족과 함께 쓰는 분도 부담 없이 쓰실 수 있도록 만들었습니다.', 'MemoKok turns dates written in your notes into calendar events. Built so you can use it alone or share it with family, without worry.')}</p>
+    <div class="sup-hr"></div>
+    <h3>${L('후원은 이렇게 쓰입니다', 'Where support goes')}</h3>
+    <div class="sup-it">${ic(ICO.server)}<div><b>${L('안정적인 운영과 유지보수', 'Stable running and upkeep')}</b><span>${L('서버와 호스팅 비용, 오류 수정, 보안 점검에 사용됩니다.', 'Used for hosting and server costs, bug fixes, and security checks.')}</span></div></div>
+    <div class="sup-it">${ic(ICO.spark)}<div><b>${L('실사용 기반 기능 개선', 'Features based on real use')}</b><span>${L('메모콕을 쓰시면서 필요한 기능을 꾸준히 추가합니다.', 'New features are added steadily based on how people actually use MemoKok.')}</span></div></div>
+    <div class="sup-it">${ic(ICO.heart)}<div><b>${L('자유로운 응원 방식', 'Support as you like')}</b><span>${L('모든 기능은 후원 여부와 관계없이 무료로 이용할 수 있습니다. 마음이 쓰일 때 커피 한 잔으로 응원해 주시면 큰 힘이 됩니다.', 'Every feature is free whether or not you support. If you feel like it, a coffee is a big help.')}</span></div></div>
+    <a class="sup-btn" href="${SUP_URL}" target="_blank" rel="noopener noreferrer">${ic(ICO.mug)}<span>${L('Buy Me a Coffee로 커피 한 잔 응원하기', 'Buy me a coffee')}</span></a>
+    <p class="sup-note">${L('외부 사이트(buymeacoffee.com)로 새 창에서 이동합니다.', 'Opens buymeacoffee.com in a new window.')}</p>
+  </div>
+  <p class="sup-thx">${L('메모콕을 사용해 주셔서 진심으로 감사합니다.', 'Thank you for using MemoKok.')}</p></div>`;
+}
 function vCal() { const [h, b] = calParts(); return `${h}<div class="calvp"><div class="caltr"><div class="calpg">${b}</div></div></div>`; }
 // 옆 달 한 장 미리 그리기 (넘기는 동안 보이게). 달 상태는 그대로 둬요.
 function calPage(n) { const keep = [calM, calSel, calAll]; moveMonth(n); const b = calParts()[1]; [calM, calSel, calAll] = keep; return b; }
@@ -1156,7 +1179,7 @@ function render() {
   }
   const keep = document.activeElement && ['q'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : cmpKeep; if (draft !== cmpKeep) keepDraft(draft); // 다른 탭에 다녀와도 쓰던 글을 지켜요
-  v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : vNotes();
+  v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : tab === 'support' ? vSupport() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('#fab').hidden = !(tab === 'today' || tab === 'notes');
   if ($('#cmp')) {
