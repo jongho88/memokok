@@ -99,11 +99,14 @@ def test_support_tab_is_right_of_notes(t):
     assert pg.get_attribute('.sup-btn', 'rel') == 'noopener noreferrer'
     assert pg.is_hidden('#fab')
     assert pg.inner_text('.sup-btn').split('\n') == ['Buy Me a Coffee로', '커피 한 잔 응원하기'], pg.inner_text('.sup-btn')
+    assert pg.locator('.sup [data-act=kakao]').count() == 1 and pg.locator('.sup-qr svg path').count() == 1
     assert pg.inner_text('.tabs [data-tab=support] .tl') == '후원'
     assert pg.eval_on_selector('.tabs [data-tab=support] .tl', 'e => getComputedStyle(e).visibility') == 'visible'
     pg.screenshot(path='/home/claude/prev/support-tab.png', full_page=True)
     pg.evaluate('window.scrollTo(0, document.body.scrollHeight)'); pg.wait_for_timeout(150)
     pg.screenshot(path='/home/claude/prev/support-bottom.png')
+    pg.query_selector('.sup-share').screenshot(path='/home/claude/prev/support-share.png')
+    pg.query_selector('.sup-qr').screenshot(path='/home/claude/prev/qr.png')
 
 
 def test_custom_repeat(t):
