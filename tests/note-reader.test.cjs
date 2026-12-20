@@ -24,6 +24,12 @@ check('병원 2/17/2027', [['2027-02-17', null, '병원', ['병원']]]);
 check('병원 2/17/27 오후 3시', [['2027-02-17', '15:00', '병원', ['병원']]]);
 check('병원 2-17-2027\n치과 2.18.2027', [['2027-02-17', null, '병원', ['병원']], ['2027-02-18', null, '치과', ['치과']]]);
 check('버전 1.17.55 배포', []);
+// 주소의 #107, 이슈 #12 는 분류가 아니에요. 글자가 있는 #건강 은 분류예요
+const tg = t => MK.tags(t);
+n++; if (JSON.stringify(tg('3900 Park Ave #107, Edison, NJ 08820 X-Ray 폐')) !== '[]') { fail++; console.log('✗ 주소 #107'); }
+n++; if (JSON.stringify(tg('issue #12 fix')) !== '[]') { fail++; console.log('✗ #12'); }
+n++; if (JSON.stringify(tg('병원 #건강 2/17')) !== '["건강"]') { fail++; console.log('✗ #건강'); }
+n++; if (JSON.stringify(tg('A#B')) !== '[]') { fail++; console.log('✗ A#B'); }
 // 사람은 두 줄에서 모두
 const p = MK.readNote('모임 17일 @김철수\n7시 @이영희', NOW)[0].people;
 n++; if (JSON.stringify(p) !== '["김철수","이영희"]') { fail++; console.log('✗ people', p); }
