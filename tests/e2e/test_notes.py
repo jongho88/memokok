@@ -24,37 +24,14 @@ def test_anniversary_with_repeat_word_at_end(t):
     assert (ev['kind'], ev['repeat'], ev['date']) == ('anniv', 'yearly', '2027-04-03'), ev
 
 
-def test_kind_filter_counts_and_english_label(t):
-    pg = t.page()
-    for x in ['12/20 점심', '[ ] 우유 사기', '4/3 생일 @유정', '그냥 메모']:
-        t.save(pg, x)
-    t.tab(pg, 'notes')
-    assert pg.inner_text('.kfilter').replace('\n', ' ') == '전체 4 일정 1 할 일 1 기념일 1 메모 1'
-    pg.click('[data-nf=todo]')
-    pg.wait_for_timeout(100)
-    notes = t.texts(pg, '#view .note')
-    assert len(notes) == 1 and '우유 사기' in notes[0], notes
-    t.blur(pg)
-    pg.click('[data-lang=en]')
-    pg.wait_for_timeout(150)
-    assert 'Anniv. 1' in pg.inner_text('.kfilter').replace('\n', ' ')
-
-
-def test_type_chips_stay_in_tag_view(t):
+def test_no_type_chip_row_in_notes_tab(t):
+    # 메모 탭: 종류 칩 줄(전체·일정·할 일…)은 없음. 분류·사람 보기에서도
     pg = t.page()
     t.save(pg, '[ ] 우유 사기 #장보기 @유정')
     t.tab(pg, 'notes')
-    pg.click('[data-nv=tag]')
-    pg.wait_for_timeout(100)
-    assert pg.is_visible('.kfilter') and pg.is_visible('.vsw') and pg.is_visible('[data-tag]')
-    assert not pg.query_selector('.kfilter [aria-pressed=true]')
-    pg.click('[data-nv=per]')
-    pg.wait_for_timeout(100)
-    assert pg.is_visible('.kfilter') and pg.is_visible('[data-per]')
-    pg.click('[data-nf=todo]')
-    pg.wait_for_timeout(100)
-    assert pg.get_attribute('[data-nf=todo]', 'aria-pressed') == 'true'
-    assert pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'false'
+    assert pg.locator('.kfilter').count() == 0
+    pg.click('[data-nv=tag]'); pg.wait_for_timeout(100)
+    assert pg.locator('.kfilter').count() == 0 and pg.is_visible('[data-tag]')
 
 
 def test_long_title_stays_on_screen(t):
@@ -110,11 +87,13 @@ def test_support_tab_is_right_of_notes(t):
 
 
 def test_note_row_has_no_written_date(t):
-    # 목록 오른쪽의 고친 날짜는 일정 날짜와 헷갈려서 보이지 않아요
+    # 목록 오른쪽에 고친 날짜는 없어요. 일정이 있으면 일정 날짜만
     pg = t.page()
-    t.save(pg, '1/3일 교회 큰비 주차')
+    t.save(pg, '교회 큰비 주차 메모')
+    t.save(pg, '1/3 교회 주차')
     t.tab(pg, 'notes')
-    assert pg.locator('.note .h small').count() == 0
+    assert pg.locator('.note .h small').count() == 1
+    assert '1/3(' in pg.inner_text('.note .h small.nwhen'), pg.inner_text('.note .h small.nwhen')
 
 
 def test_custom_repeat(t):

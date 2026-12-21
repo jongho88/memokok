@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.62';
+const APP_VERSION = '1.17.63';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -252,7 +252,7 @@ function evRow(e, ds, opts = {}) {
     <div class="b">${evHead(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 // hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
-function noteRow(n, hl) {
+function noteRow(n, hl, side) {
   const hre = typeof hl === 'string' && hl.trim() ? new RegExp(esc(hl.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const H = x => hre ? x.replace(hre, m => `<mark class="hit">${m}</mark>`) : x;
   const NL = n.text.split('\n'), RL = NL.map(l => MK.read(l, new Date(n.c))), h = RL[0].body || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
@@ -261,7 +261,7 @@ function noteRow(n, hl) {
   const nevs = evsOf(n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
-  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${isPinned(n) ? '<i class="pinm" aria-hidden="true"></i>' : ''}${H(esc(h))}</span></div>
+  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${isPinned(n) ? '<i class="pinm" aria-hidden="true"></i>' : ''}${H(esc(h))}</span>${typeof side === 'string' ? `<small class="nwhen">${esc(side)}</small>` : ''}</div>
     ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per">@${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {
@@ -313,7 +313,7 @@ function noteKinds(n) {
   if (!k.size) k.add('plain');
   return k;
 }
-// 메모 페이지: 고정 → 이번 주 → 지난 주 → 이번 달 → (지난 달들은 접힘) → 지난 메모(끝난 것, 접힘). 검색하면 한 줄로.
+// 메모 페이지: 고정 → 다가오는 일정 → 할 일 → 메모 → 지난 메모(끝난 것, 접힘). 검색하면 한 줄로.
 const myId = () => user ? user.uid : 'local';
 const isPinned = n => (n.pins || []).includes(myId()); // 고정은 나만 (공유 메모도 내 화면에서만 고정)
 // 끝난 메모: 일정이 다 지났고(반복·기념일 없음) 할 일도 다 체크한 메모. 그냥 메모는 끝나는 게 없어요.
@@ -352,20 +352,26 @@ function noteInDate(n, dq) {
   return !!dq.a && evsOf(n.id).some(e => e.end && e.date <= dq.b && e.end >= dq.a);
 }
 let nOpen = new Set(); // 펼친 묶음 (지난 달들, 지난 메모)
+// 메모 페이지 묶음: 고친 날짜가 아니라 메모의 상태로 — 다가오는 일정 → 할 일 → 메모 (한 메모는 한 곳에만)
+function nextOf(n) { // 이 메모의 다음 일정 날짜 (없으면 null)
+  const t = todayD(); let best = null;
+  for (const e of evsOf(n.id)) { const d = (e.end && e.date < MK.ymd(t) && e.end >= MK.ymd(t)) ? t : nextOcc(e, t); if (d && (!best || d < best)) best = d; }
+  return best ? MK.ymd(best) : null;
+}
 function noteGroups(list) {
-  const t = todayD(), w0 = MK.addDays(t, -t.getDay()), w1 = MK.addDays(w0, -7), m0 = new Date(t.getFullYear(), t.getMonth(), 1);
-  const g = new Map();
+  const up = [], todo = [], plain = [];
   for (const n of list) {
-    const d = new Date(n.u); let k, lab, fixed = true;
-    if (d >= w0) { k = 'w0'; lab = L('이번 주', 'This week'); }
-    else if (d >= w1) { k = 'w1'; lab = L('지난 주', 'Last week'); }
-    else if (d >= m0) { k = 'm0'; lab = L('이번 달', 'Earlier this month'); }
-    else { k = `m-${d.getFullYear()}-${MK.pad(d.getMonth() + 1)}`; fixed = false; const y = d.getFullYear() !== t.getFullYear();
-      lab = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월` : d.toLocaleDateString('en-US', { month: 'long', ...(y ? { year: 'numeric' } : {}) }); }
-    if (!g.has(k)) g.set(k, { k, lab, fixed, ns: [] });
-    g.get(k).ns.push(n);
+    const nx = nextOf(n);
+    if (nx) up.push({ n, nx });
+    else if (n.text.split('\n').some(l => { const t = MK.read(l).todo; return t && !t.done; })) todo.push(n);
+    else plain.push(n);
   }
-  return [...g.values()];
+  up.sort((a, b) => a.nx < b.nx ? -1 : a.nx > b.nx ? 1 : b.n.u - a.n.u);
+  return [
+    { k: 'up', lab: L('다가오는 일정', 'Upcoming'), ns: up.map(x => x.n), side: new Map(up.map(x => [x.n.id, fmtDay(x.nx)])) },
+    { k: 'todo', lab: L('할 일', 'To-dos'), ns: todo },
+    { k: 'plain', lab: L('메모', 'Notes'), ns: plain },
+  ].filter(g => g.ns.length);
 }
 const grpHead = (k, lab, c, fold, open) => fold
   ? `<button class="ngrp" data-act="ngrp" data-k="${k}" aria-expanded="${open}"><b>${esc(lab)}</b><span>${L(c + '개', String(c))}</span><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`
@@ -381,10 +387,9 @@ function vNotes() {
   const base = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => b.u - a.u);
   const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
-  if (nFilter !== 'all' && !cnt(nFilter)) nFilter = 'all';
+  nFilter = 'all'; // 종류 칩 줄은 없앴어요 (묶음이 그 역할을 해요)
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
-  const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}<div id="qres">
-  ${kRow(cnt, true)}`;
+  const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}<div id="qres">`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
   if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
     const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in ' : ''}${dq.label}`) : L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'));
@@ -393,12 +398,10 @@ function vNotes() {
   if (!ns.length) return `${head}<p class="muted">${L('0개의 메모', '0 notes')}</p>${empty}</div>`;
   const pins = ns.filter(isPinned), rest = ns.filter(n => !isPinned(n));
   const done = rest.filter(noteDone), act = rest.filter(n => !noteDone(n));
-  let out = `${head}<p class="muted">${L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'))}</p>`;
+  let out = head;
   if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>`;
-  for (const g of noteGroups(act)) {
-    const open = g.fixed || nOpen.has(g.k);
-    out += grpHead(g.k, g.lab, g.ns.length, !g.fixed, open) + (open ? `<div class="list">${g.ns.map(n => noteRow(n)).join('')}</div>` : '');
-  }
+  for (const g of noteGroups(act))
+    out += grpHead(g.k, g.lab, g.ns.length, false) + `<div class="list">${g.ns.map(n => noteRow(n, '', g.side && g.side.get(n.id))).join('')}</div>`;
   if (done.length) {
     const open = nOpen.has('done');
     out += grpHead('done', L('지난 메모', 'Finished'), done.length, true, open) + (open ? `<p class="muted gsub">${L('일정이 다 지났고 할 일도 다 끝낸 메모예요.', 'All events are past and all to-dos are done.')}</p><div class="list past">${done.map(n => noteRow(n)).join('')}</div>` : '');
@@ -507,7 +510,7 @@ function vCol() {
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
   const hideT = nView !== 'tag', hideP = nView !== 'per';
-  return `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}${(() => { const b = live(), ks = new Map(b.map(n => [n.id, noteKinds(n)])); return kRow(k => k === 'all' ? b.length : b.filter(n => ks.get(n.id).has(k)).length, false); })()}<div id="qres">
+  return `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}<div id="qres">
   ${q && (hideT || !tags.length) && (hideP || !ppl.length) && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
   ${hideT || q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
   ${hideT || q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`

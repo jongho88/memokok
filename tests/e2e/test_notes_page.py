@@ -1,4 +1,4 @@
-# 메모 페이지 정리: 기간별 묶음, 지난 달 접기, 끝난 메모 뒤로, 고정, 검색 형광펜, 날짜로 찾기
+# 메모 페이지 정리: 상태별 묶음(다가오는 일정·할 일·메모), 끝난 메모 뒤로, 고정, 검색 형광펜, 날짜로 찾기
 D = "const D=(y,m,d)=>new Date(y,m-1,d,10).getTime();"
 
 
@@ -18,18 +18,20 @@ def heads(pg):
     return pg.evaluate("[...document.querySelectorAll('.ngrp')].map(h => h.querySelector('b').textContent + '·' + h.querySelector('span').textContent + (h.getAttribute('aria-expanded') === 'false' ? '·접힘' : ''))")
 
 
-def test_groups_by_period_with_old_months_folded(t):
+def test_groups_by_state_not_edit_date(t):
     pg = t.page()
     seed(t, pg)
-    assert heads(pg) == ['이번 주·2개', '지난 주·1개', '11월·2개·접힘', '2025년 12월·1개·접힘', '지난 메모·2개·접힘'], heads(pg)
-    assert pg.locator('#view .note').count() == 3  # 접힌 묶음은 그리지 않음
-    pg.click('.ngrp[data-k="m-2026-11"]')
-    pg.wait_for_timeout(100)
-    assert pg.locator('#view .note').count() == 5
-    assert '은행 서류' in pg.inner_text('#view')
     t.tab(pg, 'today')
+    t.save(pg, '12/24 성탄 예배')
+    t.save(pg, '12/15 병원')  # 오늘(12/9)보다 뒤 → 다가오는 일정, 가까운 날짜가 위
     t.tab(pg, 'notes')
-    assert pg.get_attribute('.ngrp[data-k="m-2026-11"]', 'aria-expanded') == 'true'  # 펼친 건 그대로
+    assert heads(pg) == ['다가오는 일정·2개', '할 일·1개', '메모·5개', '지난 메모·2개·접힘'], heads(pg)
+    up = pg.evaluate("[...document.querySelectorAll('.ngrp')][0].nextElementSibling.innerText")
+    assert up.index('병원') < up.index('성탄'), up
+    assert '12/15(화)' in up and '12/24(목)' in up, up  # 오른쪽은 일정 날짜
+    assert '은행 서류' in pg.evaluate("[...document.querySelectorAll('.ngrp')][1].nextElementSibling.innerText")
+    assert pg.locator('.ngrp[aria-expanded]').count() == 1  # 접히는 건 지난 메모뿐
+    pg.screenshot(path='/home/claude/prev/notes-layout.png', full_page=True)
 
 
 def test_finished_notes_go_to_bottom(t):
@@ -46,7 +48,6 @@ def test_finished_notes_go_to_bottom(t):
 def test_pin_moves_note_to_top_and_is_personal(t):
     pg = t.page()
     seed(t, pg)
-    pg.click('.ngrp[data-k="m-2026-11"]')
     t.open_note(pg, '가게 점검')
     pg.click('[data-act=pin]')
     pg.wait_for_timeout(150)

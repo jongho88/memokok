@@ -56,7 +56,7 @@ def test_edit_to_todo_then_trash_and_undo(t):
     pg.click('[data-act=saveEdit]')
     pg.wait_for_timeout(150)
     t.close_sheet(pg)
-    assert '할 일 1' in pg.inner_text('.kfilter')
+    assert pg.locator('.ngrp[data-k=todo], .ngrp').count() >= 1 and '할 일' in pg.inner_text('#view')
     t.tab(pg, 'today')
     assert t.texts(pg, '.todo .tx') == ['치과 예약 전화']
     assert pg.locator('.evr').count() == 0  # 할 일로 바뀌면 일정에서 빠짐
