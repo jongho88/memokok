@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.63';
+const APP_VERSION = '1.17.64';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -313,7 +313,7 @@ function noteKinds(n) {
   if (!k.size) k.add('plain');
   return k;
 }
-// 메모 페이지: 고정 → 다가오는 일정 → 할 일 → 메모 → 지난 메모(끝난 것, 접힘). 검색하면 한 줄로.
+// 메모 페이지: 고정 → 할 일 → 다가오는 일정 → 메모 → 지난 메모(끝난 것, 접힘). 검색하면 한 줄로.
 const myId = () => user ? user.uid : 'local';
 const isPinned = n => (n.pins || []).includes(myId()); // 고정은 나만 (공유 메모도 내 화면에서만 고정)
 // 끝난 메모: 일정이 다 지났고(반복·기념일 없음) 할 일도 다 체크한 메모. 그냥 메모는 끝나는 게 없어요.
@@ -352,7 +352,7 @@ function noteInDate(n, dq) {
   return !!dq.a && evsOf(n.id).some(e => e.end && e.date <= dq.b && e.end >= dq.a);
 }
 let nOpen = new Set(); // 펼친 묶음 (지난 달들, 지난 메모)
-// 메모 페이지 묶음: 고친 날짜가 아니라 메모의 상태로 — 다가오는 일정 → 할 일 → 메모 (한 메모는 한 곳에만)
+// 메모 페이지 묶음: 고친 날짜가 아니라 메모의 상태로 — 할 일 → 다가오는 일정 → 메모 (한 메모는 한 곳에만, 위쪽 묶음 먼저)
 function nextOf(n) { // 이 메모의 다음 일정 날짜 (없으면 null)
   const t = todayD(); let best = null;
   for (const e of evsOf(n.id)) { const d = (e.end && e.date < MK.ymd(t) && e.end >= MK.ymd(t)) ? t : nextOcc(e, t); if (d && (!best || d < best)) best = d; }
@@ -362,14 +362,14 @@ function noteGroups(list) {
   const up = [], todo = [], plain = [];
   for (const n of list) {
     const nx = nextOf(n);
-    if (nx) up.push({ n, nx });
-    else if (n.text.split('\n').some(l => { const t = MK.read(l).todo; return t && !t.done; })) todo.push(n);
+    if (n.text.split('\n').some(l => { const t = MK.read(l).todo; return t && !t.done; })) todo.push(n);
+    else if (nx) up.push({ n, nx });
     else plain.push(n);
   }
   up.sort((a, b) => a.nx < b.nx ? -1 : a.nx > b.nx ? 1 : b.n.u - a.n.u);
   return [
-    { k: 'up', lab: L('다가오는 일정', 'Upcoming'), ns: up.map(x => x.n), side: new Map(up.map(x => [x.n.id, fmtDay(x.nx)])) },
     { k: 'todo', lab: L('할 일', 'To-dos'), ns: todo },
+    { k: 'up', lab: L('다가오는 일정', 'Upcoming'), ns: up.map(x => x.n), side: new Map(up.map(x => [x.n.id, fmtDay(x.nx)])) },
     { k: 'plain', lab: L('메모', 'Notes'), ns: plain },
   ].filter(g => g.ns.length);
 }

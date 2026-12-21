@@ -25,11 +25,11 @@ def test_groups_by_state_not_edit_date(t):
     t.save(pg, '12/24 성탄 예배')
     t.save(pg, '12/15 병원')  # 오늘(12/9)보다 뒤 → 다가오는 일정, 가까운 날짜가 위
     t.tab(pg, 'notes')
-    assert heads(pg) == ['다가오는 일정·2개', '할 일·1개', '메모·5개', '지난 메모·2개·접힘'], heads(pg)
-    up = pg.evaluate("[...document.querySelectorAll('.ngrp')][0].nextElementSibling.innerText")
+    assert heads(pg) == ['할 일·1개', '다가오는 일정·2개', '메모·5개', '지난 메모·2개·접힘'], heads(pg)
+    up = pg.evaluate("[...document.querySelectorAll('.ngrp')][1].nextElementSibling.innerText")
     assert up.index('병원') < up.index('성탄'), up
     assert '12/15(화)' in up and '12/24(목)' in up, up  # 오른쪽은 일정 날짜
-    assert '은행 서류' in pg.evaluate("[...document.querySelectorAll('.ngrp')][1].nextElementSibling.innerText")
+    assert '은행 서류' in pg.evaluate("[...document.querySelectorAll('.ngrp')][0].nextElementSibling.innerText")
     assert pg.locator('.ngrp[aria-expanded]').count() == 1  # 접히는 건 지난 메모뿐
     pg.screenshot(path='/home/claude/prev/notes-layout.png', full_page=True)
 
