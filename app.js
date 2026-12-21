@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.61';
+const APP_VERSION = '1.17.62';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -258,12 +258,10 @@ function noteRow(n, hl) {
   const NL = n.text.split('\n'), RL = NL.map(l => MK.read(l, new Date(n.c))), h = RL[0].body || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
   const isDone = l => { const t = MK.read(l).todo; return !!(t && t.done); };
   const rest = RL.slice(1).map(r => r.todo ? `<span class="${r.todo.done ? 'dn' : ''}">${r.todo.done ? '☑' : '☐'} ${H(esc(r.body))}</span>` : H(esc(r.body))).join(' ');
-  const d = new Date(n.u), sameDay = MK.ymd(d) === MK.ymd(now());
-  const when = sameDay ? (LANG === 'ko' ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : tLabel(`${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}`)) : (LANG === 'ko' ? `${d.getMonth() + 1}월${d.getDate()}일` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
   const nevs = evsOf(n.id), nev = nevs.length;
   const dot = nev ? `<i class="ndot ${isShared(n) ? 'shd' : nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
   const shc = isShared(n) ? `<span class="chip shc"><b class="ini">${esc(initialOf(n.by))}</b>${L('공유', 'Shared')}</span>` : '';
-  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${isPinned(n) ? '<i class="pinm" aria-hidden="true"></i>' : ''}${H(esc(h))}</span><small>${when}</small></div>
+  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${isPinned(n) ? '<i class="pinm" aria-hidden="true"></i>' : ''}${H(esc(h))}</span></div>
     ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${shc}${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per">@${esc(t)}</span>`).join('')}</div></button>`;
 }
 function todoRow(t) {

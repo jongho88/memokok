@@ -57,11 +57,11 @@ def test_type_chips_stay_in_tag_view(t):
     assert pg.get_attribute('[data-nv=per]', 'aria-pressed') == 'false'
 
 
-def test_long_title_keeps_time_on_screen(t):
+def test_long_title_stays_on_screen(t):
     pg = t.page()
     t.save(pg, '1. 메모에서 태그를 선택하면 밑에 있는 메뉴들이 없어짐. 한번더 태그를 선택하면 나타남.\n[ ] 2. 오늘의 입력창에 입력하다가 달력이나 메모로 잠깐 다녀오면 내용이 없어짐.')
     t.tab(pg, 'notes')
-    r = pg.eval_on_selector('#view .note .h small', 'e => e.getBoundingClientRect().right')
+    r = pg.eval_on_selector('#view .note .h .nt', 'e => e.getBoundingClientRect().right')
     w = pg.evaluate('document.documentElement.clientWidth')
     assert r <= w, (r, w)
 
@@ -107,6 +107,14 @@ def test_support_tab_is_right_of_notes(t):
     pg.screenshot(path='/home/claude/prev/support-bottom.png')
     pg.query_selector('.sup-share').screenshot(path='/home/claude/prev/support-share.png')
     pg.query_selector('.sup-qr').screenshot(path='/home/claude/prev/qr.png')
+
+
+def test_note_row_has_no_written_date(t):
+    # 목록 오른쪽의 고친 날짜는 일정 날짜와 헷갈려서 보이지 않아요
+    pg = t.page()
+    t.save(pg, '1/3일 교회 큰비 주차')
+    t.tab(pg, 'notes')
+    assert pg.locator('.note .h small').count() == 0
 
 
 def test_custom_repeat(t):
