@@ -56,7 +56,7 @@ def test_edit_to_todo_then_trash_and_undo(t):
     pg.click('[data-act=saveEdit]')
     pg.wait_for_timeout(150)
     t.close_sheet(pg)
-    assert pg.locator('.ngrp[data-k=todo], .ngrp').count() >= 1 and '할 일' in pg.inner_text('#view')
+    assert t.texts(pg, '#view .todo .tx') == ['치과 예약 전화'], pg.inner_text('#view')
     t.tab(pg, 'today')
     assert t.texts(pg, '.todo .tx') == ['치과 예약 전화']
     assert pg.locator('.evr').count() == 0  # 할 일로 바뀌면 일정에서 빠짐
@@ -65,10 +65,10 @@ def test_edit_to_todo_then_trash_and_undo(t):
     assert '삭제할까요' in pg.inner_text('[data-act=trash]')
     pg.click('[data-act=trash]')
     pg.wait_for_timeout(150)
-    assert pg.locator('#view .note').count() == 0
+    assert pg.locator('#view .todo').count() == 0
     pg.click('#toast button')
     pg.wait_for_timeout(150)
-    assert pg.locator('#view .note').count() == 1
+    assert pg.locator('#view .todo').count() == 1  # 할 일 메모는 할 일 줄로 보여요
 
 
 def test_trash_confirm_resets_after_4s(t):

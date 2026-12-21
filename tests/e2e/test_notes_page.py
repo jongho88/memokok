@@ -29,9 +29,30 @@ def test_groups_by_state_not_edit_date(t):
     up = pg.evaluate("[...document.querySelectorAll('.ngrp')][1].nextElementSibling.innerText")
     assert up.index('병원') < up.index('성탄'), up
     assert '12/15(화)' in up and '12/24(목)' in up, up  # 오른쪽은 일정 날짜
-    assert '은행 서류' in pg.evaluate("[...document.querySelectorAll('.ngrp')][0].nextElementSibling.innerText")
+    assert t.texts(pg, '.ngrp + .list .todo .tx') == ['은행 서류']  # 할 일은 오늘 화면처럼 체크 줄로
     assert pg.locator('.ngrp[aria-expanded]').count() == 1  # 접히는 건 지난 메모뿐
     pg.screenshot(path='/home/claude/prev/notes-layout.png', full_page=True)
+
+
+def test_upcoming_shows_one_month_rest_folded(t):
+    pg = t.page()
+    t.save(pg, '12/20 회의')
+    t.save(pg, '1/16 생일 파티')  # 한 달 넘음 → 접힘, 내년이라 27년
+    t.tab(pg, 'notes')
+    v = pg.inner_text('#view')
+    assert '회의' in v and '생일 파티' not in v, v
+    pg.click('[data-k=uplater]'); pg.wait_for_timeout(100)
+    assert '1/16(토) 27년' in pg.inner_text('#view'), pg.inner_text('#view')
+
+
+def test_todo_group_checks_like_today(t):
+    pg = t.page()
+    t.save(pg, '[ ] 우유 사기')
+    t.tab(pg, 'notes')
+    pg.click('.todo .cb'); pg.wait_for_timeout(120)
+    assert pg.locator('.todo.pend').count() == 1  # 확인 누를 때까지 남음
+    pg.click('.todo .okb'); pg.wait_for_timeout(120)
+    assert pg.locator('.todo').count() == 0
 
 
 def test_finished_notes_go_to_bottom(t):

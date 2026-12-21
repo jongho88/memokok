@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.64';
+const APP_VERSION = '1.17.65';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -358,6 +358,13 @@ function nextOf(n) { // 이 메모의 다음 일정 날짜 (없으면 null)
   for (const e of evsOf(n.id)) { const d = (e.end && e.date < MK.ymd(t) && e.end >= MK.ymd(t)) ? t : nextOcc(e, t); if (d && (!best || d < best)) best = d; }
   return best ? MK.ymd(best) : null;
 }
+// 다가오는 일정 날짜: 오늘·내일, 아니면 1/16(토), 올해가 아니면 뒤에 27년
+function upDay(s) {
+  const d = MK.fromYmd(s), diff = Math.round((d - todayD()) / 864e5);
+  if (diff === 0) return L('오늘', 'Today'); if (diff === 1) return L('내일', 'Tomorrow');
+  const yy = d.getFullYear() !== todayD().getFullYear() ? String(d.getFullYear()).slice(2) : '';
+  return LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()}(${WDS()[d.getDay()]})${yy ? ` ${yy}년` : ''}` : `${WDS()[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}${yy ? ` '${yy}` : ''}`;
+}
 function noteGroups(list) {
   const up = [], todo = [], plain = [];
   for (const n of list) {
@@ -369,7 +376,7 @@ function noteGroups(list) {
   up.sort((a, b) => a.nx < b.nx ? -1 : a.nx > b.nx ? 1 : b.n.u - a.n.u);
   return [
     { k: 'todo', lab: L('할 일', 'To-dos'), ns: todo },
-    { k: 'up', lab: L('다가오는 일정', 'Upcoming'), ns: up.map(x => x.n), side: new Map(up.map(x => [x.n.id, fmtDay(x.nx)])) },
+    { k: 'up', lab: L('다가오는 일정', 'Upcoming'), ns: up.map(x => x.n), side: new Map(up.map(x => [x.n.id, upDay(x.nx)])), nx: new Map(up.map(x => [x.n.id, x.nx])) },
     { k: 'plain', lab: L('메모', 'Notes'), ns: plain },
   ].filter(g => g.ns.length);
 }
@@ -400,8 +407,20 @@ function vNotes() {
   const done = rest.filter(noteDone), act = rest.filter(n => !noteDone(n));
   let out = head;
   if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>`;
-  for (const g of noteGroups(act))
-    out += grpHead(g.k, g.lab, g.ns.length, false) + `<div class="list">${g.ns.map(n => noteRow(n, '', g.side && g.side.get(n.id))).join('')}</div>`;
+  const row = (g, n) => noteRow(n, '', g.side && g.side.get(n.id));
+  // 할 일: 오늘 화면처럼 한 줄씩 체크 (막 체크한 것은 '확인' 누를 때까지 남아요)
+  const tds = todos().filter(x => !isPinned(x.n) && (!x.done || pend.has(x.n.id + ':' + x.i))).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
+  if (tds.length) out += grpHead('todo', L('할 일', 'To-dos'), tds.filter(x => !x.done).length, false) + `<div class="list">${tds.map(todoRow).join('')}</div>`;
+  for (const g of noteGroups(act)) {
+    if (g.k === 'todo') continue;
+    if (g.k === 'up') { // 다가오는 일정: 한 달 안의 것만, 나머지는 접기
+      const lim = MK.ymd(MK.addDays(todayD(), 30)), soon = g.ns.filter(n => g.nx.get(n.id) <= lim), later = g.ns.filter(n => g.nx.get(n.id) > lim), open = nOpen.has('uplater');
+      out += grpHead('up', g.lab, g.ns.length, false) + `<div class="list">${soon.map(n => row(g, n)).join('')}${open ? later.map(n => row(g, n)).join('') : ''}</div>`
+        + (later.length ? `<button class="btn line sm tmore" data-act="ngrp" data-k="uplater" aria-expanded="${open}">${open ? L('접기', 'Show less') : L(`한 달 뒤 일정 ${later.length}개 더 보기`, `${later.length} more after this month`)}</button>` : '');
+      continue;
+    }
+    out += grpHead(g.k, g.lab, g.ns.length, false) + `<div class="list">${g.ns.map(n => row(g, n)).join('')}</div>`;
+  }
   if (done.length) {
     const open = nOpen.has('done');
     out += grpHead('done', L('지난 메모', 'Finished'), done.length, true, open) + (open ? `<p class="muted gsub">${L('일정이 다 지났고 할 일도 다 끝낸 메모예요.', 'All events are past and all to-dos are done.')}</p><div class="list past">${done.map(n => noteRow(n)).join('')}</div>` : '');

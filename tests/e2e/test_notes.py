@@ -38,6 +38,7 @@ def test_long_title_stays_on_screen(t):
     pg = t.page()
     t.save(pg, '1. 메모에서 태그를 선택하면 밑에 있는 메뉴들이 없어짐. 한번더 태그를 선택하면 나타남.\n[ ] 2. 오늘의 입력창에 입력하다가 달력이나 메모로 잠깐 다녀오면 내용이 없어짐.')
     t.tab(pg, 'notes')
+    pg.fill('#q', '메모에서'); pg.wait_for_timeout(150)  # 할 일이 있는 메모라 검색으로 메모 줄 보기
     r = pg.eval_on_selector('#view .note .h .nt', 'e => e.getBoundingClientRect().right')
     w = pg.evaluate('document.documentElement.clientWidth')
     assert r <= w, (r, w)

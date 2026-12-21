@@ -86,7 +86,14 @@ class T:
 
     def open_note(self, pg, has_text):
         self.tab(pg, 'notes')
-        pg.locator('#view .note', has_text=has_text).first.click()
+        loc = pg.locator('#view .note', has_text=has_text)
+        if not loc.count():  # 접힌 일정이나 할 일 줄에만 있으면 검색으로 찾아 열기
+            pg.fill('#q', has_text); pg.wait_for_timeout(150)
+            loc.first.click(); pg.wait_for_timeout(200)
+            pg.evaluate("() => { const q = document.querySelector('#q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); }")
+            pg.wait_for_timeout(100)
+            return
+        loc.first.click()
         pg.wait_for_timeout(200)
 
     def close_sheet(self, pg):
