@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.23.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -438,7 +438,6 @@ function calParts() {
     }
     monthList += monthPast;
   }
-  const made = live().filter(n => MK.ymd(new Date(n.c)) === calSel);
   return [`<div class="cal-h"><button class="iconbtn" data-cal="-1" aria-label="${L('이전 달', 'Previous month')}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
     <button class="mt" data-cal="all" aria-pressed="${calAll}" aria-label="${L('이달 일정 전체 보기', 'Show all events this month')}"><b>${LANG === 'ko' ? `${calM.getFullYear()}년 ${calM.getMonth() + 1}월` : calM.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b></button>
     <button class="iconbtn" data-cal="1" aria-label="${L('다음 달', 'Next month')}"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>${wdRow}`,
@@ -447,7 +446,7 @@ function calParts() {
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
   ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${(() => { const done = e => calSel < MK.ymd(todayD()) || (calSel === MK.ymd(todayD()) && e.time && e.time < nowHM()); return pastLast(evs, done).map(e => evRow(e, calSel, { past: done(e) })).join(''); })()}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
   ${!calAll ? `<button class="btn line addday" data-act="addDay">+ ${L('일정 추가', 'Add on this day')}</button>` : ''}
-  ${!calAll && made.length ? `<h2><b style="font-weight:400">${(d => LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일에 쓴 메모` : `Notes from ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)(MK.fromYmd(calSel))}</b></h2><div class="list">${made.map(noteRow).join('')}</div>` : ''}`];
+`];
 }
 // 달력 화면: 위 제목줄은 그대로, 아래(날짜 칸 + 일정 목록)가 한 장으로 좌우로 넘어가요.
 // 후원 탭: 앱은 모두 무료예요. 마음이 쓰일 때만 커피 한 잔으로 응원받는 곳이에요.
