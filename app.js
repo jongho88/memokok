@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.20.2';
+const APP_VERSION = '1.21.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -1052,8 +1052,10 @@ function toast(msg, label, fn, ms = 5000) {
 
 /* ---------- actions ---------- */
 function saveComposer() {
-  const ta = $('#cmp'); const text = ta.value.replace(/\s+$/, ''); if (!text.trim()) { ta.focus(); return; }
-  const n = { id: uid(), text, c: Date.now(), u: Date.now(), del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: cmpShare };
+  const ta = $('#cmp'), at = new Date(); if (!ta.value.trim()) { ta.focus(); return; }
+  const text = ta.value.replace(/\s+$/, '').split('\n').map(l => MK.absolutize(l, at)).join('\n'); // "내일" → "12/24(목)"
+
+  const n = { id: uid(), text, c: +at, u: +at, del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: cmpShare };
   shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = ''; keepDraft('');
   if (backToCal) {
     const ds = r.created.length ? r.created[0].date : backToCal, d = MK.fromYmd(ds);
@@ -1201,7 +1203,9 @@ const edFit = shrink => {
 };
 function saveEditNow(n) {
   const ta = $('#ed'); if (!ta || !n) return true;
-  const tx = ta.value.replace(/\s+$/, '');
+  const old = new Set(n.text.split('\n'));
+  // 새로 쓰거나 고친 줄만 "내일" → 날짜 (그대로 둔 줄은 손대지 않아요: 일정이 새로 달리지 않게). 기준은 지금
+  const tx = ta.value.replace(/\s+$/, '').split('\n').map(l => old.has(l) ? l : MK.absolutize(l, now())).join('\n');
   if (!tx.trim()) { toast(L('빈 메모는 저장할 수 없어요. 지우려면 삭제를 눌러 주세요.', 'An empty note can’t be saved. Tap Delete to remove it.')); return false; }
   sheetCtx.edit = false;
   if (tx === n.text) { renderSheet(); return true; }

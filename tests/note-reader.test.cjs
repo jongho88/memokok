@@ -30,5 +30,9 @@ n++; if (JSON.stringify(tg('3900 Park Ave #107, Edison, NJ 08820 X-Ray 폐')) !=
 n++; if (JSON.stringify(tg('issue #12 fix')) !== '[]') { fail++; console.log('✗ #12'); }
 n++; if (JSON.stringify(tg('병원 #건강 2/17')) !== '[]') { fail++; console.log('✗ #건강 (분류 기능 없앰)'); }
 n++; if (JSON.stringify(tg('A#B')) !== '[]') { fail++; console.log('✗ A#B'); }
+// 상대 날짜 → 실제 날짜 (저장할 때)
+for (const [a, b] of [['내일 7시 병원', '12/16(수) 7시 병원'], ['모레 회의', '12/17(목) 회의'], ['[ ] 금요일 서류 내기', '[ ] 12/18(금) 서류 내기'], ['다음주 화요일 치과', '12/22(화) 치과'], ['매주 화요일 수영', '매주 화요일 수영'], ['12/24 병원', '12/24 병원'], ['장소 7시', '장소 7시']]) {
+  n++; const got = MK.absolutize(a, NOW); if (got !== b) { fail++; console.log(`✗ absolutize ${a} → ${got} (기대 ${b})`); }
+}
 console.log(fail ? `${fail}/${n}개 실패` : `${n}개 모두 통과`);
 process.exit(fail ? 1 : 0);

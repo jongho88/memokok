@@ -352,6 +352,22 @@ const MK = (() => {
     }
     return null;
   }
+  // 상대 날짜를 실제 날짜로: "내일 7시 병원" → "12/24(목) 7시 병원". 며칠 뒤 메모를 다시 봐도 날짜가 맞게.
+  // 반복("매주 화요일")·기간·날짜 없는 줄은 그대로. 바꾼 뒤에도 같은 날짜·시간으로 읽힐 때만 바꿔요.
+  function absolutize(line, now = new Date()) {
+    const tm = (line || '').match(TODO_RE), pre = tm ? tm[0] : '', body = (line || '').slice(pre.length);
+    const p = parse(body, now); if (!p || p.repeat || p.end) return line;
+    const en = !/[가-힣]/.test(body);
+    const re = en ? new RegExp('\\b(?:(?:next|this)\\s+)?(?:' + WERE + ')\\b|\\btomorrow\\b|\\btoday\\b|\\bin\\s+\\d+\\s+days?\\b', 'i')
+      : /(?:(?:다다음|다음|이번|담)\s*주\s*)?(?<![가-힣])[일월화수목금토](?:요일|욜)|내일\s*모레|글피|모레|내일|오늘|\d+\s*일\s*(?:후|뒤)/;
+    const m = body.match(re); if (!m) return line;
+    const T = fromYmd(p.date), M = T.getMonth() + 1, D = T.getDate();
+    const yr = T.getFullYear() !== now.getFullYear() ? (en ? `, ${T.getFullYear()}` : '') : '';
+    const rep = en ? `${ENM[M - 1][0].toUpperCase()}${ENM[M - 1].slice(1)} ${D}${yr}` : `${T.getFullYear() !== now.getFullYear() ? T.getFullYear() + '/' : ''}${M}/${D}(${KOW[T.getDay()]})`;
+    const x = body.slice(0, m.index) + rep + body.slice(m.index + m[0].length);
+    const q = parse(x, now);
+    return q && q.date === p.date && q.time === p.time && !q.repeat ? pre + x : line;
+  }
   // 메모 한 개 읽기: 일정 목록을 돌려줘요. 한 메모 안에서 날짜만 있는 줄("부부 모임 17일")과
   // 시간만 있는 줄("장소: Kyoto 7시")은 한 일정으로 묶어요 (날짜 줄에 가장 가까운 시간 줄 하나).
   //   key   : 일정 열쇠. 혼자면 줄 hash, 묶이면 "날짜줄hash+시간줄hash"
@@ -385,6 +401,6 @@ const MK = (() => {
     });
     return out;
   }
-  return { read, readNote, parse, moveDate, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
+  return { read, readNote, absolutize, parse, moveDate, title: title_, tags, people, hash, Repeat, ymd, fromYmd, sod, addDays, pad, TODO_RE };
 })();
 if (typeof module !== 'undefined') module.exports = MK;

@@ -318,3 +318,13 @@ def test_send_event_shares_text_and_calendar_file(t):
     assert 'DTSTART:20261217T190000' in f['body'] and 'SUMMARY:이종화 장로님 부부 모임' in f['body'], f['body']
     assert 'DESCRIPTION:장소: Kyoto Japanese Restaurant' in f['body']
     pg.screenshot(path='/home/claude/prev/send-event.png')
+
+
+def test_edit_converts_only_new_relative_lines(t):
+    pg = t.page()
+    t.save(pg, '장보기 메모')
+    t.open_note(pg, '장보기')
+    pg.click('#edg')
+    pg.fill('#ed', '장보기 메모\n모레 3시 마트')
+    pg.click('[data-act=saveEdit]'); pg.wait_for_timeout(150)
+    assert t.state(pg)['notes'][0]['text'] == '장보기 메모\n12/11(금) 3시 마트'

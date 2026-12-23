@@ -150,7 +150,7 @@ def test_relative_date_time_only_change_rewrites_time(t):
     spin(pg, 'h12', 1)
     pg.click('[data-act=whDone]')
     pg.wait_for_timeout(150)
-    assert t.state(pg)['notes'][0]['text'] == '내일 4시 치과'
+    assert t.state(pg)['notes'][0]['text'] == '12/10(목) 4시 치과'  # 내일 → 저장할 때 날짜로
 
 
 def test_tick_sound_once_per_step(t):

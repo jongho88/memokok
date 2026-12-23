@@ -153,13 +153,14 @@ def test_moving_date_keeps_other_lines_and_weekday(t):
     assert sorted(e['date'] for e in t.state(pg)['ev'].values()) == ['2026-12-22', '2026-12-26']
 
 
-def test_moving_relative_date_keeps_text(t):
+def test_relative_date_saved_as_real_date_then_moves(t):
+    # "내일"은 저장할 때 실제 날짜로 바뀌어서, 날짜를 옮기면 글도 같이 고쳐져요
     pg = t.page()
     t.save(pg, '내일 점심')
+    assert t.state(pg)['notes'][0]['text'] == '12/10(목) 점심'
     _move(t, pg, '점심', '2026-12-25')
-    assert '메모 글은 그대로' in pg.inner_text('#toast')
     s = t.state(pg)
-    assert s['notes'][0]['text'] == '내일 점심'
+    assert s['notes'][0]['text'] == '12/25(금) 점심'
     assert [e['date'] for e in s['ev'].values()] == ['2026-12-25']
 
 
