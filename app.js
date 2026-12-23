@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.25.2';
+const APP_VERSION = '1.25.3';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -533,9 +533,9 @@ function sheetShow(on) {
   else if (!sh.hidden) { sh.hidden = true; root.classList.remove('shopen', 'nsh'); if (!ov) window.scrollTo(0, sheetY); }
 }
 // 메모 창 높이: 뒤 화면의 큰 제목(홈의 날짜 등)이 보이는 데까지만 올라와요. 제목이 화면 밖이면 기본 높이
-function sheetTop(sh) {
-  const h = document.querySelector('#view h1'), r = h && h.getBoundingClientRect();
-  sh.style.top = r && r.bottom > 60 && r.bottom < innerHeight * 0.45 ? `${Math.round(r.bottom + 10)}px` : '';
+function sheetTop(sh) { // 어느 탭에서 열어도 같은 높이: 맨 위 로고 줄 아래로 홈 날짜 높이만큼 (화면을 내렸으면 기본 높이)
+  const hd = document.querySelector('header.top'), r = hd && hd.getBoundingClientRect();
+  sh.style.top = r && r.bottom > 20 ? `${Math.round(r.bottom + 70)}px` : '';
 }
 function openSheet(ctx) { const sh0 = $('#sheet'); if (sh0.hidden) sh0.scrollTop = 0; sh0.classList.toggle('nsheet', ctx.type === 'note'); if (ctx.type === 'note' && sh0.hidden) sheetTop(sh0); else if (ctx.type !== 'note') sh0.style.top = ''; sheetCtx = ctx; wheel = null; document.documentElement.classList.toggle('tabson', ctx.type === 'col'); sheetShow(true); renderSheet(); if (ctx.type !== 'note') window.scrollTo(0, 0); }
 function closeSheet() {
