@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.24.7';
+const APP_VERSION = '1.25.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -390,7 +390,7 @@ const FT = () => [['all', L('전체', 'All')], ['event', L('일정', 'Events')],
 // 종류 칩 줄: 메모 탭에서는 분류·사람 보기에서도 늘 보이게(그때는 아무것도 눌림 아님)
 const kRow = (cnt, on) => `<div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT().filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${on && nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
 // 메모 탭 검색창은 하나: 메모 목록·분류·사람 보기가 같은 검색어를 씀
-const searchBox = () => `<input class="search" id="q" type="search" placeholder="${L('검색  (11월, 지난주도 돼요)', 'Search  (November, last week…)')}" value="${esc(query)}">`;
+const searchBox = () => `<input class="search" id="q" type="search" placeholder="${L('검색', 'Search')}" value="${esc(query)}">`;
 function vNotes() {
   const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
   // 메모 탭: 검색창 + 쓴 날짜(작성일) 순서. 묶음 없이, 고정 메모도 제자리에 핀 표시만

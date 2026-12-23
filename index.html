@@ -77,7 +77,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 html[lang=en] .edr label{width:54px}
 .iconbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--sub)}
 .iconbtn:hover{background:var(--soft);color:var(--ink)}
-svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:8px 0 16px;font-weight:800;text-wrap:balance}
 h1.stk{position:sticky;top:var(--toph,64px);z-index:4;transform:translateZ(0);background:var(--bg);margin:0 0 8px;padding:8px 0 8px}
 h2{font-size:13px;font-weight:700;color:var(--sub);margin:28px 0 8px;display:flex;justify-content:space-between;align-items:center}
@@ -137,8 +137,9 @@ h2 b{color:var(--ink);font-size:16px}
 .kfilter button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .kfilter button[aria-pressed=true] b{color:#fff}
 .addday{width:100%;margin:10px 0 4px}
-.btn.line{background:none;border:1.5px solid var(--line);color:var(--ink)}
-.btn.danger{background:none;color:var(--acct);border:1.5px solid var(--accs)}
+.btn.line{background:var(--soft);border:0;color:var(--ink)} /* 보조 버튼: 옅은 회색 바탕, 테두리 없음 */
+.edc .btn.line{background:var(--card)} /* 회색 카드 안에서는 흰 바탕 */
+.btn.danger{background:none;color:var(--imp);border:0} /* 위험 버튼: 빨간 글자만 */
 .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:0}
 .chip{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--sub);white-space:nowrap}
 .chip.ev{background:var(--accs);color:var(--acct);font-weight:600}
@@ -250,7 +251,7 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .list.pinbox{background:var(--sandbg);border-radius:14px;padding:0 12px} /* 고정 메모: 모래색 둥근 상자 */
 .note .h .nwr{flex:none;margin-left:10px;color:var(--sub);font-size:12px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .note .h .pinw{display:inline-flex;color:var(--imp);margin-right:5px;vertical-align:-2px}.note .h .pinw svg{width:15px;height:15px}
-svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+svg.pin{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .pinb[aria-pressed=true] svg.pin{color:var(--imp)}
 /* 홈: 상자 안 줄 간격을 좁게 */
 #view.home .list.pinbox .note{padding:9px 0}
@@ -260,8 +261,8 @@ svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stro
 #view.home .list.tdev .evr .b{gap:3px}
 #view.home .todo{padding:6px 12px}
 .pinb[aria-pressed=true]{color:var(--acct);border-color:var(--acc)}
-.ibtn{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);-webkit-tap-highlight-color:transparent}
-.ibtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ibtn{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;border:0;background:var(--card);color:var(--ink);-webkit-tap-highlight-color:transparent}
+.ibtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .ibtn.pinb[aria-pressed=true]{background:var(--accs)}.ibtn.pinb[aria-pressed=true] svg{fill:currentColor}
 .ibtn.del{color:var(--acct);border-color:var(--accs)}
 .ibtn.sure{width:auto;padding:0 14px;font-size:14px;font-weight:700;background:var(--accs);white-space:nowrap}
@@ -304,13 +305,13 @@ svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stro
 .day .dots i.a{background:var(--ok)}
 .edc .edbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}
 .edc .sendev,.edc .impb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:0}
-.edc .impb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.edc .impb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .edc .impb[aria-pressed=true]{color:var(--imp);border-color:var(--imp);background:var(--imps)}.edc .impb[aria-pressed=true] svg{fill:currentColor}.edc .impb[aria-pressed=true] svg path:last-child{fill:none}
-.edc .sendev svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.edc .sendev svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .day .dots i.imp{background:var(--imp)}
 /* 중요 표시 */
 .star{flex:none;width:36px;height:36px;margin:-6px -6px -6px 0;display:grid;place-items:center;border:0;background:none;color:var(--sub);-webkit-tap-highlight-color:transparent}
-.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
 .star[aria-pressed=true]{color:var(--imp)}.star[aria-pressed=true] svg{fill:currentColor}.star svg .pole{fill:none}
 .istar{display:inline-block;width:14px;height:15px;margin-right:5px;vertical-align:-2px;background:var(--imp);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 21V4.2c2.4-1.5 4.8-1.5 7.2 0s4.6 1.4 7.3 0v9.9c-2.7 1.4-4.9 1.4-7.3 0s-4.8-1.5-6.9 0V21z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 21V4.2c2.4-1.5 4.8-1.5 7.2 0s4.6 1.4 7.3 0v9.9c-2.7 1.4-4.9 1.4-7.3 0s-4.8-1.5-6.9 0V21z'/%3E%3C/svg%3E") center/contain no-repeat}
 .evr.imp .t b{color:var(--imp)}
@@ -342,16 +343,16 @@ svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stro
 .sup{padding:4px 0 24px;word-break:keep-all;overflow-wrap:anywhere}
 .sup .sup-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 22px 22px}
 .sup .sup-ico{width:64px;height:64px;border-radius:18px;background:var(--accs);display:grid;place-items:center;margin-bottom:18px}
-.sup .sup-ico svg{width:32px;height:32px;stroke:var(--acct);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sup .sup-ico svg{width:32px;height:32px;stroke:var(--acct);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .sup .sup-lead{font-size:17px;line-height:1.7;color:var(--ink);margin:0 0 4px}
 .sup .sup-hr{height:1px;background:var(--line);margin:20px 0}
 .sup h3{font-size:16px;font-weight:800;margin:0 0 14px;color:var(--ink)}
 .sup .sup-it{display:grid;grid-template-columns:28px 1fr;gap:12px;margin-bottom:18px}
-.sup .sup-it svg{width:24px;height:24px;stroke:var(--acct);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
+.sup .sup-it svg{width:24px;height:24px;stroke:var(--acct);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
 .sup .sup-it b{display:block;font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px}
 .sup .sup-it span{display:block;font-size:14px;line-height:1.65;color:var(--sub)}
 .sup .sup-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:8px;padding:0 18px;border-radius:16px;background:var(--act);color:var(--onact);font-size:16px;font-weight:700;text-decoration:none;box-sizing:border-box;text-align:center;line-height:1.35}
-.sup .sup-btn svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sup .sup-btn svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .sup .sup-note{font-size:13px;line-height:1.6;color:var(--sub);margin:10px 2px 0}
 .sup .sup-share{margin-top:16px;text-align:center}
 .sup .sup-share h3{text-align:left}
@@ -399,8 +400,8 @@ html.shopen:has(#sheet.nsheet:not([hidden])),html.shopen:has(#sheet.nsheet:not([
 .ntop{position:sticky;top:0;flex-wrap:wrap;padding-top:20px!important;border-radius:16px 16px 0 0}
 .ntop .grab{position:absolute;left:50%;top:0;width:90px;height:22px;margin-left:-45px;border:0;background:none;padding:0}.ntop .grab::before{content:'';position:absolute;left:26px;top:8px;width:38px;height:5px;border-radius:3px;background:var(--line)}
 .tb{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;background:none;color:var(--sub);font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}
-.tb svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tb svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.tb[data-act=nmenu] svg{fill:currentColor;stroke:none}
+.tb svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.tb svg.pin{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}.tb[data-act=nmenu] svg{fill:currentColor;stroke:none}
 .tb.pinb[aria-pressed=true]{color:var(--imp)}
 .tb.shb[aria-pressed=true]{color:var(--sh)}
 .tb.done{color:var(--acct);font-size:17px;font-weight:700;padding:0 4px 0 10px}
@@ -411,7 +412,7 @@ html.shopen:has(#sheet.nsheet:not([hidden])),html.shopen:has(#sheet.nsheet:not([
 .nmenu{position:absolute;right:56px;top:calc(64px + env(safe-area-inset-top));z-index:5;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px}
 .nmenu[hidden]{display:none}
 .nmenu .mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;background:none;border-radius:10px;font-size:16px;text-align:left}
-.nmenu .mi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nmenu .mi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .nmenu .mi.del{color:var(--imp)}.nmenu .mi.sure{background:var(--imps);font-weight:700}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .sheet .in{max-width:560px;margin:0 auto;padding:0 18px calc(40px + env(safe-area-inset-bottom))}
@@ -526,7 +527,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.24.7"></script>
-<script type="module" src="app.js?v=1.24.7"></script>
+<script src="parser.js?v=1.25.0"></script>
+<script type="module" src="app.js?v=1.25.0"></script>
 </body>
 </html>
