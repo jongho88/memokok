@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.27.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -897,31 +897,25 @@ function shSettings() {
 }
 
 /* ---------- export ---------- */
-// 일정 보내기: 카톡·문자로 글 + 달력 파일(.ics). 받는 사람은 파일을 눌러 자기 달력에 넣어요 (메모콕이 없어도 돼요)
+// 일정 보내기: 카톡·문자로 글 + 짧은 링크 하나. 받는 사람은 링크를 눌러 자기 달력에 넣어요 (메모콕이 없어도 돼요)
 function evShareText(e) {
   const plain = x => x.replace(/<br>/g, '\n').replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|apos);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[k]));
   const ls = evLines(e).map(plain), when = MK.Repeat.isRange(e) ? `${fullDay(e.date)} ~ ${fullDay(e.end)}` : `${fullDay(e.date)} ${e.time ? tLabel(e.time) : L('종일', 'All day')}`;
   return { title: ls[0], when, rest: ls.slice(1), text: [ls[0], when + (e.repeat ? ` · ${rep(e.repeat)}` : ''), ...ls.slice(1)].join('\n') };
 }
-// 받는 사람이 눌러서 자기 달력에 넣는 링크 두 개: 아이폰 달력(메모콕의 /add) · 구글 캘린더
-function evAddLinks(e, x) {
-  const D = s => s.replace(/-/g, ''), T = t => t.replace(':', ''), multi = MK.Repeat.isRange(e);
-  const rr = e.repeat ? MK.Repeat.rrule(e.repeat) : '';
-  const q = new URLSearchParams({ t: x.title, d: D(e.date) });
-  if (e.time) q.set('s', T(e.time)); if (e.endTime) q.set('e', T(e.endTime)); if (multi) q.set('n', D(e.end));
-  if (rr) q.set('r', rr); if (x.rest.length) q.set('x', x.rest.join('\n'));
+// 받는 사람에게 보내는 짧은 링크 하나: /e/<code> — 일정과 '아이폰 달력에 넣기'·'구글 캘린더에 넣기' 버튼이 있는 페이지 (functions/e/[code].js)
+function evLink(e, x) {
+  const D = s => s.replace(/-/g, ''), T = t => (t ? t.replace(':', '') : '');
+  const a = [x.title, D(e.date), T(e.time), T(e.endTime), MK.Repeat.isRange(e) ? D(e.end) : '', e.repeat ? MK.Repeat.rrule(e.repeat) : '', x.rest.join('\n').slice(0, 300)].map(v => v.replace(/\x1f/g, ' '));
+  while (a.length > 2 && !a[a.length - 1]) a.pop();
+  const b = new TextEncoder().encode(a.join('\x1f'));  // 칸 구분은 \x1f (JSON보다 짧아요)
+  const code = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const base = location.origin.startsWith('http') ? location.origin : 'https://memokok.pages.dev';
-  const apple = `${base}/add?${q}`;
-  let dates;
-  if (e.time) { const st = e.time, et = e.endTime || (h => `${MK.pad(Math.min(23, h + 1))}:${h >= 23 ? '59' : st.slice(3)}`)(+st.slice(0, 2)); dates = `${D(e.date)}T${T(st)}00/${D(multi ? e.end : e.date)}T${T(et)}00`; }
-  else dates = `${D(e.date)}/${D(MK.ymd(MK.addDays(MK.fromYmd(multi ? e.end : e.date), 1)))}`;
-  const g = new URLSearchParams({ action: 'TEMPLATE', text: x.title, dates, details: x.rest.join('\n') });
-  if (rr) g.set('recur', 'RRULE:' + rr);
-  return { apple, google: `https://calendar.google.com/calendar/render?${g}` };
+  return `${base}/e/${code}`;
 }
 async function sendEv(e) {
-  const x = evShareText(e), k = evAddLinks(e, x);
-  const text = `${x.text}\n\n📅 ${L('아이폰 달력에 넣기', 'Add to Apple Calendar')}: ${k.apple}\n📅 ${L('구글 캘린더에 넣기', 'Add to Google Calendar')}: ${k.google}`;
+  const x = evShareText(e), url = evLink(e, x);
+  const text = `${x.text}\n\n📅 ${L('눌러서 내 달력에 넣기', 'Tap to add to your calendar')}\n${url}`;
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast(L('일정 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'Copied. Paste it into a message.')); }
   catch { toast(L('보내기를 할 수 없어요.', 'Could not share.')); }

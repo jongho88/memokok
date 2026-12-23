@@ -337,7 +337,7 @@ def test_home_has_only_pinned_important_todo(t):
     pg.screenshot(path='/home/claude/prev/home.png', full_page=True)
 
 
-def test_send_event_shares_text_with_calendar_links(t):
+def test_send_event_shares_text_with_one_short_link(t):
     pg = t.page()
     t.save(pg, '이종화 장로님 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시')
     pg.evaluate("""() => { window.__sh = null; navigator.canShare = () => true;
@@ -348,11 +348,12 @@ def test_send_event_shares_text_with_calendar_links(t):
     ls = sh['text'].split('\n')
     assert ls[:3] == ['이종화 장로님 부부 모임', '12월 17일 목요일 오후 7:00', '장소: Kyoto Japanese Restaurant'], sh['text']
     assert not sh['files']  # 파일 첨부 대신 링크
-    from urllib.parse import urlparse, parse_qs
-    apple = ls[4].split(': ', 1)[1]; google = ls[5].split(': ', 1)[1]
-    a = parse_qs(urlparse(apple).query); g = parse_qs(urlparse(google).query)
-    assert urlparse(apple).path == '/add' and a['d'] == ['20261217'] and a['s'] == ['1900'] and a['t'] == ['이종화 장로님 부부 모임'] and a['x'] == ['장소: Kyoto Japanese Restaurant'], a
-    assert google.startswith('https://calendar.google.com/calendar/render?') and g['dates'] == ['20261217T190000/20261217T200000'] and g['action'] == ['TEMPLATE'], g
+    import base64, json
+    from urllib.parse import urlparse
+    assert len(ls) == 6 and ls[4] == '📅 눌러서 내 달력에 넣기', sh['text']  # 링크는 짧게 하나만
+    u = urlparse(ls[5]); assert u.path.startswith('/e/'), ls[5]
+    code = u.path[3:]; a = base64.urlsafe_b64decode(code + '=' * (-len(code) % 4)).decode().split('\x1f')
+    assert a == ['이종화 장로님 부부 모임', '20261217', '1900', '', '', '', '장소: Kyoto Japanese Restaurant'], a
     pg.screenshot(path='/home/claude/prev/send-event.png')
     pg.click('[data-act=impEv]'); pg.wait_for_timeout(150)
     assert pg.get_attribute('[data-act=impEv]', 'aria-pressed') == 'true'
