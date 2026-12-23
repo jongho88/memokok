@@ -36,7 +36,7 @@ def test_undo_event_from_toast_keeps_note(t):
 def test_todo_order_same_regardless_of_storage_order(t):
     # 아이폰과 맥에서 저장 순서가 달라도 할 일·일정 순서는 같아야 해요
     pg = t.page()
-    for x in ['[ ] 첫 번째 할 일', '[ ] 두 번째 할 일\n[ ] 두 번째 메모의 둘째 줄', '내일 오후 7시 저녁 A', '내일 오후 7시 저녁 B', '[ ] 세 번째 할 일']:
+    for x in ['[ ] 첫 번째 할 일', '[ ] 두 번째 할 일\n[ ] 두 번째 메모의 둘째 줄', '오늘 오후 7시 저녁 A', '오늘 오후 7시 저녁 B', '[ ] 세 번째 할 일']:
         t.save(pg, x)
         pg.wait_for_timeout(30)
     order = lambda: (t.texts(pg, '.todo .tx'), [e.inner_text().split('\n')[-1] for e in pg.locator('.evr .ttl').all()])
@@ -264,11 +264,11 @@ def test_quick_pills_and_save_on_one_row(t):
     pg.screenshot(path='/tmp/crow_share.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
 
 
-def test_composer_four_lines_and_light_hint(t):
+def test_composer_three_lines_and_light_hint(t):
     pg = t.page()
-    assert pg.get_attribute('#cmp', 'rows') == '4'
+    assert pg.get_attribute('#cmp', 'rows') == '3'
     lh = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#cmp')).lineHeight)")
-    assert pg.evaluate("document.querySelector('#cmp').clientHeight") >= lh * 4 - 1
+    assert pg.evaluate("document.querySelector('#cmp').clientHeight") >= lh * 3 - 1
     pc = pg.evaluate("getComputedStyle(document.querySelector('#cmp'), '::placeholder').color")
     assert 'rgba' in pc or 'oklab' in pc or 'color(' in pc, pc  # 반투명 = 연하게
     pg.screenshot(path='/tmp/cmp4.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 360})
@@ -280,18 +280,34 @@ def test_important_event_flag(t):
     t.save(pg, '[ ] 우유 사기')
     t.save(pg, '12/15 병원 3시')
     assert pg.locator('.todo .star').count() == 0
-    assert pg.locator('h2.hd.imp').count() == 0
+    assert pg.locator('h2.hd.imp').count() == 0  # 깃발 일정이 없으면 중요 칸도 없어요
     t.open_note(pg, '병원')
     pg.click('[data-act=impEv]'); pg.wait_for_timeout(150)
     assert list(t.state(pg)['ev'].values())[0]['imp'] is True
     t.close_sheet(pg); t.tab(pg, 'today')
     hds = t.texts(pg, 'h2.hd b')
-    assert hds.index('중요') < hds.index('할 일'), hds
+    assert hds.index('오늘 일정') < hds.index('중요') < hds.index('할 일'), hds
     imp = pg.locator('h2.hd.imp + .list').inner_text()
     assert '병원' in imp and '12/15' in imp and '우유' not in imp, imp
     assert pg.locator('h2.hd.imp + .list .evr.imp .istar').count() == 1
     t.tab(pg, 'cal')
     assert pg.locator('.day[data-day="2026-12-15"] .dots i.imp').count() == 1
+
+
+def test_home_has_only_pinned_important_todo(t):
+    # 홈: 입력창 → 고정 → 중요(오늘 일정 + 깃발 일정) → 할 일. 한 주 일정·기념일·최근 메모는 없어요
+    pg = t.page()
+    t.save(pg, '집 주소 메모')
+    t.save(pg, '[ ] 우유 사기')
+    t.save(pg, '오늘 오후 3시 치과')
+    t.save(pg, '내일 저녁 7시 모임')
+    t.open_note(pg, '집 주소'); pg.click('[data-act=pin]'); pg.wait_for_timeout(100); t.close_sheet(pg)
+    t.tab(pg, 'today')
+    assert t.texts(pg, 'h2.hd b') == ['고정', '오늘 일정', '할 일'], t.texts(pg, 'h2.hd b')
+    today = pg.locator('.list.tdev').inner_text()
+    assert '치과' in today and '모임' not in today, today  # 내일 일정은 깃발이 없으면 홈에 안 나와요
+    assert pg.inner_text('.tabs [data-tab=today] .tl') == '홈'
+    pg.screenshot(path='/home/claude/prev/home.png', full_page=True)
 
 
 def test_send_event_shares_text_and_calendar_file(t):

@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.21.1';
+const APP_VERSION = '1.22.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -282,31 +282,23 @@ function welcomeCard() {
 function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
-  const ann = annivSoon();
   const allTd = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
   const tds = allTd;
-  // 중요: 앞으로의 중요 일정(깃발). 오늘 것은 오늘 일정에 깃발로 나와서 빼요. 할 일은 이미 할 일 칸이 있어서 깃발이 없어요
+  // 홈: 입력창 → 고정 → 오늘 일정 → 중요(앞으로의 깃발 일정) → 할 일. 할 일에는 깃발이 없어요
   const impEv = evLive().filter(e => e.imp).map(e => ({ e, d: nextOcc(e, MK.addDays(t, 1)) })).filter(x => x.d && !todayEv.some(y => y.id === x.e.id)).sort((a, b) => a.d - b.d);
-  const impN = impEv.length;
-  let up = '';
-  for (let i = 1; i <= 7; i++) {
-    const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
-    if (evs.length) up += `<div class="daylab">${esc(fmtDay(MK.ymd(d)))}${i <= 2 ? `<span>${d.getMonth() + 1}/${d.getDate()} ${WDS()[d.getDay()]}</span>` : ''}</div><div class="list">${evs.map(e => evRow(e, MK.ymd(d))).join('')}</div>`;
-  }
-  const recent = live().sort((a, b) => b.u - a.u).slice(0, 3), first = !live().length;
+  const pins = live().filter(isPinned).sort((a, b) => b.u - a.u);
+  const first = !live().length;
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
-  <div class="composer"><textarea id="cmp" rows="4" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
+  <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
     <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
     <div class="row crow">${qrowHTML()}${hasSp() ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
-  ${ann.length ? `<h2 class="hd hd1"><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
-  ${first ? welcomeCard() : `<h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
-  ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
-  ${impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b>${impN ? `<span>${cnt(impN)}</span>` : ''}</h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}</div>` : ''}
-  ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : ''}
-  ${up ? `<h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2><div class="upc">${up}</div>` : ''}
-  ${recent.length ? `<h2 class="hd hd2"><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('')}</div>` : ''}`}`;
+  ${first ? welcomeCard() : `${pins.length ? `<h2 class="hd hd1"><b>${L('고정', 'Pinned')}</b><span>${cnt(pins.length)}</span></h2><div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>` : ''}
+  <h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
+  ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing today. Try typing “dentist tomorrow 3pm” above.')}</div>`}
+  ${impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b><span>${cnt(impEv.length)}</span></h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}</div>` : ''}
+  ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.map(todoRow).join('')}</div>` : ''}`}`;
 }
 function noteKinds(n) {
   const k = new Set(), evs = evsOf(n.id);
@@ -614,7 +606,7 @@ function renderSheet() {
   if (c.type === 'note' && c.edit) edFit(true);
   if (wheel) wheelInit();
 }
-const backLabel = () => ({ today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse'), support: L('후원', 'Support') }[tab] || L('뒤로', 'Back'));
+const backLabel = () => ({ today: L('홈', 'Home'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse'), support: L('후원', 'Support') }[tab] || L('뒤로', 'Back'));
 const backBtn = () => `<button class="backb" data-act="close" aria-label="${L(backLabel() + '(으)로 돌아가기', 'Back to ' + backLabel())}"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span>${backLabel()}</span></button>`;
 const noteRepeats = n => [...new Set(evsOf(n.id).filter(e => e.repeat && e.kind !== 'anniv').map(e => e.repeat))];
 const repChips = n => noteRepeats(n).map(r => `<span class="chip">${esc(rep(r))}</span>`).join('');
@@ -1437,7 +1429,7 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.title = L('MemoKok 메모콕', 'MemoKok');
   const lt = $('#logoT'); if (lt) lt.innerHTML = LANG === 'ko' ? '메모콕 <span class="muted" style="font-weight:500">MemoKok</span>' : 'MemoKok';
-  const names = { today: L('오늘', 'Today'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse'), support: L('후원', 'Support') };
+  const names = { today: L('홈', 'Home'), notes: L('메모', 'Notes'), cal: L('달력', 'Calendar'), col: L('모음', 'Browse'), support: L('후원', 'Support') };
   document.querySelectorAll('.tabs button').forEach(b => { if (b.lastChild) b.lastChild.textContent = names[b.dataset.tab]; });
   const tb = $('.tabs'); if (tb) tb.setAttribute('aria-label', L('메뉴', 'Menu'));
   const v = $('#ver'); if (v) v.setAttribute('aria-label', L('버전', 'Version'));
