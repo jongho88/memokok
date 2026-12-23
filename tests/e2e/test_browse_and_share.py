@@ -53,7 +53,10 @@ def test_shared_mark_is_small_blue_initial(t):
     pg.click('[data-act=cmpShare]')
     t.save(pg, '오늘 오후 3시 장보기')
     assert pg.locator('.chip.shc').count() == 0
-    assert pg.inner_text('.evr .t .shdot') == '종'
+    assert pg.inner_text('.evr .ttl .shdot') == '종'
+    assert pg.eval_on_selector('.evr .ttl .shdot', 'e => getComputedStyle(e).fontSize') == '10px'  # 시간 글씨 크기를 받지 않음
+    t.tab(pg, 'cal'); pg.click('[data-act=calAll]') if pg.locator('[data-act=calAll]').count() else None
+    pg.wait_for_timeout(100); pg.screenshot(path='/home/claude/prev/cal-share.png', full_page=True); t.tab(pg, 'today')
     t.tab(pg, 'notes')
     row = pg.locator('.note', has_text='장보기')
     assert row.locator('.h .shdot').inner_text() == '종' and row.locator('.ndot').count() == 0

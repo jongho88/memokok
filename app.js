@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.22.4';
+const APP_VERSION = '1.22.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -236,7 +236,7 @@ function evLines(e) {
   return out.length ? out : [esc(evTitle(e.title))];
 }
 const evHead = e => { const l = evLines(e); return `<div class="ttl">${l[0]}</div>${l.length > 1 ? `<div class="det">${l.slice(1).join('<br>')}</div>` : ''}`; };
-const shDot = n => `<b class="ini shdot" role="img" aria-label="${L('공유 · ', 'Shared · ')}${esc(nameOf(n && n.by))}">${esc(initialOf(n && n.by))}</b>`;
+const shDot = n => `<span class="ini shdot" role="img" aria-label="${L('공유 · ', 'Shared · ')}${esc(nameOf(n && n.by))}">${esc(initialOf(n && n.by))}</span>`; // <b>로 쓰면 시간 글씨(22px) 스타일을 받아서 글자가 잘려요
 function evRow(e, ds, opts = {}) {
   const f = fmtT(e.time), past = opts.past, sh = evShared(e);
   const meta = [];
@@ -246,8 +246,8 @@ function evRow(e, ds, opts = {}) {
   if (MK.Repeat.isRange(e)) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''} ${e.imp ? 'imp' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
-    <div class="t">${sh ? shDot(noteById(e.noteId)) : ''}${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
-    <div class="b">${e.imp ? evHead(e).replace('<div class="ttl">', `<div class="ttl"><i class="istar" role="img" aria-label="${L('중요', 'Important')}"></i>`) : evHead(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
+    <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
+    <div class="b">${evHead(e).replace('<div class="ttl">', `<div class="ttl">${sh ? shDot(noteById(e.noteId)) : ''}${e.imp ? `<i class="istar" role="img" aria-label="${L('중요', 'Important')}"></i>` : ''}`)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 // hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
 function noteRow(n, hl, side) {
