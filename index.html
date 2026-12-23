@@ -398,8 +398,10 @@ html.shopen:not(.nsh) .sheet{position:relative;inset:auto;min-height:100dvh;over
 .sheet.down{pointer-events:none;transition:transform .26s ease-in;transform:translateY(100%)!important}
 /* 메모 창: 지금 화면 위로 올라와요. 뒤 화면이 위쪽 여백과 끌어내릴 때 보여요 */
 html.nsh,html.nsh body{overflow:hidden;overscroll-behavior:none}
-html.nsh .sheet.nsheet{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 56px);inset-inline:0;z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.28),0 -2px 18px rgba(0,0,0,.12);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-html.nsh .sheet.nsheet.down{box-shadow:0 0 0 100vmax rgba(0,0,0,0)}
+html.nsh .sheet.nsheet{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 56px);inset-inline:0;z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;box-shadow:0 -2px 18px rgba(0,0,0,.12);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#shBack{display:none}
+html.nsh #shBack{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.28);transition:opacity .26s} /* 창 바깥: 누르면 닫혀요 */
+html.nsh.shclosing #shBack{opacity:0;pointer-events:none}
 .ntop{position:sticky;top:0;flex-wrap:wrap;padding-top:20px!important;border-radius:16px 16px 0 0}
 .ntop .grab{position:absolute;left:50%;top:0;width:90px;height:22px;margin-left:-45px;border:0;background:none;padding:0}.ntop .grab::before{content:'';position:absolute;left:26px;top:8px;width:38px;height:5px;border-radius:3px;background:var(--line)}
 .tb{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;background:none;color:var(--sub);font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}
@@ -526,11 +528,11 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .qr svg{width:100%;height:100%}.qrurl{font-weight:700;margin:4px 0 14px;overflow-wrap:anywhere}
 .toast button{color:var(--acct);font-weight:800;min-height:36px;padding:0 8px;white-space:nowrap}
 </style>
-<div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
+<div id="shBack" data-act="close" aria-hidden="true"></div><div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.25.5"></script>
-<script type="module" src="app.js?v=1.25.5"></script>
+<script src="parser.js?v=1.25.6"></script>
+<script type="module" src="app.js?v=1.25.6"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.25.5';
+const APP_VERSION = '1.25.6';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -542,8 +542,8 @@ function closeSheet() {
   const sh = $('#sheet');
   if (sh.classList.contains('nsheet') && !sh.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // 메모 창: 아래로 내려가며 닫혀요
     sheetCtx = null; wheel = null; render();
-    sh.style.transform = ''; sh.classList.add('down');
-    setTimeout(() => { sh.classList.remove('down'); if (!sheetCtx) { sh.hidden = true; document.documentElement.classList.remove('shopen', 'nsh'); } }, 260);
+    sh.style.transform = ''; sh.classList.add('down'); document.documentElement.classList.add('shclosing');
+    setTimeout(() => { sh.classList.remove('down'); document.documentElement.classList.remove('shclosing'); if (!sheetCtx) { sh.hidden = true; document.documentElement.classList.remove('shopen', 'nsh'); } }, 260);
     return;
   }
   sheetCtx = null; wheel = null; render(); sheetShow(false);

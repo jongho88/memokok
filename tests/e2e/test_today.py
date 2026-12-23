@@ -372,3 +372,18 @@ def test_edit_mode_has_no_todo_button_or_plain_todo_chip(t):
     assert pg.locator('#edChips .chip').count() == 0
     pg.fill('#ed', '[ ] 12/24 테스트'); pg.dispatch_event('#ed', 'input'); pg.wait_for_timeout(100)
     assert '까지' in pg.inner_text('#edChips')
+
+
+def test_tap_outside_closes_note_sheet(t):
+    pg = t.page()
+    t.save(pg, '바깥 누르기')
+    t.tab(pg, 'notes')
+    t.open_note(pg, '바깥'); pg.wait_for_timeout(400)
+    pg.mouse.click(200, 40); pg.wait_for_timeout(400)  # 창 위쪽 어두운 곳
+    assert pg.is_hidden('#sheet')
+    assert pg.locator('#view .note').count() == 1  # 뒤 화면 메모가 눌려 열리지 않음
+    # 고치는 중에 바깥을 누르면 저장하고 닫혀요
+    t.open_note(pg, '바깥'); pg.wait_for_timeout(400)
+    pg.click('#edg'); pg.wait_for_timeout(150); pg.fill('#ed', '바깥 누르기 저장')
+    pg.mouse.click(200, 40); pg.wait_for_timeout(400)
+    assert pg.is_hidden('#sheet') and t.state(pg)['notes'][0]['text'] == '바깥 누르기 저장'
