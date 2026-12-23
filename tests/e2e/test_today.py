@@ -61,6 +61,7 @@ def test_edit_to_todo_then_trash_and_undo(t):
     assert t.texts(pg, '.todo .tx') == ['치과 예약 전화']
     assert pg.locator('.evr').count() == 0  # 할 일로 바뀌면 일정에서 빠짐
     t.open_note(pg, '치과')
+    pg.click('[data-act=nmenu]')  # 삭제는 ⋯ 메뉴 안에
     pg.click('[data-act=trash]')
     assert '삭제할까요' in pg.inner_text('[data-act=trash]')
     pg.click('[data-act=trash]')
@@ -75,12 +76,29 @@ def test_trash_confirm_resets_after_4s(t):
     pg = t.page()
     t.save(pg, '지울까 말까')
     t.open_note(pg, '지울까')
+    pg.click('[data-act=nmenu]')
     pg.click('[data-act=trash]')
     pg.wait_for_timeout(4300)
     assert pg.locator('[data-act=trash] svg').count() == 1  # 다시 휴지통 아이콘
     pg.click('[data-act=trash]')  # 다시 첫 번째 누름 → 아직 안 지워짐
     pg.wait_for_timeout(100)
     assert t.state(pg)['notes'][0]['del'] is None
+
+
+def test_note_opens_as_sheet_with_plain_icons(t):
+    pg = t.page()
+    t.save(pg, '시트 모양 확인')
+    t.open_note(pg, '시트 모양')
+    assert 'nsheet' in pg.get_attribute('#sheet', 'class')
+    assert pg.locator('#sheet .ntop .grab').count() == 1 and pg.locator('#sheet .backb').count() == 0
+    assert pg.eval_on_selector('#sheet [data-act=pin]', 'e => getComputedStyle(e).borderTopWidth') == '0px'
+    assert pg.is_hidden('#sheet .nmenu')
+    pg.click('[data-act=nmenu]'); pg.wait_for_timeout(50)
+    assert pg.is_visible('#sheet .nmenu [data-act=trash]')
+    pg.wait_for_timeout(300); pg.screenshot(path='/home/claude/prev/note-sheet.png')
+    pg.click('[data-act=nmenu]')
+    t.close_sheet(pg); pg.wait_for_timeout(250)
+    assert pg.is_hidden('#sheet')
 
 
 def test_first_run_shows_examples_instead_of_empty_boxes(t):
@@ -171,12 +189,13 @@ def test_inline_edit_share_button_and_back_saves(t):
     t.settings(pg); pg.fill('#spName', '우리 가족'); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg)
     t.save(pg, '병원 가기')
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
-    assert pg.locator('#sheet .nacts [data-act=noteShare]').count() == 1
+    assert pg.locator('#sheet .ntop [data-act=noteShare]').count() == 1
+    assert pg.eval_on_selector('#sheet [data-act=noteShare]', 'e => getComputedStyle(e).borderTopWidth') == '0px'  # 테두리 없음
     assert pg.locator('#sheet').count() == 1  # 수정 버튼 없이 글 자체(투명 입력칸)
     pg.click('#edg'); pg.wait_for_timeout(200)
     pg.screenshot(path='/tmp/inline-edit.png')
     pg.click('#ed'); pg.keyboard.press('End'); pg.keyboard.type(' 오후')
-    pg.click('#sheet [data-act=close]'); pg.wait_for_timeout(200)
+    pg.click('#sheet [data-act=saveEdit]'); pg.wait_for_timeout(200)
     assert any(n['text'] == '병원 가기 오후' for n in t.state(pg)['notes'])
 
 

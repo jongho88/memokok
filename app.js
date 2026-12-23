@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.23.1';
+const APP_VERSION = '1.24.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -531,8 +531,24 @@ function sheetShow(on) {
   if (on) { if (sh.hidden) { sheetY = window.scrollY; sh.hidden = false; root.classList.add('shopen'); window.scrollTo(0, 0); } }
   else if (!sh.hidden) { sh.hidden = true; root.classList.remove('shopen'); window.scrollTo(0, sheetY); }
 }
-function openSheet(ctx) { sheetCtx = ctx; wheel = null; document.documentElement.classList.toggle('tabson', ctx.type === 'col'); sheetShow(true); renderSheet(); window.scrollTo(0, 0); }
-function closeSheet() { sheetCtx = null; wheel = null; render(); sheetShow(false); }
+function openSheet(ctx) { const sh0 = $('#sheet'); sh0.classList.toggle('nsheet', ctx.type === 'note'); sheetCtx = ctx; wheel = null; document.documentElement.classList.toggle('tabson', ctx.type === 'col'); sheetShow(true); renderSheet(); window.scrollTo(0, 0); }
+function closeSheet() {
+  const sh = $('#sheet');
+  if (sh.classList.contains('nsheet') && !sh.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // 메모 창: 아래로 내려가며 닫혀요
+    const y = window.scrollY; sheetCtx = null; wheel = null; render();
+    document.documentElement.classList.remove('shopen'); sh.scrollTop = y; window.scrollTo(0, sheetY);
+    sh.style.transform = ''; sh.classList.add('down');
+    setTimeout(() => { sh.classList.remove('down'); if (!sheetCtx) sh.hidden = true; }, 260);
+    return;
+  }
+  sheetCtx = null; wheel = null; render(); sheetShow(false);
+}
+// 메모 창 위쪽(손잡이 줄)을 아래로 끌면 닫혀요
+(() => { let y0 = null, dy = 0;
+  document.addEventListener('touchstart', e => { const t = e.target.closest && e.target.closest('#sheet.nsheet .ntop'); if (!t || e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); $('#sheet').style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
+  document.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; const sh = $('#sheet'); if (dy > 90) { if (sheetCtx && sheetCtx.edit && !saveEditNow(noteById(sheetCtx.id))) { sh.style.transform = ''; return; } closeSheet(); } else sh.style.transform = ''; });
+})();
 // 메모를 지울 때: 메모 페이지가 아래로 툭 떨어져 나가고 뒤의 목록이 드러나요 (동작 줄이기면 바로 닫기)
 function dropSheet() {
   const sh = $('#sheet');
@@ -636,7 +652,7 @@ document.addEventListener('focusin', e => {
   const n = noteById(sheetCtx.id); if (!n) return;
   const pos = edgPos; edgPos = null;
   sheetCtx.edit = true; sheetCtx.edBase = n.text;
-  const acts = $('#sheet .nacts'); if (acts) acts.innerHTML = noteTop(n, true);
+  const acts = $('#sheet .ntop'); if (acts) acts.innerHTML = '<span class="grab" aria-hidden="true"></span>' + noteTop(n, true);
   // 커서가 들어간 칸의 위치·크기는 절대 바꾸지 않아요 — 키보드가 올라오는 동안 칸이 움직이면 아이폰이 커서를 잃어요.
   // 투명 칸을 그 자리에서 보이게만 하고(뒤의 글은 높이만 잡아 줌), 버튼·칩은 칸 아래에만 붙여요.
   const wrap = ta.parentNode; $('#sheet .nchips')?.remove();
@@ -647,8 +663,9 @@ document.addEventListener('focusin', e => {
 function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
   return edit
-    ? `<button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button>`
-    : `${hasSp() && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}">${PIN}</button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+    ? `<button class="tb" data-act="cancelEdit">${L('취소', 'Cancel')}</button><div class="sp"></div><button class="tb done" data-act="saveEdit">${L('완료', 'Done')}</button>`
+    : `${hasSp() && mine ? `<button class="tb shb" data-act="noteShare" aria-pressed="${isShared(n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6-.3 4.6 1.3 5 4.8"/></svg><span>${L('공유', 'Share')}</span></button>` : ''}<div class="sp"></div><button class="tb pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}">${PIN}</button><button class="tb" data-act="nmenu" aria-expanded="false" aria-label="${L('더 보기', 'More')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button class="tb done" data-act="close">${L('완료', 'Done')}</button>
+      <div class="nmenu" hidden><button class="mi del" data-act="trash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>${L('삭제', 'Delete')}</span></button></div>`;
 }
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
@@ -657,7 +674,7 @@ function shNote(c) {
   const d = new Date(n.c), u = new Date(n.u);
   const mine = !(n.by && user && n.by !== user.uid);
   const top = noteTop(n, c.edit);
-  return `<div class="sh-top">${backBtn()}</div><div class="nacts">${top}</div>
+  return `<div class="sh-top ntop"><span class="grab" aria-hidden="true"></span>${top}</div>
   ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`
     : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" rows="1" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
   ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips nchips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
@@ -1269,6 +1286,7 @@ document.addEventListener('click', ev => {
     case 'updNow': ev.preventDefault(); hardReload(); break;
     case 'updCheck': ev.preventDefault(); checkUpdate(true); break;
     case 'dbgTap': dbgTaps = (dbgTaps || 0) + 1; if (dbgTaps >= 5) { dbgTaps = 0; try { localStorage.setItem('memokok.dbg', localStorage.getItem('memokok.dbg') ? '' : '1'); } catch (e) {} location.reload(); } break;
+    case 'nmenu': { const m = el.parentElement.querySelector('.nmenu'); if (m) { m.hidden = !m.hidden; el.setAttribute('aria-expanded', !m.hidden); } break; }
     case 'close': if (sheetCtx && sheetCtx.edit && !saveEditNow(noteById(sheetCtx.id))) break; closeSheet(); break;
     case 'edit': startEditAt(ev.clientX, ev.clientY); break;
     case 'cancelEdit': sheetCtx.edit = false; renderSheet(); break;
