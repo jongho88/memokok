@@ -71,3 +71,12 @@ def test_share_button_text(t):
     pg = t.page()
     t.settings(pg)
     assert '카톡으로 보내기' in pg.inner_text('#sheet')
+
+
+def test_help_matches_current_features(t):
+    pg = t.page()
+    t.settings(pg)
+    h = pg.inner_text('.set.help')
+    assert '#교회' not in h and '@민수' not in h  # 없앤 기능
+    assert '중요' in h and '일정 보내기' in h and '고정' in h
+    pg.locator('.set.help').screenshot(path='/home/claude/prev/help.png')

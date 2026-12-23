@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.24.6';
+const APP_VERSION = '1.24.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -857,17 +857,22 @@ function shSettings() {
   <div class="set"><h3>${L('공휴일 표시', 'Holidays')}</h3><p>${L('달력에 공휴일과 기념일을 보여 줘요. 쉬는 날은 빨간 숫자로 나와요.', 'Show holidays and special days on the calendar. Days off are shown in red.')}</p><div class="segs">${[['off', L('끔', 'Off')], ['us', L('🇺🇸 미국', '🇺🇸 US')], ['kr', L('🇰🇷 한국', '🇰🇷 Korea')], ['both', L('미국+한국', 'US + Korea')]].map(([v, l]) => `<button data-hol="${v}" aria-pressed="${holMode() === v}">${l}</button>`).join('')}</div></div>
   <div class="set"><h3>${L('화면 테마', 'Theme')}</h3><p>${L('자동은 기기 설정을 따라가요.', 'Auto follows your device setting.')}</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
   <div class="set help"><h3>${L('쓰는 법', 'How to use')}</h3>${LANG === 'ko' ? `<ul>
-    <li><code>내일 오후 3시 치과</code>, <code>담주 화욜 세시 반</code>, <code>Tuesday 6pm gym</code> → 일정</li>
+    <li><code>내일 오후 3시 치과</code>, <code>담주 화욜 세시 반</code> → 일정. 저장하면 "내일"은 <code>12/24(목)</code>처럼 날짜로 바뀌어요</li>
     <li><code>매주 수요일 7시</code>, <code>매달 1일</code>, <code>3개월마다 에어필터 12/20</code> → 반복 일정</li>
-    <li><code>@엄마 생신 3/15</code> → 매년 기념일, 2주 전부터 D-day</li>
-    <li><code>3시쯤?</code>, <code>토요일이나 일요일</code> → 애매하면 물어봐요</li>
-    <li><code>[ ] 우유 사기</code> → 할 일, <code>#교회</code> → 태그, <code>@민수</code> → 사람</li></ul>` : `<ul>
-    <li><code>tomorrow 3pm dentist</code>, <code>Tuesday 6pm gym</code> → event</li>
+    <li><code>1/23 ~ 1/30 크루즈</code> → 여러 날 일정, <code>엄마 생신 3/15</code> → 매년 기념일</li>
+    <li>첫 줄 <code>부부 모임 17일</code>, 둘째 줄 <code>장소 Kyoto 7시</code> → 한 일정으로 묶여요</li>
+    <li><code>[ ] 우유 사기</code> → 할 일. 홈에서 체크해요</li>
+    <li>일정 카드의 <b>🚩 중요</b> → 홈 '중요'에 나오고 달력 점이 빨개져요. <b>일정 보내기</b> → 카톡·문자로 글과 달력 파일</li>
+    <li>메모의 <b>고정</b> → 홈 맨 위에 늘 보여요. <b>공유</b>를 켜면 같이 쓰는 사람과 함께 봐요</li>
+    <li><code>3시쯤?</code>, <code>토요일이나 일요일</code> → 애매하면 물어봐요</li></ul>` : `<ul>
+    <li><code>tomorrow 3pm dentist</code>, <code>Tuesday 6pm gym</code> → event. "tomorrow" is saved as the real date</li>
     <li><code>every Monday 7pm</code>, <code>every 3 months filter Dec 20</code> → repeating event</li>
-    <li><code>Jan 23 - 30 cruise</code> → multi-day event</li>
-    <li><code>@Mom birthday 3/15</code> → yearly anniversary with a D-day countdown</li>
-    <li><code>around 3pm?</code>, <code>Saturday or Sunday</code> → asks you to confirm when unsure</li>
-    <li><code>[ ] buy milk</code> → to-do, <code>#church</code> → tag, <code>@sam</code> → person</li></ul>`}</div>
+    <li><code>Jan 23 - 30 cruise</code> → multi-day event, <code>Mom birthday 3/15</code> → yearly anniversary</li>
+    <li>A date on one line and a time on the next → one event</li>
+    <li><code>[ ] buy milk</code> → to-do. Check it off on Home</li>
+    <li><b>🚩 Important</b> on an event card → shows under Important on Home, red dot on the calendar. <b>Send event</b> → text plus a calendar file</li>
+    <li><b>Pin</b> a note to keep it at the top of Home. Turn on <b>Share</b> to see it together</li>
+    <li><code>around 3pm?</code>, <code>Saturday or Sunday</code> → asks you to confirm when unsure</li></ul>`}</div>
   <div class="set"><h3>${L('내 데이터', 'My data')}</h3><p>${L('언제든 전부 들고 나갈 수 있어요.', 'You can take everything with you at any time.')}</p>
     <div class="btns"><button class="btn line sm" data-act="expMd">${L('메모 내보내기 (텍스트)', 'Export notes (text)')}</button><button class="btn line sm" data-act="expIcs">${L('일정 내보내기 (.ics)', 'Export events (.ics)')}</button></div></div>
   <div class="set"><h3>${L('휴지통', 'Trash')}</h3><p>${L('지운 메모는 30일 뒤에 완전히 사라져요.', 'Deleted notes are removed for good after 30 days.')}</p>
