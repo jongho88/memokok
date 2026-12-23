@@ -120,11 +120,15 @@ def test_quick_row_in_composer(t):
     pg = t.page()
     assert pg.locator('.composer .qrow button').count() == 1  # #분류·@사람 버튼은 없앴어요
     pg.click('.composer [data-q=chk]')
-    assert pg.input_value('#cmp') == '[ ] '
+    assert pg.input_value('#cmp') == '☐ '  # 진짜 네모 글자
     pg.type('#cmp', '우유')
-    assert pg.input_value('#cmp') == '[ ] 우유'
+    assert pg.input_value('#cmp') == '☐ 우유'
     assert pg.evaluate("document.activeElement.id") == 'cmp'
     assert pg.locator('#qbar').count() == 0
+    pg.click('[data-act=saveCmp]'); pg.wait_for_timeout(150)
+    assert t.texts(pg, '.todo .tx') == ['우유']
+    pg.click('.todo .cb'); pg.wait_for_timeout(100); pg.click('.todo .okb'); pg.wait_for_timeout(100)
+    assert t.state(pg)['notes'][0]['text'] == '☑ 우유'  # 체크하면 ☑
 
 
 def test_composer_chip_wheel_rewrites_text(t):

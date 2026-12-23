@@ -10,7 +10,8 @@ const MK = (() => {
   const MONRE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
   const WERE = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)';
   const NAT = { '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5, '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9, '열': 10, '열한': 11, '열두': 12 };
-  const TODO_RE = /^\s*(?:[-*•]\s*)?\[( |x|X|v|V)?\]\s*/;
+  // 할 일: [ ] / [x] 또는 네모 글자 ☐ / ☑ (입력창의 '할 일' 버튼은 ☐ 를 넣어요)
+  const TODO_RE = /^\s*(?:[-*•]\s*)?(?:\[( |x|X|v|V)?\]|([☐☑✅]))\s*/u;
   // 분류(#태그): 글자 앞이 띄어쓰기·문장 시작·괄호일 때만, 숫자만으로 된 것은 뺀다 (주소 #107, 이슈 #12 는 분류가 아님)
   const TAG_RE = /(?<![\p{L}\p{N}_#&])#(?!\d+(?![\p{L}\p{N}_]))([\p{L}\p{N}_]+)/gu;
   const PPL_RE = /@([\p{L}\p{N}_]+)/gu;
@@ -251,7 +252,7 @@ const MK = (() => {
   }
   function read_(line, now) {
     const tm = line.match(TODO_RE), raw = tm ? line.replace(TODO_RE, '') : line;
-    const todo = tm ? { done: !!(tm[1] && tm[1].trim()) } : null;
+    const todo = tm ? { done: !!((tm[1] && tm[1].trim()) || (tm[2] && tm[2] !== '☐')) } : null;
     const when = parse(raw, now);
     const sureRepeat = !todo && when && !when.amb && when.repeat;
     const title = todo

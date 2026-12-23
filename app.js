@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.26.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -123,7 +123,7 @@ function todos() {
 const pend = new Set();   // 오늘 화면에서 막 체크해서 '확인'을 기다리는 할 일
 function toggleTodo(noteId, i) {
   const n = noteById(noteId); const L = n.text.split('\n');
-  L[i] = L[i].replace(MK.TODO_RE, m => /\[\s?\]/.test(m) ? m.replace(/\[\s?\]/, '[x]') : m.replace(/\[[xXvV]\]/, '[ ]'));
+  L[i] = L[i].replace(MK.TODO_RE, m => /☐/.test(m) ? m.replace('☐', '☑') : /[☑✅]/.test(m) ? m.replace(/[☑✅]/u, '☐') : /\[\s?\]/.test(m) ? m.replace(/\[\s?\]/, '[x]') : m.replace(/\[[xXvV]\]/, '[ ]'));
   n.text = L.join('\n'); n.u = Date.now(); save(); render();
 }
 function reflections() {
@@ -153,7 +153,7 @@ function chipsFor(text, base, tap, nid) {
     const r = MK.read(line, b), x = evs.get(li), s = x && nid && S.ev[nid + ':' + x.key];
     // 일정 칩은 묶인 일정 하나에 하나. 저장된 일정이 있으면 그 날짜·시간(직접 고친 것 포함)을 보여줘요
     const p = !x ? r.when : s ? { ...x.when, date: s.date, end: s.end, time: s.time, repeat: s.repeat, kind: s.kind } : x.when;
-    if (r.todo) { if (!p || (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim())) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
+    if (r.todo) { if (!p || (tap && !line.replace(MK.TODO_RE, '').trim())) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
     if (!x) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
     const body = false ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = 'chip ev';
@@ -173,8 +173,8 @@ function qInsert(t, q) {
   const v = t.value, a = t.selectionStart ?? v.length, z = t.selectionEnd ?? v.length; let pos;
   if (q === 'chk') {
     const ls = v.lastIndexOf('\n', a - 1) + 1;
-    if (/^\s*\[( |x|X|v|V)?\]/.test(v.slice(ls))) { t.focus(); return; }
-    t.value = v.slice(0, ls) + '[ ] ' + v.slice(ls); pos = a + 4;
+    if (MK.TODO_RE.test(v.slice(ls))) { t.focus(); return; }
+    t.value = v.slice(0, ls) + '☐ ' + v.slice(ls); pos = a + 2; // 진짜 네모 글자
   } else {
     const pre = a > 0 && !/\s/.test(v[a - 1]) ? ' ' : '';
     t.value = v.slice(0, a) + pre + q + v.slice(z); pos = a + pre.length + 1;
@@ -283,10 +283,10 @@ function todoRow(t) {
 // 처음 쓰는 사람: 빈 상자 대신 예시를 눌러 바로 넣어 보는 카드
 function welcomeCard() {
   const ex = [[L('내일 3시 치과', 'tomorrow 3pm dentist'), L('일정이 달력에 들어가요', 'Goes on your calendar')],
-    ['[ ] ' + L('우유 사기', 'buy milk'), L('할 일로 모여요', 'Becomes a to-do')],
+    ['☐ ' + L('우유 사기', 'buy milk'), L('할 일로 모여요', 'Becomes a to-do')],
     [L('금요일 7시 교회 모임 #교회 @민수', 'Friday 7pm church #church @sam'), L('태그·사람으로도 찾아요', 'Find it by tag or person')]];
   return `<div class="welcome"><h2>${L('이렇게 적어 보세요', 'Try writing like this')}</h2><p>${L('누르면 입력창에 들어가요. 날짜와 시간은 알아서 읽어요.', 'Tap one to put it in the box. Dates and times are read for you.')}</p>
-    <div class="wex">${ex.map(([v, h]) => `<button type="button" data-act="cmpIns" data-v="${esc(v)}"><span class="wt">${v.startsWith('[ ] ') ? `<i class="mcb" aria-hidden="true"></i>${esc(v.slice(4))}` : esc(v)}</span><small>${esc(h)}</small></button>`).join('')}</div></div>`;
+    <div class="wex">${ex.map(([v, h]) => `<button type="button" data-act="cmpIns" data-v="${esc(v)}"><span class="wt">${v.startsWith('☐ ') ? `<i class="mcb" aria-hidden="true"></i>${esc(v.slice(2))}` : esc(v)}</span><small>${esc(h)}</small></button>`).join('')}</div></div>`;
 }
 function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();

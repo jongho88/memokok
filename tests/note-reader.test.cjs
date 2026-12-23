@@ -34,5 +34,7 @@ n++; if (JSON.stringify(tg('A#B')) !== '[]') { fail++; console.log('✗ A#B'); }
 for (const [a, b] of [['내일 7시 병원', '12/16(수) 7시 병원'], ['모레 회의', '12/17(목) 회의'], ['[ ] 금요일 서류 내기', '[ ] 12/18(금) 서류 내기'], ['다음주 화요일 치과', '12/22(화) 치과'], ['매주 화요일 수영', '매주 화요일 수영'], ['12/24 병원', '12/24 병원'], ['장소 7시', '장소 7시']]) {
   n++; const got = MK.absolutize(a, NOW); if (got !== b) { fail++; console.log(`✗ absolutize ${a} → ${got} (기대 ${b})`); }
 }
+// 네모 글자 할 일
+for (const [l, d] of [['☐ 우유 사기', false], ['☑ 우유 사기', true], ['[ ] 우유', false]]) { n++; const r = MK.read(l, NOW); if (!r.todo || r.todo.done !== d || !r.title.startsWith('우유')) { fail++; console.log('✗ 네모 할 일', l, JSON.stringify(r.todo), r.title); } }
 console.log(fail ? `${fail}/${n}개 실패` : `${n}개 모두 통과`);
 process.exit(fail ? 1 : 0);
