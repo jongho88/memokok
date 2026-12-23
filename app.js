@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.22.3';
+const APP_VERSION = '1.22.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -681,8 +681,7 @@ function shNote(c) {
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
   ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${evHead(e)}</div>
-    <button class="btn line sm sendev" data-act="sendEv" data-id="${e.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>${L('일정 보내기', 'Send event')}</button>
-    <div class="edr"><label>${L('중요', 'Important')}</label><button class="sw" data-act="impEv" data-id="${e.id}" aria-pressed="${!!e.imp}" aria-label="${L('중요', 'Important')}"></button></div>
+    <div class="edbtns"><button class="btn line sm sendev" data-act="sendEv" data-id="${e.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>${L('일정 보내기', 'Send event')}</button><button class="btn line sm impb" data-act="impEv" data-id="${e.id}" aria-pressed="${!!e.imp}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5s1.2-1.2 4.2-1.2 5 2 8 2 3.8-1.1 3.8-1.1V3.5s-.8 1.1-3.8 1.1-5-2-8-2-4.2 1.2-4.2 1.2z"/><path d="M4.5 22V4"/></svg>${L('중요', 'Important')}</button></div>
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label>${whBtn(e, 'start')}</div>${wheel && wheel.id === e.id && wheel.which === 'start' ? wheelHTML() : ''}
     <div class="edr"><label>${L('끝', 'End')}</label>${whBtn(e, 'end')}</div>${wheel && wheel.id === e.id && wheel.which === 'end' ? wheelHTML() : ''}

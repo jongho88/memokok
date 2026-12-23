@@ -324,6 +324,9 @@ def test_send_event_shares_text_and_calendar_file(t):
     assert 'DTSTART:20261217T190000' in f['body'] and 'SUMMARY:이종화 장로님 부부 모임' in f['body'], f['body']
     assert 'DESCRIPTION:장소: Kyoto Japanese Restaurant' in f['body']
     pg.screenshot(path='/home/claude/prev/send-event.png')
+    pg.click('[data-act=impEv]'); pg.wait_for_timeout(150)
+    assert pg.get_attribute('[data-act=impEv]', 'aria-pressed') == 'true'
+    pg.locator('.edc').first.screenshot(path='/home/claude/prev/edc.png')
 
 
 def test_edit_converts_only_new_relative_lines(t):
