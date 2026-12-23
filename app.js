@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.24.4';
+const APP_VERSION = '1.24.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -445,7 +445,7 @@ function calParts() {
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
   ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${(() => { const done = e => calSel < MK.ymd(todayD()) || (calSel === MK.ymd(todayD()) && e.time && e.time < nowHM()); return pastLast(evs, done).map(e => evRow(e, calSel, { past: done(e) })).join(''); })()}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
-  ${!calAll ? `<button class="btn line addday" data-act="addDay">+ ${L('일정 추가', 'Add on this day')}</button>` : ''}
+  ${!calAll && calSel >= MK.ymd(todayD()) ? `<button class="btn line addday" data-act="addDay">+ ${L('일정 추가', 'Add on this day')}</button>` : ''}
 `];
 }
 // 달력 화면: 위 제목줄은 그대로, 아래(날짜 칸 + 일정 목록)가 한 장으로 좌우로 넘어가요.

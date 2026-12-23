@@ -284,3 +284,15 @@ def test_month_title_size(t):
     t.tab(pg, 'cal')
     assert pg.evaluate("getComputedStyle(document.querySelector('.cal-h b')).fontSize") == '27px'
     pg.screenshot(path='/tmp/calh.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
+
+
+def test_no_add_button_on_past_day(t):
+    # 지난 날짜에는 '+ 일정 추가'가 없어요 (오늘·앞으로만)
+    pg = t.page()
+    t.tab(pg, 'cal')
+    pg.click('.day[data-day="2026-12-09"]'); pg.wait_for_timeout(150)
+    assert pg.locator('[data-act=addDay]').count() == 1  # 오늘
+    pg.click('.day[data-day="2026-12-08"]'); pg.wait_for_timeout(150)
+    assert pg.locator('[data-act=addDay]').count() == 0
+    pg.click('.day[data-day="2026-12-10"]'); pg.wait_for_timeout(150)
+    assert pg.locator('[data-act=addDay]').count() == 1
