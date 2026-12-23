@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.25.4';
+const APP_VERSION = '1.25.5';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -152,7 +152,7 @@ function chipsFor(text, base, tap, nid) {
     const r = MK.read(line, b), x = evs.get(li), s = x && nid && S.ev[nid + ':' + x.key];
     // 일정 칩은 묶인 일정 하나에 하나. 저장된 일정이 있으면 그 날짜·시간(직접 고친 것 포함)을 보여줘요
     const p = !x ? r.when : s ? { ...x.when, date: s.date, end: s.end, time: s.time, repeat: s.repeat, kind: s.kind } : x.when;
-    if (r.todo) { if (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim()) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
+    if (r.todo) { if (!p || (tap && !line.replace(/^\s*\[( |x|X|v|V)?\]\s*/, '').trim())) return; out.push(`<span class="chip tdc">${L('할 일', 'To-do')}${p ? ' · ' + esc(L(fmtDay(p.date) + '까지', 'due ' + fmtDay(p.date))) : ''}</span>`); return; }
     if (!x) return;
     const lab = p.end ? `${shortD(p.date)} ~ ${shortD(p.end)} (${dayN(spanDays(p.date, p.end))})` : `${fmtDay(p.date)} ${tLabel(p.time)}${p.repeat ? ' · ' + rep(p.repeat) : ''}`;
     const body = false ? `${L('확인 필요', 'Please check')} · ${esc(lab)}` : `${p.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} · ${esc(lab)}`, cls = 'chip ev';
@@ -662,7 +662,7 @@ document.addEventListener('focusin', e => {
   // 투명 칸을 그 자리에서 보이게만 하고(뒤의 글은 높이만 잡아 줌), 버튼·칩은 칸 아래에만 붙여요.
   const wrap = ta.parentNode; $('#sheet .nchips')?.remove();
   ta.id = 'ed'; ta.classList.add('live'); ta.setAttribute('aria-label', L('메모 내용', 'Note text'));
-  wrap.insertAdjacentHTML('afterend', `${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`);
+  wrap.insertAdjacentHTML('afterend', `<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`);
   if (pos != null) ta.setSelectionRange(pos, pos);
 });
 function noteTop(n, edit) {
@@ -679,7 +679,7 @@ function shNote(c) {
   const mine = !(n.by && user && n.by !== user.uid);
   const top = noteTop(n, c.edit);
   return `<div class="sh-top ntop"><button class="grab" data-act="close" aria-label="${L('닫기', 'Close')}"></button>${top}</div>
-  ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`
+  ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea><div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`
     : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" rows="1" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
   ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips nchips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
   <p class="muted">${isShared(n) && n.by ? esc(nameOf(n.by)) + ' · ' : ''}${LANG === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} ${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}에 씀${n.u - n.c > 60000 ? ` · ${u.getMonth() + 1}/${u.getDate()} 수정` : ''}` : `Written ${d.getMonth() + 1}/${d.getDate()} ${tLabel(MK.pad(d.getHours()) + ':' + MK.pad(d.getMinutes()))}${n.u - n.c > 60000 ? ` · Edited ${u.getMonth() + 1}/${u.getDate()}` : ''}`}</p>

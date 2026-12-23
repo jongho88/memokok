@@ -360,3 +360,15 @@ def test_edit_converts_only_new_relative_lines(t):
     pg.fill('#ed', '장보기 메모\n모레 3시 마트')
     pg.click('[data-act=saveEdit]'); pg.wait_for_timeout(150)
     assert t.state(pg)['notes'][0]['text'] == '장보기 메모\n12/11(금) 3시 마트'
+
+
+def test_edit_mode_has_no_todo_button_or_plain_todo_chip(t):
+    # 메모 고칠 때: '할 일' 버튼 없음, 날짜 없는 할 일은 '할 일' 칩도 없음 (날짜 있으면 '할 일 · ~까지'는 보여요)
+    pg = t.page()
+    t.save(pg, '[ ] 테스트')
+    t.open_note(pg, '테스트')
+    pg.click('#edg'); pg.wait_for_timeout(200)
+    assert pg.locator('#sheet .qrow').count() == 0
+    assert pg.locator('#edChips .chip').count() == 0
+    pg.fill('#ed', '[ ] 12/24 테스트'); pg.dispatch_event('#ed', 'input'); pg.wait_for_timeout(100)
+    assert '까지' in pg.inner_text('#edChips')
