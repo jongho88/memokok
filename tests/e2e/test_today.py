@@ -391,3 +391,15 @@ def test_tap_outside_closes_note_sheet(t):
     pg.click('#edg'); pg.wait_for_timeout(150); pg.fill('#ed', '바깥 누르기 저장')
     pg.mouse.click(200, 40); pg.wait_for_timeout(400)
     assert pg.is_hidden('#sheet') and t.state(pg)['notes'][0]['text'] == '바깥 누르기 저장'
+
+
+def test_delete_from_sheet_shakes_and_falls(t):
+    # 메모 창에서 지우면 종이처럼 흔들리다 떨어져요
+    pg=t.page()
+    t.save(pg,'12/15 병원 3시')
+    t.tab(pg,'notes'); t.open_note(pg,'병원'); pg.wait_for_timeout(400)
+    pg.click('[data-act=trash]'); pg.click('[data-act=trash]'); pg.wait_for_timeout(250)
+    an = pg.evaluate("getComputedStyle(document.querySelector('#sheet')).animationName")
+    assert an == 'fall'
+    pg.wait_for_timeout(1100)
+    assert pg.is_hidden('#sheet') and pg.locator('#view .note').count() == 0

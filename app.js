@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.26.1';
+const APP_VERSION = '1.26.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -569,9 +569,11 @@ function dropSheet() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { closeSheet(); return; }
   const y = window.scrollY;
   sheetCtx = null; wheel = null; render(); // 뒤의 목록을 먼저 새로 그려 두고
-  const ov = document.documentElement.classList.contains('nsh'); document.documentElement.classList.remove('shopen', 'nsh'); if (!ov) { sh.scrollTop = y; window.scrollTo(0, sheetY); } // 목록 위에 떠서
-  sh.classList.add('fall');
-  setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 1150);
+  const root = document.documentElement, ov = root.classList.contains('nsh');
+  if (ov) root.classList.add('shclosing'); // 메모 창(떠 있는 창)은 그 자리에서 흔들리다 떨어지고, 어두운 바깥은 옅어져요
+  else { root.classList.remove('shopen'); sh.scrollTop = y; window.scrollTo(0, sheetY); } // 목록 위에 떠서
+  sh.style.transform = ''; sh.classList.add('fall');
+  setTimeout(() => { sh.classList.remove('fall'); root.classList.remove('shclosing'); if (!sheetCtx) { sh.hidden = true; root.classList.remove('shopen', 'nsh'); } }, 1150);
 }
 // ── 원인 찾기용 기록판: 설정 맨 아래 버전 글자를 5번 누르면 켜지고/꺼져요 (화면 오른쪽 위에 작게 표시) ──
 let dbgTaps = 0, dbgOn = false; try { dbgOn = !!localStorage.getItem('memokok.dbg'); } catch (e) {}
