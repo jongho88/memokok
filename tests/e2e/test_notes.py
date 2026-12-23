@@ -3,35 +3,25 @@
 
 def test_list_and_detail_strip_marks(t):
     pg = t.page()
-    for x in ['12/3 청소 매주 #집 @종호', '12/10 월세 내기 매달']:
+    for x in ['12/3 청소 매주', '12/10 월세 내기 매달']:
         t.save(pg, x)
     t.tab(pg, 'notes')
     rows = {r.locator('.h .nt').inner_text(): r.locator('.chips').inner_text().replace('\n', ' ') for r in pg.locator('#view .note').all()}
-    assert rows == {'12/3 청소': '매주 #집 @종호', '12/10 월세 내기': '매달'}, rows
+    assert rows == {'12/3 청소': '매주', '12/10 월세 내기': '매달'}, rows
     t.open_note(pg, '청소')
     assert pg.inner_text('.nbody') == '12/3 청소'
     pg.click('#edg')
-    assert pg.input_value('#ed') == '12/3 청소 매주 #집 @종호'  # 편집할 땐 원문 그대로
+    assert pg.input_value('#ed') == '12/3 청소 매주'  # 편집할 땐 원문 그대로
 
 
 def test_anniversary_with_repeat_word_at_end(t):
     # v1.8.9: "매년"이 맨 끝에 있어도 본문은 깔끔하게
     pg = t.page()
-    t.save(pg, '4/3 생일 @유정 #생일 매년')
+    t.save(pg, '4/3 생일 매년')
     t.open_note(pg, '생일')
     assert pg.inner_text('.nbody') == '4/3 생일'
     ev = list(t.state(pg)['ev'].values())[0]
     assert (ev['kind'], ev['repeat'], ev['date']) == ('anniv', 'yearly', '2027-04-03'), ev
-
-
-def test_no_type_chip_row_in_notes_tab(t):
-    # 메모 탭: 종류 칩 줄(전체·일정·할 일…)은 없음. 분류·사람 보기에서도
-    pg = t.page()
-    t.save(pg, '[ ] 우유 사기 #장보기 @유정')
-    t.tab(pg, 'notes')
-    assert pg.locator('.kfilter').count() == 0
-    pg.click('[data-nv=tag]'); pg.wait_for_timeout(100)
-    assert pg.locator('.kfilter').count() == 0 and pg.is_visible('[data-tag]')
 
 
 def test_long_title_stays_on_screen(t):
@@ -57,7 +47,7 @@ def test_event_card_shows_other_lines(t):
 
 def test_date_line_and_time_line_make_one_event(t):
     pg = t.page()
-    t.save(pg, '이종화 장로님 하고 저녁식사 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시 @이종화')
+    t.save(pg, '이종화 장로님 하고 저녁식사 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시')
     evs = list(t.state(pg)['ev'].values())
     assert len(evs) == 1, evs
     assert evs[0]['date'].endswith('-17') and evs[0]['time'] == '19:00', evs[0]
@@ -125,16 +115,6 @@ def test_unclear_date_goes_straight_to_calendar(t):
     assert len(ev) == 1 and ev[0]['repeat'] == 'every:3:m', ev
 
 
-def test_old_broken_titles_are_repaired(t):
-    # 옛 버전이 제목에 사람 이름을 남겨 저장했던 데이터도 다시 열면 고쳐져요
-    pg = t.page()
-    t.save(pg, '종호 친구 방문 이번주 목 금 토 @종호 #방문')
-    t.set_state(pg, "for (const e of Object.values(S.ev)) { e.title = '종호 친구 방문 종호'; e.tags = []; e.people = []; }")
-    assert [e['title'] for e in t.state(pg)['ev'].values()] == ['종호 친구 방문']
-    row = t.texts(pg, '.evr')[0]
-    assert '12/10 ~ 12/12' in row and '#방문' in row and '@종호' in row, row
-
-
 def _move(t, pg, note_text, to):
     # 날짜 바퀴를 열어 그 날로 돌리고 완료
     t.open_note(pg, note_text)
@@ -148,11 +128,11 @@ def _move(t, pg, note_text, to):
 
 def test_moving_date_rewrites_note_text(t):
     pg = t.page()
-    t.save(pg, '12/20 3시 점심 약속 #교회 @민수')
+    t.save(pg, '12/20 3시 점심 약속')
     _move(t, pg, '점심 약속', '2026-12-25')
     assert '메모 글도 고쳤어요' in pg.inner_text('#toast')
     s = t.state(pg)
-    assert s['notes'][0]['text'] == '12/25 3시 점심 약속 #교회 @민수'
+    assert s['notes'][0]['text'] == '12/25 3시 점심 약속'
     ev = list(s['ev'].values())
     assert [(e['date'], e['time'], e['title']) for e in ev] == [('2026-12-25', '15:00', '점심 약속')], ev
     assert pg.inner_text('#sheet .nbody').startswith('12/25')

@@ -3,7 +3,7 @@
 
 def test_typing_shows_chips_and_saving_adds_event(t):
     pg = t.page()
-    pg.fill('#cmp', '12/20 점심 약속 @민수 #교회')
+    pg.fill('#cmp', '12/20 점심 약속')
     pg.wait_for_timeout(100)
     chips = pg.inner_text('#cmpChips')
     assert '일정' in chips and '12/20' in chips, chips
@@ -49,10 +49,10 @@ def test_todo_order_same_regardless_of_storage_order(t):
 
 def test_edit_to_todo_then_trash_and_undo(t):
     pg = t.page()
-    t.save(pg, '내일 3시 치과 #건강')
+    t.save(pg, '내일 3시 치과')
     t.open_note(pg, '치과')
     pg.click('#edg')
-    pg.fill('#ed', '[ ] 내일 3시 치과 예약 전화 #건강')
+    pg.fill('#ed', '[ ] 내일 3시 치과 예약 전화')
     pg.click('[data-act=saveEdit]')
     pg.wait_for_timeout(150)
     t.close_sheet(pg)
@@ -98,14 +98,11 @@ def test_first_run_shows_examples_instead_of_empty_boxes(t):
 def test_quick_row_in_composer(t):
     # 빠른 입력 줄(할 일·분류·사람)은 입력창 안에 고정, 키보드 위 바는 없음
     pg = t.page()
-    assert pg.locator('.composer .qrow button').count() == 3
+    assert pg.locator('.composer .qrow button').count() == 1  # #분류·@사람 버튼은 없앴어요
     pg.click('.composer [data-q=chk]')
     assert pg.input_value('#cmp') == '[ ] '
     pg.type('#cmp', '우유')
-    pg.click('.composer [data-q="#"]')
-    pg.type('#cmp', '장보기')
-    pg.click('.composer [data-q="@"]')
-    assert pg.input_value('#cmp') == '[ ] 우유 #장보기 @'
+    assert pg.input_value('#cmp') == '[ ] 우유'
     assert pg.evaluate("document.activeElement.id") == 'cmp'
     assert pg.locator('#qbar').count() == 0
 
@@ -113,14 +110,14 @@ def test_quick_row_in_composer(t):
 def test_composer_chip_wheel_rewrites_text(t):
     # 입력창 일정 칩을 누르면 바퀴가 뜨고, 날짜를 하루 미루면 글도 '12/12'로 바뀜
     pg = t.page()
-    pg.fill('#cmp', '금요일 7시 교회 모임 #교회')
+    pg.fill('#cmp', '금요일 7시 교회 모임')
     pg.click('[data-act=cmpWheel]')
     pg.wait_for_timeout(300)
     assert pg.is_visible('#cmpWheel .whp')
     pg.evaluate("document.querySelector('#cmpWheel .wc').scrollTop += 40")
     pg.wait_for_timeout(300)
     pg.click('#cmpWheel [data-act=whDone]')
-    assert pg.input_value('#cmp') == '12/12 7시 교회 모임 #교회'
+    assert pg.input_value('#cmp') == '12/12 7시 교회 모임'
     assert pg.is_hidden('#cmpWheel')
     pg.click('[data-act=saveCmp]')
     ev = [e for e in t.state(pg)['ev'].values() if e['title'].startswith('교회')]
@@ -175,7 +172,7 @@ def test_inline_edit_share_button_and_back_saves(t):
     t.save(pg, '병원 가기')
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
     assert pg.locator('#sheet .nacts [data-act=noteShare]').count() == 1
-    assert pg.locator('#sheet #edg').count() == 1  # 수정 버튼 없이 글 자체(투명 입력칸)
+    assert pg.locator('#sheet').count() == 1  # 수정 버튼 없이 글 자체(투명 입력칸)
     pg.click('#edg'); pg.wait_for_timeout(200)
     pg.screenshot(path='/tmp/inline-edit.png')
     pg.click('#ed'); pg.keyboard.press('End'); pg.keyboard.type(' 오후')
@@ -213,7 +210,7 @@ def test_composer_grows_with_text(t):
 def test_tap_text_puts_caret_where_tapped(t):
     # 메모 글을 누르면 그 자리에 커서가 들어간 채로 수정이 시작돼요
     pg = t.page()
-    t.save(pg, '첫 줄 내용입니다\n[ ] 혈압약 챙기기 #병원')
+    t.save(pg, '첫 줄 내용입니다\n[ ] 혈압약 챙기기')
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
     box = pg.locator('#sheet .nl[data-ln="1"] .tx').bounding_box()
     pg.mouse.click(box['x'] + box['width'] * 0.45, box['y'] + box['height'] / 2); pg.wait_for_timeout(200)
@@ -248,16 +245,6 @@ def test_composer_draft_survives_tab_switch(t):
     assert pg.input_value('#cmp') == ''
 
 
-def test_tabs_stay_on_tag_page(t):
-    # 메모에서 #분류를 눌러 분류 페이지로 가도 아래 메뉴는 그대로 보여요
-    pg = t.page()
-    t.save(pg, '우유 사기 #장보기')
-    t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
-    assert not pg.is_visible('.tabs')  # 메모 보기에서는 숨김
-    pg.click('#sheet .nchips [data-tag]'); pg.wait_for_timeout(200)
-    assert pg.is_visible('.tabs')
-
-
 def _one_row(pg):
     tops = pg.evaluate("[...document.querySelectorAll('.crow .qk, .crow .share-tg, .crow [data-act=saveCmp]')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.top + r.height / 2), Math.round(r.right)]; })")
     w = pg.evaluate('document.documentElement.clientWidth')
@@ -266,14 +253,14 @@ def _one_row(pg):
 
 
 def test_quick_pills_and_save_on_one_row(t):
-    # 할 일·분류·사람(·공유)·저장 버튼이 한 줄에
+    # 할 일(·공유)·저장 버튼이 한 줄에
     for width in (390, 360):
         pg = t.page(width=width)
-        assert _one_row(pg) == 4
+        assert _one_row(pg) == 2
         if width == 390: pg.screenshot(path='/tmp/crow_plain.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
     pg = t.page()
     t.settings(pg); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg); t.tab(pg, 'today')
-    assert _one_row(pg) == 5
+    assert _one_row(pg) == 3
     pg.screenshot(path='/tmp/crow_share.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
 
 

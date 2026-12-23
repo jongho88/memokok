@@ -59,7 +59,7 @@ const MK = (() => {
     monthly: /매달|매월|every\s+month|\bmonthly\b/i,
     yearly: /매년|해마다|every\s+year|\byearly\b|\bannually\b/i
   };
-  const MARK = '[@#][\\p{L}\\p{N}_]+';
+  const MARK = '(?!)'; // v1.18: #·@ 표시는 없앴어요 — 글 끝의 #·@ 도 보통 글자로 남겨요
   const TAIL_MARKS = new RegExp('(?:(?:^|\\s+)' + MARK + ')+\\s*$', 'u');
   const TAIL_MARKS_REPEAT = new RegExp('(?:(?:^|\\s+)(?:' + MARK + '|' + Object.values(RP).map(r => r.source).join('|') + '))+\\s*$', 'iu');
   const NU = { '일': 'd', '주일': 'w', '주': 'w', '개월': 'm', '달': 'm', '년': 'y' };
@@ -221,15 +221,16 @@ const MK = (() => {
   function strip_(line, p) {
     let t = line.replace(TODO_RE, '');
     for (const s of (p ? p.spans : [])) t = t.split(s).join(' ');
-    t = t.replace(TAIL_MARKS, '').replace(TAG_RE, ' ').replace(PPL_RE, '$1')
+    t = t.replace(TAIL_MARKS, '')
       .replace(/(^|\s)(at|on|by)(?=\s|$)/gi, '$1') // 앞뒤가 띄어쓰기일 때만 (AT&T, on-site 같은 말은 그대로)
       .replace(/\(\s*(?:[일월화수목금토](?:요일)?|(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?)\s*\)/gi, ' ').replace(/\(\s*\)/g, ' ')
       .replace(/(^|\s)(에|에서|까지|부터|쯤|경|이나|나)(?=\s|$)/g, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s,.:\-–~·]+|[\s,.:\-–~·?]+$/g, '').trim();
     return t;
   }
-  const tags = s => [...new Set([...s.matchAll(TAG_RE)].map(x => x[1]))];
-  const people = s => [...new Set([...s.matchAll(PPL_RE)].map(x => x[1]))];
+  // v1.18: #분류·@사람 기능은 없앴어요. #, @ 는 보통 글자예요 (함수는 빈 목록을 돌려줘요)
+  const tags = () => [];
+  const people = () => [];
   const hash = s => { let h = 5381; for (const c of s.trim()) h = ((h << 5) + h + c.codePointAt(0)) | 0; return (h >>> 0).toString(36); };
 
   // 메모 한 줄 읽기: 화면과 일정이 한 줄에 대해 알아야 할 것을 한 번에 돌려줘요.

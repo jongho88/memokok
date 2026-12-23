@@ -27,7 +27,7 @@ def test_wheel_opens_on_current_values(t):
 
 def test_spin_date_moves_event_and_rewrites_note(t):
     pg = t.page()
-    t.save(pg, '12/20 3시 점심 약속 #교회')
+    t.save(pg, '12/20 3시 점심 약속')
     open_wheel(t, pg, '점심')
     spin(pg, 'd', 5)
     assert pg.inner_text('#whPrev') == '12/25(금) · 오후 3:00'  # 고르는 동안 바로 보여 줌
@@ -35,7 +35,7 @@ def test_spin_date_moves_event_and_rewrites_note(t):
     pg.click('[data-act=whDone]')
     pg.wait_for_timeout(150)
     s = t.state(pg)
-    assert s['notes'][0]['text'] == '12/25 3시 점심 약속 #교회'
+    assert s['notes'][0]['text'] == '12/25 3시 점심 약속'
     assert [(e['date'], e['time']) for e in s['ev'].values()] == [('2026-12-25', '15:00')]
     assert '메모 글도 고쳤어요' in pg.inner_text('#toast')
     assert pg.locator('.whp').count() == 0

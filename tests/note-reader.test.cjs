@@ -10,7 +10,7 @@ const check = (text, want) => {
 };
 // 날짜는 첫 줄, 시간은 둘째 줄 → 일정 하나
 check('이종화 장로님 하고 저녁식사 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시 @이종화',
-  [['2026-12-17', '19:00', '이종화 장로님 하고 저녁식사 부부 모임', ['이종화 장로님 하고 저녁식사 부부 모임', '장소: Kyoto Japanese Restaurant']]]);
+  [['2026-12-17', '19:00', '이종화 장로님 하고 저녁식사 부부 모임', ['이종화 장로님 하고 저녁식사 부부 모임', '장소: Kyoto Japanese Restaurant @이종화']]]);
 // 순서가 반대여도
 check('저녁 7시\n부부 모임 12월 17일', [['2026-12-17', '19:00', '부부 모임', ['', '부부 모임']]]);
 // 날짜·시간이 한 줄에 다 있으면 그대로
@@ -28,10 +28,7 @@ check('버전 1.17.55 배포', []);
 const tg = t => MK.tags(t);
 n++; if (JSON.stringify(tg('3900 Park Ave #107, Edison, NJ 08820 X-Ray 폐')) !== '[]') { fail++; console.log('✗ 주소 #107'); }
 n++; if (JSON.stringify(tg('issue #12 fix')) !== '[]') { fail++; console.log('✗ #12'); }
-n++; if (JSON.stringify(tg('병원 #건강 2/17')) !== '["건강"]') { fail++; console.log('✗ #건강'); }
+n++; if (JSON.stringify(tg('병원 #건강 2/17')) !== '[]') { fail++; console.log('✗ #건강 (분류 기능 없앰)'); }
 n++; if (JSON.stringify(tg('A#B')) !== '[]') { fail++; console.log('✗ A#B'); }
-// 사람은 두 줄에서 모두
-const p = MK.readNote('모임 17일 @김철수\n7시 @이영희', NOW)[0].people;
-n++; if (JSON.stringify(p) !== '["김철수","이영희"]') { fail++; console.log('✗ people', p); }
 console.log(fail ? `${fail}/${n}개 실패` : `${n}개 모두 통과`);
 process.exit(fail ? 1 : 0);

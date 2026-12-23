@@ -2,13 +2,12 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.17.65';
+const APP_VERSION = '1.18.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
 let LANG = (() => { try { const v = localStorage.getItem('memokok.lang'); if (v === 'ko' || v === 'en') return v; } catch (e) {} return /^ko/i.test(navigator.language || '') ? 'ko' : 'en'; })();
 const L = (ko, en) => LANG === 'ko' ? ko : en;
-const hasShTag = t => MK.tags(t).some(x => ['우리', '함께', '공유', 'share', 'shared', 'together'].includes(x.toLowerCase()));
 const shortD = s => `${+s.slice(5, 7)}/${+s.slice(8)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const hols = ds => holidaysOn(ds, holMode(), LANG);
@@ -38,7 +37,7 @@ const evShared = e => isShared(noteById(e.noteId));
 function shareRule(n) {
   if (!sp.spaceId) return;
   if (n.by && user && n.by !== user.uid) { n.shared = true; return; }
-  n.shared = !!(n.shareOn || hasShTag(n.text));
+  n.shared = !!n.shareOn;
 }
 const dropEv = id => { for (const e of Object.values(S.ev)) if (e.noteId === id) delete S.ev[e.id]; bump(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -165,8 +164,8 @@ function chipsFor(text, base, tap, nid) {
 }
 // 입력창 칩: 읽은 결과 (일정 칩은 눌러서 바퀴로 고쳐요)
 const cmpChipsHTML = txt => txt.trim() ? chipsFor(txt, null, true) : '';
-// 빠른 입력 줄: 할 일 · # 분류 · @ 사람 — 입력창 안에 고정 (키보드 위에 붙이면 아이폰에서 흔들려서)
-const qrowHTML = () => `<div class="qrow">${[['chk', '<i class="mcb" aria-hidden="true"></i>' + L('할 일', 'To-do')], ['#', '# ' + L('분류', 'Tag')], ['@', '@ ' + L('사람', 'Person')]].map(([q, lab]) => `<button type="button" class="chip qk" data-act="qIns" data-q="${q}">${lab}</button>`).join('')}</div>`;
+// 빠른 입력 줄: 할 일 — 입력창 안에 고정 (키보드 위에 붙이면 아이폰에서 흔들려서)
+const qrowHTML = () => `<div class="qrow">${[['chk', '<i class="mcb" aria-hidden="true"></i>' + L('할 일', 'To-do')]].map(([q, lab]) => `<button type="button" class="chip qk" data-act="qIns" data-q="${q}">${lab}</button>`).join('')}</div>`;
 function qInsert(t, q) {
   if (!t) return;
   const v = t.value, a = t.selectionStart ?? v.length, z = t.selectionEnd ?? v.length; let pos;
@@ -244,8 +243,6 @@ function evRow(e, ds, opts = {}) {
   if (e.repeat && e.kind !== 'anniv') meta.push(`<span class="chip">${rep(e.repeat)}</span>`);
   if (e.kind === 'anniv') meta.push(`<span class="chip">${L('기념일', 'Anniversary')}</span>`);
   if (MK.Repeat.isRange(e)) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
-  e.tags.forEach(t => meta.push(`<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`));
-  e.people.forEach(p => meta.push(`<span class="chip per" data-per="${esc(p)}">@${esc(p)}</span>`));
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
@@ -387,16 +384,15 @@ const FT = () => [['all', L('전체', 'All')], ['event', L('일정', 'Events')],
 // 종류 칩 줄: 메모 탭에서는 분류·사람 보기에서도 늘 보이게(그때는 아무것도 눌림 아님)
 const kRow = (cnt, on) => `<div class="kfilter" role="group" aria-label="${L('종류별 보기', 'Filter by type')}">${FT().filter(([k]) => k === 'all' || cnt(k)).map(([k, l]) => `<button data-nf="${k}" aria-pressed="${on && nFilter === k}">${l} <b>${cnt(k)}</b></button>`).join('')}</div>`;
 // 메모 탭 검색창은 하나: 메모 목록·분류·사람 보기가 같은 검색어를 씀
-const searchBox = () => `<input class="search" id="q" type="search" placeholder="${L('검색  (#태그, @사람, 11월, 지난주도 돼요)', 'Search  (#tags, @people, November, last week…)')}" value="${esc(query)}">`;
+const searchBox = () => `<input class="search" id="q" type="search" placeholder="${L('검색  (11월, 지난주도 돼요)', 'Search  (November, last week…)')}" value="${esc(query)}">`;
 function vNotes() {
-  if (nView !== 'all') return vCol();
   const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
   const base = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => b.u - a.u);
   const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
   const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
   nFilter = 'all'; // 종류 칩 줄은 없앴어요 (묶음이 그 역할을 해요)
   const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
-  const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}<div id="qres">`;
+  const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}<div id="qres">`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
   if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
     const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in ' : ''}${dq.label}`) : L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'));
@@ -529,7 +525,7 @@ function vCol() {
   const nq = raw.toLowerCase(), nts = nq ? live().filter(n => n.text.toLowerCase().includes(nq)).sort((a, b) => b.u - a.u) : [];
   const allT = st.size;
   const hideT = nView !== 'tag', hideP = nView !== 'per';
-  return `<h1>${L('메모', 'Notes')}</h1>${searchBox()}${viewPills()}<div id="qres">
+  return `<h1>${L('메모', 'Notes')}</h1>${searchBox()}<div id="qres">
   ${q && (hideT || !tags.length) && (hideP || !ppl.length) && !nts.length ? `<div class="empty">${L('찾는 결과가 없어요.', 'No results.')}</div>` : ''}
   ${hideT || q && !tags.length ? '' : `<h2><b>${L('태그', 'Tags')}</b><span>${q ? cnt(tags.length) : cnt(allT)}</span></h2>`}
   ${hideT || q && !tags.length ? '' : tags.length ?`<div class="tagcloud">${tags.map(g => `<button data-tag="${esc(g)}"${fav.includes(g) ? ' class="fav"' : ''}>${fav.includes(g) ? '<i class="star" aria-label="' + L('즐겨찾기', 'Favorite') + '"></i>' : ''}#${esc(g)}<small>${st.get(g).c}</small></button>`).join('')}</div>${more ? `<button class="btn line sm tmore" data-act="tagsMore">${L(`태그 더 보기 (${more}개 더)`, `More tags (${more})`)}</button>` : ''}`
@@ -622,7 +618,6 @@ function lineHTML(line, i, n) {
   let h = esc(r.body);
   if (p) for (const s of [...new Set(p.spans)].sort((a, b) => b.length - a.length)) if (s) h = h.split(esc(s)).join(`\u0001${esc(s)}\u0002`);
   h = h.replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
-  h = h.replace(/#([\p{L}\p{N}_]+)/gu, '<a data-tag="$1">#$1</a>').replace(/@([\p{L}\p{N}_]+)/gu, '<a data-per="$1">@$1</a>');
   if (m) { const done = m.done; return `<div class="nl td ${done ? 'done' : ''}" data-ln="${i}"><button class="cb ${done ? 'on' : ''}" data-tg="${n.id}:${i}" aria-label="${L('완료 표시', 'Mark done')}"></button><span class="tx">${h}</span></div>`; }
   return `<div class="nl" data-ln="${i}">${h || '<br>'}</div>`; // 빈 줄도 한 줄 높이로 (수정칸과 높이가 같게)
 }
@@ -838,12 +833,11 @@ function shCol(c) {
   <h2><b>${L('메모', 'Notes')}</b><span>${cnt(ns.length)}</span></h2><div class="list">${ns.map(noteRow).join('')}</div>`;
 }
 function shSpace() {
-  const tg = L('#우리, #함께, #공유', '#share, #shared, #together');
-  if (!sp.spaceId) return `<div class="set"><h3>${L('일정 공유', 'Shared space')}</h3><p>${L('일정 공유를 만들고 초대하면, "공유"를 켠 메모나 "#우리" "#함께" "#공유"를 붙인 메모를 서로 보고 고칠 수 있어요. 최대 6명.', 'Create a shared space and invite people. Notes with sharing switched on, or tagged #share, #shared or #together, can be viewed and edited by everyone in it. Up to 6 people.')}</p>
+  if (!sp.spaceId) return `<div class="set"><h3>${L('일정 공유', 'Shared space')}</h3><p>${L('일정 공유를 만들고 초대하면, "공유"를 켠 메모를 서로 보고 고칠 수 있어요. 최대 6명.', 'Create a shared space and invite people. Notes with sharing switched on can be viewed and edited by everyone in it. Up to 6 people.')}</p>
     <div class="btns"><input class="search" id="spName" value="${L('우리 가족', 'Our Family')}" aria-label="${L('공간 이름', 'Space name')}" style="margin:0;flex:1;min-width:140px"><button class="btn sm" data-act="spCreate">${L('일정 공유 만들기', 'Create shared space')}</button></div></div>`;
   const mem = sp.space ? sp.space.members.map(id => `<span class="mem"><b class="ini big">${esc(initialOf(id))}</b>${esc(nameOf(id))}${id === user.uid ? L(' (나)', ' (me)') : ''}</span>`).join('') : `<span class="muted">${L('불러오는 중…', 'Loading…')}</span>`;
   const full = sp.space && sp.space.members.length >= 6;
-  return `<div class="set"><h3>${L('일정 공유', 'Shared space')} · ${esc(sp.space ? sp.space.name : '')}</h3><p>${L('"공유"를 켠 메모와 ' + tg + ' 메모가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.', 'Notes with sharing on and notes tagged ' + tg + ' are shared with everyone here. They show in blue on the calendar.')}</p>
+  return `<div class="set"><h3>${L('일정 공유', 'Shared space')} · ${esc(sp.space ? sp.space.name : '')}</h3><p>${L('"공유"를 켠 메모가 여기 사람들과 공유돼요. 달력에서는 파란색이에요.', 'Notes with sharing on are shared with everyone here. They show in blue on the calendar.')}</p>
     <div class="mems">${mem}</div>
     <div class="btns" style="margin-top:10px">${full ? `<span class="muted">${L('6명이 모두 찼어요.', 'The space is full (6 people).')}</span>` : `<button class="btn sm kakao" data-act="spInvite">${L('카톡으로 초대', 'Send invite')}</button><button class="btn line sm" data-act="spInviteLink">${L('초대 링크 복사', 'Copy invite link')}</button>`}<button class="btn sm danger" data-act="spLeave">${L('공유 취소', 'Stop sharing')}</button></div></div>`;
 }
@@ -954,7 +948,7 @@ async function showQR() {
 /* ---------- family space (space.js가 데이터/흐름을 맡고, 여기는 화면 문구·버튼만) ---------- */
 const sp = createSpaceModule({
   cloud: Cloud, storage: browserStorage(), user: () => user, me, applyRemote: (list, meta) => store.applyRemote(list, meta), appUrl: () => APP,
-  onAttach() { setSpHint(true); S.notes.forEach(n => { if (n.shareOn || hasShTag(n.text)) shareRule(n); }); save(); render(); },
+  onAttach() { setSpHint(true); S.notes.forEach(n => { if (n.shareOn) shareRule(n); }); save(); render(); },
   onDetach() { setSpHint(false);
     const mine = n => !n.by || !user || n.by === user.uid;
     for (const n of S.notes.filter(n => n.shared && !mine(n))) dropEv(n.id);
@@ -1282,7 +1276,6 @@ document.addEventListener('click', ev => {
     case 'expIcs': showExport(L('일정 내보내기', 'Export events'), icsOf(evLive()), L('모든 일정(반복 포함)이 캘린더 파일 하나에 들어 있어요. 어떤 캘린더 앱에서든 열려요.', 'All events (including repeats) in one calendar file. Opens in any calendar app.'), { name: 'memokok-calendar.ics', type: 'text/calendar' }); break;
     case 'cmpShare': cmpShare = !cmpShare; el.setAttribute('aria-pressed', cmpShare); break;
     case 'noteShare': {
-      if (hasShTag(n.text) && n.shared) { toast(L('#우리, #함께, #공유 태그를 지우면 나만 보는 메모가 돼요.', 'Remove the #share, #shared or #together tag to make it private.')); break; }
       n.shareOn = !isShared(n); shareRule(n); n.u = Date.now(); save(); render();
       toast(n.shared ? L('공유하는 메모가 됐어요.', 'This note is now shared.') : L('나만 보는 메모로 바꿨어요.', 'This note is now private.')); break;
     }
