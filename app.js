@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.24.1';
+const APP_VERSION = '1.24.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -256,7 +256,7 @@ function writtenAt(n) {
   const s = MK.ymd(d) === MK.ymd(t) ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : d.getFullYear() === t.getFullYear() ? `${d.getMonth() + 1}/${d.getDate()}` : `${String(d.getFullYear()).slice(2)}/${d.getMonth() + 1}/${d.getDate()}`;
   return s;
 }
-const PIN = '<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>';
+const PIN = '<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4H8a3.5 3.5 0 0 0-3.5 3.5v9A3.5 3.5 0 0 0 8 20h1.5"/><path d="M20 12H9.5M13.5 8l-4 4 4 4"/></svg>'; // 고정 아이콘 (괄호 + 왼쪽 화살표)
 function noteRow(n, hl, o = {}) {
   if (typeof o !== 'object' || o === null) o = {};
   const hre = typeof hl === 'string' && hl.trim() ? new RegExp(esc(hl.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;

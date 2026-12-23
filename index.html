@@ -250,8 +250,8 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .list.pinbox{background:var(--sandbg);border-radius:14px;padding:0 12px} /* 고정 메모: 모래색 둥근 상자 */
 .note .h .nwr{flex:none;margin-left:10px;color:var(--sub);font-size:12px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .note .h .pinw{display:inline-flex;color:var(--imp);margin-right:5px;vertical-align:-2px}.note .h .pinw svg{width:15px;height:15px}
-svg.pin{fill:currentColor;stroke:none}
-.pinb[aria-pressed=true] svg.pin{color:var(--acct)}
+svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pinb[aria-pressed=true] svg.pin{color:var(--imp)}
 /* 홈: 상자 안 줄 간격을 좁게 */
 #view.home .list.pinbox .note{padding:9px 0}
 #view.home .list.pinbox .note .chips:empty{display:none}
@@ -400,7 +400,7 @@ html.shopen:has(#sheet.nsheet:not([hidden])),html.shopen:has(#sheet.nsheet:not([
 .ntop .grab{position:absolute;left:50%;top:0;width:90px;height:22px;margin-left:-45px;border:0;background:none;padding:0}.ntop .grab::before{content:'';position:absolute;left:26px;top:8px;width:38px;height:5px;border-radius:3px;background:var(--line)}
 .tb{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;background:none;color:var(--sub);font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}
 .tb svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tb svg.pin{fill:currentColor;stroke:none}.tb[data-act=nmenu] svg{fill:currentColor;stroke:none}
+.tb svg.pin{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.tb[data-act=nmenu] svg{fill:currentColor;stroke:none}
 .tb.pinb[aria-pressed=true]{color:var(--imp)}
 .tb.shb[aria-pressed=true]{color:var(--sh)}
 .tb.done{color:var(--acct);font-size:17px;font-weight:700;padding:0 4px 0 10px}
@@ -525,7 +525,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.24.1"></script>
-<script type="module" src="app.js?v=1.24.1"></script>
+<script src="parser.js?v=1.24.2"></script>
+<script type="module" src="app.js?v=1.24.2"></script>
 </body>
 </html>
