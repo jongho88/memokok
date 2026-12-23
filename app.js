@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.21.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -114,14 +114,11 @@ function todos() {
   const out = [];
   for (const n of live()) n.text.split('\n').forEach((line, i) => {
     const r = MK.read(line, new Date(n.c)); if (!r.todo) return;
-    out.push({ n, i, done: r.todo.done, text: r.title, raw: line.replace(MK.TODO_RE, ''), due: r.when ? r.when.date : null, imp: !!(n.imp && n.imp.includes(tdKey(line))) });
+    out.push({ n, i, done: r.todo.done, text: r.title, raw: line.replace(MK.TODO_RE, ''), due: r.when ? r.when.date : null });
   });
   return out;
 }
-// 중요 표시: 일정은 e.imp, 할 일은 메모의 n.imp(할 일 글자로 만든 열쇠 목록)에 둬요. 체크해도(글 앞 [ ]→[x]) 그대로
-const tdKey = line => MK.hash((line || '').replace(MK.TODO_RE, '').trim());
-const isImpTd = (n, i) => !!(n.imp && n.imp.includes(tdKey(n.text.split('\n')[i])));
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pole" d="M5.5 21V3.5"/><path d="M5.5 4.5c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.4 0v9c-2 1.3-4.2 1.3-6.4 0s-4.4-1.3-6.6 0z"/></svg>'; // 깃발 (아이폰 메일처럼)
+// 중요 표시(깃발): 일정에만 — e.imp
 const pend = new Set();   // 오늘 화면에서 막 체크해서 '확인'을 기다리는 할 일
 function toggleTodo(noteId, i) {
   const n = noteById(noteId); const L = n.text.split('\n');
@@ -270,7 +267,7 @@ function todoRow(t) {
   if (t.done && pend.has(t.n.id + ':' + t.i)) return `<div class="todo pend"><button class="cb on" data-tg="${t.n.id}:${t.i}" aria-label="${L('체크 취소', 'Uncheck')}"></button>
     <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span><button class="btn sm okb" data-ok="${t.n.id}:${t.i}">${L('확인', 'Done')}</button></div>`;
   return `<div class="todo"><button class="cb ${t.done ? 'on' : ''}" data-tg="${t.n.id}:${t.i}" aria-label="${L('완료 표시', 'Mark done')}"></button>
-    <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span>${t.due ? `<span class="due ${over ? 'over' : ''}">${over ? L('지남 · ', 'Overdue · ') : ''}${esc(fmtDay(t.due))}</span>` : ''}<button class="star" data-act="impTd" data-k="${t.n.id}:${t.i}" aria-pressed="${!!t.imp}" aria-label="${L('중요', 'Important')}">${STAR}</button></div>`;
+    <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span>${t.due ? `<span class="due ${over ? 'over' : ''}">${over ? L('지남 · ', 'Overdue · ') : ''}${esc(fmtDay(t.due))}</span>` : ''}</div>`;
 }
 
 /* ---------- views ---------- */
@@ -287,10 +284,10 @@ function vToday() {
   const todayEv = occOn(t);
   const ann = annivSoon();
   const allTd = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
-  const tds = allTd.filter(x => !x.imp), impTd = allTd.filter(x => x.imp);
-  // 중요: 중요 표시한 할 일 + 앞으로의 중요 일정(오늘 것은 오늘 일정에 빨간 별로 나와서 빼요)
+  const tds = allTd;
+  // 중요: 앞으로의 중요 일정(깃발). 오늘 것은 오늘 일정에 깃발로 나와서 빼요. 할 일은 이미 할 일 칸이 있어서 깃발이 없어요
   const impEv = evLive().filter(e => e.imp).map(e => ({ e, d: nextOcc(e, MK.addDays(t, 1)) })).filter(x => x.d && !todayEv.some(y => y.id === x.e.id)).sort((a, b) => a.d - b.d);
-  const impN = impTd.filter(x => !x.done).length + impEv.length;
+  const impN = impEv.length;
   let up = '';
   for (let i = 1; i <= 7; i++) {
     const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
@@ -306,7 +303,7 @@ function vToday() {
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `<h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
   ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
-  ${impTd.length || impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b>${impN ? `<span>${cnt(impN)}</span>` : ''}</h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}${impTd.map(todoRow).join('')}</div>` : ''}
+  ${impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b>${impN ? `<span>${cnt(impN)}</span>` : ''}</h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}</div>` : ''}
   ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : ''}
   ${up ? `<h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2><div class="upc">${up}</div>` : ''}
   ${recent.length ? `<h2 class="hd hd2"><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('')}</div>` : ''}`}`;
@@ -414,7 +411,7 @@ function vNotes() {
   if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>`;
   const row = (g, n) => noteRow(n, '', g.side && g.side.get(n.id));
   // 할 일: 오늘 화면처럼 한 줄씩 체크 (막 체크한 것은 '확인' 누를 때까지 남아요)
-  const tds = todos().filter(x => !isPinned(x.n) && (!x.done || pend.has(x.n.id + ':' + x.i))).sort((a, b) => (b.imp - a.imp) || (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
+  const tds = todos().filter(x => !isPinned(x.n) && (!x.done || pend.has(x.n.id + ':' + x.i))).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
   if (tds.length) out += grpHead('todo', L('할 일', 'To-dos'), tds.filter(x => !x.done).length, false) + `<div class="list">${tds.map(todoRow).join('')}</div>`;
   for (const g of noteGroups(act)) {
     if (g.k === 'todo') continue;
@@ -1341,8 +1338,6 @@ document.addEventListener('click', ev => {
     case 'ngrp': { const k = el.dataset.k; if (nOpen.has(k)) nOpen.delete(k); else nOpen.add(k); render(); break; }
     case 'sendEv': { const e = S.ev[el.dataset.id]; if (e) sendEv(e); break; }
     case 'impEv': { const e = S.ev[el.dataset.id]; if (!e) break; e.imp = !e.imp; bump(); save(); render(); toast(e.imp ? L('깃발을 달았어요. 중요 일정이에요.', 'Flagged as important.') : L('깃발을 뗐어요.', 'Unflagged.')); break; }
-    case 'impTd': { const [id, i] = el.dataset.k.split(':'), n = noteById(id); if (!n) break; const k = tdKey(n.text.split('\n')[+i]), a = new Set(n.imp || []);
-      if (a.has(k)) a.delete(k); else a.add(k); n.imp = [...a]; n.u = Date.now(); save(); render(); break; }
     case 'pin': { const n = noteById(sheetCtx && sheetCtx.id); if (!n) break; const me = myId(), on = isPinned(n);
       n.pins = on ? (n.pins || []).filter(x => x !== me) : [...(n.pins || []), me]; save(); render();
       { // 삭제처럼 버튼 자리에서 바로 알려 줘요 (아래쪽 알림 대신)

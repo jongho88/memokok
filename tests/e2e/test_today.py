@@ -274,34 +274,24 @@ def test_composer_four_lines_and_light_hint(t):
     pg.screenshot(path='/tmp/cmp4.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 360})
 
 
-def test_important_todo_and_event(t):
-    # 중요: 할 일 별을 누르면 오늘 화면 '중요'로, 일정 카드의 중요 스위치를 켜면 빨간 별과 달력 빨간 점
+def test_important_event_flag(t):
+    # 중요(깃발)는 일정에만: 일정 카드의 중요 스위치 → 오늘 화면 '중요', 제목 앞 깃발, 달력 빨간 점. 할 일에는 깃발이 없어요
     pg = t.page()
-    t.save(pg, '[ ] 세금 서류 내기')
     t.save(pg, '[ ] 우유 사기')
     t.save(pg, '12/15 병원 3시')
-    pg.locator('.todo', has_text='세금').locator('[data-act=impTd]').click(); pg.wait_for_timeout(150)
-    hds = t.texts(pg, 'h2.hd b')
-    assert hds.index('중요') < hds.index('할 일'), hds
-    imp = pg.locator('h2.hd.imp + .list').inner_text()
-    assert '세금 서류 내기' in imp and '우유' not in imp, imp
-    assert pg.locator('.todo', has_text='세금').count() == 1  # 할 일에 또 나오지 않음
+    assert pg.locator('.todo .star').count() == 0
+    assert pg.locator('h2.hd.imp').count() == 0
     t.open_note(pg, '병원')
     pg.click('[data-act=impEv]'); pg.wait_for_timeout(150)
     assert list(t.state(pg)['ev'].values())[0]['imp'] is True
     t.close_sheet(pg); t.tab(pg, 'today')
+    hds = t.texts(pg, 'h2.hd b')
+    assert hds.index('중요') < hds.index('할 일'), hds
     imp = pg.locator('h2.hd.imp + .list').inner_text()
-    assert '병원' in imp and '12/15' in imp, imp
+    assert '병원' in imp and '12/15' in imp and '우유' not in imp, imp
     assert pg.locator('h2.hd.imp + .list .evr.imp .istar').count() == 1
-    pg.screenshot(path='/home/claude/prev/important.png', full_page=True)
     t.tab(pg, 'cal')
     assert pg.locator('.day[data-day="2026-12-15"] .dots i.imp').count() == 1
-    # 체크해도 중요 표시는 남아요
-    t.tab(pg, 'today')
-    pg.locator('.todo', has_text='세금').locator('.cb').click(); pg.wait_for_timeout(120)
-    pg.click('.todo .okb'); pg.wait_for_timeout(120)
-    n = [x for x in t.state(pg)['notes'] if '세금' in x['text']][0]
-    assert n['imp'] and '[x]' in n['text'], n
 
 
 def test_send_event_shares_text_and_calendar_file(t):
