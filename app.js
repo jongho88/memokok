@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.24.0';
+const APP_VERSION = '1.24.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -545,7 +545,7 @@ function closeSheet() {
 }
 // 메모 창 위쪽(손잡이 줄)을 아래로 끌면 닫혀요
 (() => { let y0 = null, dy = 0;
-  document.addEventListener('touchstart', e => { const t = e.target.closest && e.target.closest('#sheet.nsheet .ntop'); if (!t || e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  document.addEventListener('touchstart', e => { const t = e.target.closest && e.target.closest('#sheet.nsheet .ntop'); if (!t || (e.target.closest('button') && !e.target.closest('.grab'))) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
   document.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); $('#sheet').style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
   document.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; const sh = $('#sheet'); if (dy > 90) { if (sheetCtx && sheetCtx.edit && !saveEditNow(noteById(sheetCtx.id))) { sh.style.transform = ''; return; } closeSheet(); } else sh.style.transform = ''; });
 })();
@@ -652,7 +652,7 @@ document.addEventListener('focusin', e => {
   const n = noteById(sheetCtx.id); if (!n) return;
   const pos = edgPos; edgPos = null;
   sheetCtx.edit = true; sheetCtx.edBase = n.text;
-  const acts = $('#sheet .ntop'); if (acts) acts.innerHTML = '<span class="grab" aria-hidden="true"></span>' + noteTop(n, true);
+  const acts = $('#sheet .ntop'); if (acts) acts.innerHTML = '<button class="grab" data-act="close" aria-label="' + L('닫기', 'Close') + '"></button>' + noteTop(n, true);
   // 커서가 들어간 칸의 위치·크기는 절대 바꾸지 않아요 — 키보드가 올라오는 동안 칸이 움직이면 아이폰이 커서를 잃어요.
   // 투명 칸을 그 자리에서 보이게만 하고(뒤의 글은 높이만 잡아 줌), 버튼·칩은 칸 아래에만 붙여요.
   const wrap = ta.parentNode; $('#sheet .nchips')?.remove();
@@ -664,8 +664,7 @@ function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
   return edit
     ? `<button class="tb" data-act="cancelEdit">${L('취소', 'Cancel')}</button><div class="sp"></div><button class="tb done" data-act="saveEdit">${L('완료', 'Done')}</button>`
-    : `${hasSp() && mine ? `<button class="tb shb" data-act="noteShare" aria-pressed="${isShared(n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6-.3 4.6 1.3 5 4.8"/></svg><span>${L('공유', 'Share')}</span></button>` : ''}<div class="sp"></div><button class="tb pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}">${PIN}</button><button class="tb" data-act="nmenu" aria-expanded="false" aria-label="${L('더 보기', 'More')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button class="tb done" data-act="close">${L('완료', 'Done')}</button>
-      <div class="nmenu" hidden><button class="mi del" data-act="trash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>${L('삭제', 'Delete')}</span></button></div>`;
+    : `${hasSp() && mine ? `<button class="share-tg nob" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="tb pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${L('고정', 'Pin')}">${PIN}</button><button class="tb del" data-act="trash" aria-label="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
 }
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';
@@ -674,7 +673,7 @@ function shNote(c) {
   const d = new Date(n.c), u = new Date(n.u);
   const mine = !(n.by && user && n.by !== user.uid);
   const top = noteTop(n, c.edit);
-  return `<div class="sh-top ntop"><span class="grab" aria-hidden="true"></span>${top}</div>
+  return `<div class="sh-top ntop"><button class="grab" data-act="close" aria-label="${L('닫기', 'Close')}"></button>${top}</div>
   ${c.edit ? `<textarea class="editor inl" id="ed" rows="1" aria-label="${L('메모 내용', 'Note text')}">${esc(n.text)}</textarea>${qrowHTML()}<div class="chips" id="edChips" style="margin-top:8px">${chipsFor(n.text, new Date(n.c), false, n.id)}</div>`
     : `<div class="nwrap"><div class="nbody" title="${L('눌러서 수정', 'Tap to edit')}">${n.text.split('\n').map((l, i) => lineHTML(l, i, n)).join('')}</div><textarea class="editor inl ghost" id="edg" rows="1" aria-label="${L('메모 내용 (눌러서 수정)', 'Note text (tap to edit)')}">${esc(n.text)}</textarea></div>`}
   ${!c.edit && MK.tags(n.text).length + MK.people(n.text).length + noteRepeats(n).length ? `<div class="chips nchips" style="margin:8px 0">${repChips(n)}${MK.tags(n.text).map(t => `<span class="chip tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}${MK.people(n.text).map(t => `<span class="chip per" data-per="${esc(t)}">@${esc(t)}</span>`).join('')}</div>` : ''}
@@ -1334,11 +1333,8 @@ document.addEventListener('click', ev => {
     case 'impEv': { const e = S.ev[el.dataset.id]; if (!e) break; e.imp = !e.imp; bump(); save(); render(); toast(e.imp ? L('깃발을 달았어요. 중요 일정이에요.', 'Flagged as important.') : L('깃발을 뗐어요.', 'Unflagged.')); break; }
     case 'pin': { const n = noteById(sheetCtx && sheetCtx.id); if (!n) break; const me = myId(), on = isPinned(n);
       n.pins = on ? (n.pins || []).filter(x => x !== me) : [...(n.pins || []), me]; save(); render();
-      { // 삭제처럼 버튼 자리에서 바로 알려 줘요 (아래쪽 알림 대신)
-        const b = $('#sheet [data-act=pin]');
-        if (b) { const ic = b.innerHTML; b.classList.add('sure'); b.textContent = on ? L('고정 풀림', 'Unpinned') : L('고정됨', 'Pinned');
-          setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.innerHTML = ic; } }, 1500); }
-      } break; }
+      { const b = $('#sheet [data-act=pin]'); if (b) b.setAttribute('aria-pressed', String(!on)); }
+      break; } // 설명 없이 핀 색만 바뀌어요 (빨강 = 고정, 회색 = 풀림)
     case 'resetTgl': resetOpen = !resetOpen; renderSheet(); break;
     case 'trashMore': trashAll = true; renderSheet(); break;
     case 'repCustom': repCustom = repCustom === el.dataset.id ? null : el.dataset.id; render(); break;

@@ -394,16 +394,18 @@ html.shopen .sheet{position:relative;inset:auto;min-height:100dvh;overflow:visib
 .sheet.nsheet{animation:sheetup .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 .sheet.down{pointer-events:none;transition:transform .26s ease-in;transform:translateY(100%)!important}
-html.shopen .sheet.nsheet{border-radius:16px 16px 0 0;margin-top:8px;box-shadow:0 -2px 18px rgba(0,0,0,.08)}
+html.shopen .sheet.nsheet{border-radius:16px 16px 0 0;margin-top:calc(env(safe-area-inset-top) + 56px);min-height:calc(100dvh - env(safe-area-inset-top) - 56px);box-shadow:0 -2px 18px rgba(0,0,0,.1)}
 html.shopen:has(#sheet.nsheet:not([hidden])),html.shopen:has(#sheet.nsheet:not([hidden])) body{background:var(--soft)}
-.ntop{position:sticky;top:0;flex-wrap:wrap;padding-top:calc(22px + env(safe-area-inset-top))!important;border-radius:16px 16px 0 0}
-.ntop .grab{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line)}
+.ntop{position:sticky;top:0;flex-wrap:wrap;padding-top:20px!important;border-radius:16px 16px 0 0}
+.ntop .grab{position:absolute;left:50%;top:0;width:90px;height:22px;margin-left:-45px;border:0;background:none;padding:0}.ntop .grab::before{content:'';position:absolute;left:26px;top:8px;width:38px;height:5px;border-radius:3px;background:var(--line)}
 .tb{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;background:none;color:var(--sub);font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}
 .tb svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb svg.pin{fill:currentColor;stroke:none}.tb[data-act=nmenu] svg{fill:currentColor;stroke:none}
 .tb.pinb[aria-pressed=true]{color:var(--imp)}
 .tb.shb[aria-pressed=true]{color:var(--sh)}
 .tb.done{color:var(--acct);font-size:17px;font-weight:700;padding:0 4px 0 10px}
+.tb.del{color:var(--ink)}.tb.del.sure{color:var(--imp);font-size:14px;font-weight:700}
+.share-tg.nob{border:0;background:none;padding-left:2px}
 .tb:active{opacity:.55}
 .nmenu{position:absolute;right:56px;top:calc(64px + env(safe-area-inset-top));z-index:5;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px}
 .nmenu[hidden]{display:none}
@@ -523,7 +525,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.24.0"></script>
-<script type="module" src="app.js?v=1.24.0"></script>
+<script src="parser.js?v=1.24.1"></script>
+<script type="module" src="app.js?v=1.24.1"></script>
 </body>
 </html>

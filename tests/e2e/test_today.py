@@ -61,7 +61,6 @@ def test_edit_to_todo_then_trash_and_undo(t):
     assert t.texts(pg, '.todo .tx') == ['치과 예약 전화']
     assert pg.locator('.evr').count() == 0  # 할 일로 바뀌면 일정에서 빠짐
     t.open_note(pg, '치과')
-    pg.click('[data-act=nmenu]')  # 삭제는 ⋯ 메뉴 안에
     pg.click('[data-act=trash]')
     assert '삭제할까요' in pg.inner_text('[data-act=trash]')
     pg.click('[data-act=trash]')
@@ -76,7 +75,6 @@ def test_trash_confirm_resets_after_4s(t):
     pg = t.page()
     t.save(pg, '지울까 말까')
     t.open_note(pg, '지울까')
-    pg.click('[data-act=nmenu]')
     pg.click('[data-act=trash]')
     pg.wait_for_timeout(4300)
     assert pg.locator('[data-act=trash] svg').count() == 1  # 다시 휴지통 아이콘
@@ -91,12 +89,14 @@ def test_note_opens_as_sheet_with_plain_icons(t):
     t.open_note(pg, '시트 모양')
     assert 'nsheet' in pg.get_attribute('#sheet', 'class')
     assert pg.locator('#sheet .ntop .grab').count() == 1 and pg.locator('#sheet .backb').count() == 0
+    assert pg.locator('#sheet .tb.done').count() == 0  # 완료 버튼 없음 (손잡이를 누르거나 끌어내려 닫기)
     assert pg.eval_on_selector('#sheet [data-act=pin]', 'e => getComputedStyle(e).borderTopWidth') == '0px'
-    assert pg.is_hidden('#sheet .nmenu')
-    pg.click('[data-act=nmenu]'); pg.wait_for_timeout(50)
-    assert pg.is_visible('#sheet .nmenu [data-act=trash]')
+    assert pg.eval_on_selector('#sheet [data-act=trash]', 'e => getComputedStyle(e).color') == pg.eval_on_selector('body', 'e => getComputedStyle(e).color')  # 휴지통은 글자색(검정)
+    pg.click('[data-act=pin]'); pg.wait_for_timeout(100)
+    assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'true' and pg.locator('#sheet [data-act=pin] svg').count() == 1  # 설명 글 없이 색만
     pg.wait_for_timeout(300); pg.screenshot(path='/home/claude/prev/note-sheet.png')
-    pg.click('[data-act=nmenu]')
+    pg.click('[data-act=pin]'); pg.wait_for_timeout(100)
+    assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'false'
     t.close_sheet(pg); pg.wait_for_timeout(250)
     assert pg.is_hidden('#sheet')
 
@@ -191,6 +191,8 @@ def test_inline_edit_share_button_and_back_saves(t):
     t.tab(pg, 'notes'); pg.click('[data-note]'); pg.wait_for_timeout(200)
     assert pg.locator('#sheet .ntop [data-act=noteShare]').count() == 1
     assert pg.eval_on_selector('#sheet [data-act=noteShare]', 'e => getComputedStyle(e).borderTopWidth') == '0px'  # 테두리 없음
+    assert pg.locator('#sheet [data-act=noteShare] i').count() == 1  # 원래 스위치 모양 그대로
+    pg.screenshot(path='/home/claude/prev/note-sheet-share.png')
     assert pg.locator('#sheet').count() == 1  # 수정 버튼 없이 글 자체(투명 입력칸)
     pg.click('#edg'); pg.wait_for_timeout(200)
     pg.screenshot(path='/tmp/inline-edit.png')
