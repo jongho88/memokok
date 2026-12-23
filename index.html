@@ -405,7 +405,8 @@ html.shopen:has(#sheet.nsheet:not([hidden])),html.shopen:has(#sheet.nsheet:not([
 .tb.shb[aria-pressed=true]{color:var(--sh)}
 .tb.done{color:var(--acct);font-size:17px;font-weight:700;padding:0 4px 0 10px}
 .tb.del{color:var(--ink)}.tb.del.sure{color:var(--imp);font-size:14px;font-weight:700}
-.share-tg.nob{border:0;background:none;padding-left:2px}
+.share-tg.nob{border:0;background:none;padding-left:2px;gap:4px}
+.tb.pinb{gap:2px}
 .tb:active{opacity:.55}
 .nmenu{position:absolute;right:56px;top:calc(64px + env(safe-area-inset-top));z-index:5;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px}
 .nmenu[hidden]{display:none}
@@ -525,7 +526,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.24.5"></script>
-<script type="module" src="app.js?v=1.24.5"></script>
+<script src="parser.js?v=1.24.6"></script>
+<script type="module" src="app.js?v=1.24.6"></script>
 </body>
 </html>
