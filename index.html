@@ -225,10 +225,11 @@ button,a,[data-act],[role=button],.share-tg,.ibtn{touch-action:manipulation}
 .refl input:focus{border-color:var(--acc);outline:none}
 .todo{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--line);background:var(--todo);border-radius:10px}
 .todo:first-child{border-top:0}
-.cb{width:20px;height:20px;flex:none;border-radius:6px;position:relative;border:1.5px solid #6b6b6b;background:#fff;display:grid;place-items:center;margin-top:1px}
+.cb{width:18px;height:18px;flex:none;border-radius:5px;position:relative;border:1.5px solid #6b6b6b;background:#fff;display:grid;place-items:center;margin-top:4px} /* 글 줄 가운데에 맞춤 */
+.nl.td .cb{margin-top:7px}
 .cb.on{background:var(--acc);border-color:var(--acc)}
 .cb::before{content:'';position:absolute;inset:-12px} /* 누르는 영역만 44px로 */
-.cb.on::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.cb.on::after{content:"";width:4.5px;height:8.5px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .todo .tx{flex:1;cursor:pointer}
 .todo.pend .tx{color:var(--sub);text-decoration:line-through}
 .todo .okb{min-height:32px;height:32px;padding:0 14px;font-size:14px;flex:none}
@@ -529,7 +530,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.25.3"></script>
-<script type="module" src="app.js?v=1.25.3"></script>
+<script src="parser.js?v=1.25.4"></script>
+<script type="module" src="app.js?v=1.25.4"></script>
 </body>
 </html>
