@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.22.1';
+const APP_VERSION = '1.22.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -1221,6 +1221,7 @@ function render() {
   }
   const keep = document.activeElement && ['q'].includes(document.activeElement.id) && document.activeElement.id;
   const draft = $('#cmp') ? $('#cmp').value : cmpKeep; if (draft !== cmpKeep) keepDraft(draft); // 다른 탭에 다녀와도 쓰던 글을 지켜요
+  v.classList.toggle('home', tab === 'today');
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : tab === 'support' ? vSupport() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('#fab').hidden = !(tab === 'today' || tab === 'notes');
