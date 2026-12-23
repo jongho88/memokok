@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.24.3';
+const APP_VERSION = '1.24.4';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -664,7 +664,7 @@ function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
   return edit
     ? `<button class="tb" data-act="cancelEdit">${L('취소', 'Cancel')}</button><div class="sp"></div><button class="tb done" data-act="saveEdit">${L('완료', 'Done')}</button>`
-    : `${hasSp() && mine ? `<button class="share-tg nob" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="tb del" data-act="trash" aria-label="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button><button class="tb pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${L('고정', 'Pin')}">${PIN}<span>${L('고정', 'Pin')}</span></button>`;
+    : `${hasSp() && mine ? `<button class="share-tg nob" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="tb pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${L('고정', 'Pin')}">${PIN}<span>${L('고정', 'Pin')}</span></button><div class="sp"></div><button class="tb del" data-act="trash" aria-label="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
 }
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';

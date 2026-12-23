@@ -95,7 +95,7 @@ def test_note_opens_as_sheet_with_plain_icons(t):
     pg.click('[data-act=pin]'); pg.wait_for_timeout(100)
     assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'true' and pg.inner_text('#sheet [data-act=pin]') == '고정'
     ord_ = pg.eval_on_selector_all('#sheet .ntop .tb', 'bs => bs.map(b => b.dataset.act)')
-    assert ord_ == ['trash', 'pin'], ord_  # 휴지통 → 고정 순서
+    assert ord_ == ['pin', 'trash'], ord_  # 왼쪽(공유 옆)에 고정, 오른쪽에 휴지통
     pg.wait_for_timeout(300); pg.screenshot(path='/home/claude/prev/note-sheet.png')
     pg.click('[data-act=pin]'); pg.wait_for_timeout(100)
     assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'false'
