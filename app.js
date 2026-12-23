@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.25.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -528,17 +528,17 @@ let cmpKeep = ''; try { cmpKeep = localStorage.getItem('memokok.draft') || ''; }
 const keepDraft = v => { cmpKeep = v; try { v ? localStorage.setItem('memokok.draft', v) : localStorage.removeItem('memokok.draft'); } catch (e) {} };
 function sheetShow(on) {
   const sh = $('#sheet'), root = document.documentElement;
-  if (on) { if (sh.hidden) { sheetY = window.scrollY; sh.hidden = false; root.classList.add('shopen'); window.scrollTo(0, 0); } }
-  else if (!sh.hidden) { sh.hidden = true; root.classList.remove('shopen'); window.scrollTo(0, sheetY); }
+  const ov = sh.classList.contains('nsheet'); // 메모 창은 지금 화면 위에 떠요 (뒤 화면 그대로)
+  if (on) { if (sh.hidden) { sheetY = window.scrollY; sh.hidden = false; root.classList.add('shopen'); root.classList.toggle('nsh', ov); if (!ov) window.scrollTo(0, 0); } }
+  else if (!sh.hidden) { sh.hidden = true; root.classList.remove('shopen', 'nsh'); if (!ov) window.scrollTo(0, sheetY); }
 }
-function openSheet(ctx) { const sh0 = $('#sheet'); sh0.classList.toggle('nsheet', ctx.type === 'note'); sheetCtx = ctx; wheel = null; document.documentElement.classList.toggle('tabson', ctx.type === 'col'); sheetShow(true); renderSheet(); window.scrollTo(0, 0); }
+function openSheet(ctx) { const sh0 = $('#sheet'); if (sh0.hidden) sh0.scrollTop = 0; sh0.classList.toggle('nsheet', ctx.type === 'note'); sheetCtx = ctx; wheel = null; document.documentElement.classList.toggle('tabson', ctx.type === 'col'); sheetShow(true); renderSheet(); if (ctx.type !== 'note') window.scrollTo(0, 0); }
 function closeSheet() {
   const sh = $('#sheet');
   if (sh.classList.contains('nsheet') && !sh.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // 메모 창: 아래로 내려가며 닫혀요
-    const y = window.scrollY; sheetCtx = null; wheel = null; render();
-    document.documentElement.classList.remove('shopen'); sh.scrollTop = y; window.scrollTo(0, sheetY);
+    sheetCtx = null; wheel = null; render();
     sh.style.transform = ''; sh.classList.add('down');
-    setTimeout(() => { sh.classList.remove('down'); if (!sheetCtx) sh.hidden = true; }, 260);
+    setTimeout(() => { sh.classList.remove('down'); if (!sheetCtx) { sh.hidden = true; document.documentElement.classList.remove('shopen', 'nsh'); } }, 260);
     return;
   }
   sheetCtx = null; wheel = null; render(); sheetShow(false);
@@ -555,7 +555,7 @@ function dropSheet() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { closeSheet(); return; }
   const y = window.scrollY;
   sheetCtx = null; wheel = null; render(); // 뒤의 목록을 먼저 새로 그려 두고
-  document.documentElement.classList.remove('shopen'); sh.scrollTop = y; window.scrollTo(0, sheetY); // 목록 위에 떠서
+  const ov = document.documentElement.classList.contains('nsh'); document.documentElement.classList.remove('shopen', 'nsh'); if (!ov) { sh.scrollTop = y; window.scrollTo(0, sheetY); } // 목록 위에 떠서
   sh.classList.add('fall');
   setTimeout(() => { sh.classList.remove('fall'); if (!sheetCtx) sh.hidden = true; }, 1150);
 }
