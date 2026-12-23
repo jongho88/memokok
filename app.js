@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.22.5';
+const APP_VERSION = '1.23.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -250,7 +250,15 @@ function evRow(e, ds, opts = {}) {
     <div class="b">${evHead(e).replace('<div class="ttl">', `<div class="ttl">${sh ? shDot(noteById(e.noteId)) : ''}${e.imp ? `<i class="istar" role="img" aria-label="${L('중요', 'Important')}"></i>` : ''}`)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 // hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
-function noteRow(n, hl, side) {
+// 쓴 날짜: 오늘은 시간, 올해는 12/20, 다른 해는 25/11/3
+function writtenAt(n) {
+  const d = new Date(n.c || n.u), t = todayD();
+  const s = MK.ymd(d) === MK.ymd(t) ? `${MK.pad(d.getHours())}:${MK.pad(d.getMinutes())}` : d.getFullYear() === t.getFullYear() ? `${d.getMonth() + 1}/${d.getDate()}` : `${String(d.getFullYear()).slice(2)}/${d.getMonth() + 1}/${d.getDate()}`;
+  return s;
+}
+const PIN = '<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>';
+function noteRow(n, hl, o = {}) {
+  if (typeof o !== 'object' || o === null) o = {};
   const hre = typeof hl === 'string' && hl.trim() ? new RegExp(esc(hl.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const H = x => hre ? x.replace(hre, m => `<mark class="hit">${m}</mark>`) : x;
   const NL = n.text.split('\n'), RL = NL.map(l => MK.read(l, new Date(n.c))), h = RL[0].body || NL[0].replace(MK.TODO_RE, '') || L('빈 메모', 'Empty note');
@@ -259,7 +267,7 @@ function noteRow(n, hl, side) {
   const nevs = evsOf(n.id), nev = nevs.length;
   // 공유 메모는 파란 첫 글자 동그라미 하나로 (일정 점도 겸해요)
   const dot = isShared(n) ? shDot(n) : nev ? `<i class="ndot ${nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
-  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${isPinned(n) ? '<i class="pinm" aria-hidden="true"></i>' : ''}${H(esc(h))}</span>${typeof side === 'string' ? `<small class="nwhen">${esc(side)}</small>` : ''}</div>
+  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${o.meta && isPinned(n) ? `<i class="pinw" role="img" aria-label="${L('고정', 'Pinned')}">${PIN}</i>` : ''}${H(esc(h))}</span>${o.meta ? `<small class="nwr" aria-label="${L('쓴 날짜 ', 'Written ')}${esc(writtenAt(n))}">${esc(writtenAt(n))}</small>` : ''}</div>
     ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${repChips(n)}</div></button>`;
 }
 function todoRow(t) {
@@ -385,41 +393,18 @@ const kRow = (cnt, on) => `<div class="kfilter" role="group" aria-label="${L('�
 const searchBox = () => `<input class="search" id="q" type="search" placeholder="${L('검색  (11월, 지난주도 돼요)', 'Search  (November, last week…)')}" value="${esc(query)}">`;
 function vNotes() {
   const raw = query.trim(), q = raw.toLowerCase(), dq = q ? dateQuery(raw) : null;
-  const base = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => b.u - a.u);
-  const kinds = new Map(base.map(n => [n.id, noteKinds(n)]));
-  const cnt = k => k === 'all' ? base.length : base.filter(n => kinds.get(n.id).has(k)).length;
-  nFilter = 'all'; // 종류 칩 줄은 없앴어요 (묶음이 그 역할을 해요)
-  const ns = nFilter === 'all' ? base : base.filter(n => kinds.get(n.id).has(nFilter));
+  // 메모 탭: 검색창 + 쓴 날짜(작성일) 순서. 묶음 없이, 고정 메모도 제자리에 핀 표시만
+  const ns = live().filter(n => !q || (dq ? noteInDate(n, dq) : n.text.toLowerCase().includes(q))).sort((a, b) => (b.c || 0) - (a.c || 0));
+  nFilter = 'all';
   const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}<div id="qres">`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
-  if (q) { // 검색: 한 줄로 (끝난 메모도 같이)
-    const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in ' : ''}${dq.label}`) : L(ns.length + '개의 메모', ns.length + (ns.length === 1 ? ' note' : ' notes'));
-    return `${head}<p class="muted">${esc(info)}</p><div class="list">${ns.map(n => noteRow(n, dq ? '' : raw)).join('') || empty}</div></div>`;
+  const rows = ns.map(n => noteRow(n, dq ? '' : raw, { meta: true })).join('');
+  if (q) {
+    const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in' : ''} ${dq.label}`) : L(`${ns.length}개 찾음`, `${ns.length} found`);
+    return `${head}<p class="muted">${esc(info)}</p><div class="list">${rows || empty}</div></div>`;
   }
-  if (!ns.length) return `${head}<p class="muted">${L('0개의 메모', '0 notes')}</p>${empty}</div>`;
-  const pins = ns.filter(isPinned), rest = ns.filter(n => !isPinned(n));
-  const done = rest.filter(noteDone), act = rest.filter(n => !noteDone(n));
-  let out = head;
-  if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>`;
-  const row = (g, n) => noteRow(n, '', g.side && g.side.get(n.id));
-  // 할 일: 오늘 화면처럼 한 줄씩 체크 (막 체크한 것은 '확인' 누를 때까지 남아요)
-  const tds = todos().filter(x => !isPinned(x.n) && (!x.done || pend.has(x.n.id + ':' + x.i))).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
-  if (tds.length) out += grpHead('todo', L('할 일', 'To-dos'), tds.filter(x => !x.done).length, false) + `<div class="list">${tds.map(todoRow).join('')}</div>`;
-  for (const g of noteGroups(act)) {
-    if (g.k === 'todo') continue;
-    if (g.k === 'up') { // 다가오는 일정: 한 달 안의 것만, 나머지는 접기
-      const lim = MK.ymd(MK.addDays(todayD(), 30)), soon = g.ns.filter(n => g.nx.get(n.id) <= lim), later = g.ns.filter(n => g.nx.get(n.id) > lim), open = nOpen.has('uplater');
-      out += grpHead('up', g.lab, g.ns.length, false) + `<div class="list">${soon.map(n => row(g, n)).join('')}${open ? later.map(n => row(g, n)).join('') : ''}</div>`
-        + (later.length ? `<button class="btn line sm tmore" data-act="ngrp" data-k="uplater" aria-expanded="${open}">${open ? L('접기', 'Show less') : L(`한 달 뒤 일정 ${later.length}개 더 보기`, `${later.length} more after this month`)}</button>` : '');
-      continue;
-    }
-    out += grpHead(g.k, g.lab, g.ns.length, false) + `<div class="list">${g.ns.map(n => row(g, n)).join('')}</div>`;
-  }
-  if (done.length) {
-    const open = nOpen.has('done');
-    out += grpHead('done', L('지난 메모', 'Finished'), done.length, true, open) + (open ? `<p class="muted gsub">${L('일정이 다 지났고 할 일도 다 끝낸 메모예요.', 'All events are past and all to-dos are done.')}</p><div class="list past">${done.map(n => noteRow(n)).join('')}</div>` : '');
-  }
-  return out + '</div>';
+  if (!ns.length) return `${head}${empty}</div>`;
+  return `${head}<div class="list">${rows}</div></div>`;
 }
 // 지난 일정은 뒤로 (순서는 그대로 유지)
 const pastLast = (list, done) => [...list.filter(e => !done(e)), ...list.filter(done)];
@@ -664,7 +649,7 @@ function noteTop(n, edit) {
   const mine = !(n.by && user && n.by !== user.uid);
   return edit
     ? `<button class="btn ghost sm" data-act="cancelEdit">${L('취소', 'Cancel')}</button><button class="btn sm" data-act="saveEdit">${L('저장', 'Save')}</button>`
-    : `${hasSp() && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g></svg></button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+    : `${hasSp() && mine ? `<button class="share-tg" data-act="noteShare" aria-pressed="${isShared(n)}"><i></i>${L('공유', 'Share')}</button>` : ''}<div class="sp"></div><button class="ibtn pinb" data-act="pin" aria-pressed="${isPinned(n)}" aria-label="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('맨 위에 고정', 'Pin to top')}" title="${isPinned(n) ? L('고정 풀기', 'Unpin') : L('고정', 'Pin')}">${PIN}</button><button class="ibtn del" data-act="trash" aria-label="${L('삭제', 'Delete')}" title="${L('삭제', 'Delete')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
 }
 function shNote(c) {
   const n = noteById(c.id); if (!n) return '';

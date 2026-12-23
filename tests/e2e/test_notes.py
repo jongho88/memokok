@@ -77,16 +77,6 @@ def test_support_tab_is_right_of_notes(t):
     pg.query_selector('.sup-qr').screenshot(path='/home/claude/prev/qr.png')
 
 
-def test_note_row_has_no_written_date(t):
-    # 목록 오른쪽에 고친 날짜는 없어요. 일정이 있으면 일정 날짜만
-    pg = t.page()
-    t.save(pg, '교회 큰비 주차 메모')
-    t.save(pg, '1/3 교회 주차')
-    t.tab(pg, 'notes')
-    assert pg.locator('.note .h small').count() == 1
-    assert '1/3(' in pg.inner_text('.note .h small.nwhen'), pg.inner_text('.note .h small.nwhen')
-
-
 def test_custom_repeat(t):
     pg = t.page()
     t.save(pg, '에어필터 바꾸기 12월 20일')

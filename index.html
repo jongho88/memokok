@@ -248,6 +248,10 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .pinm{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;background:currentColor;opacity:.75;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z'/%3E%3C/svg%3E") center/contain no-repeat}
 .note .pinm{color:var(--acct);opacity:1}
 .list.pinbox{background:var(--sandbg);border-radius:14px;padding:0 12px} /* 고정 메모: 모래색 둥근 상자 */
+.note .h .nwr{flex:none;margin-left:10px;color:var(--sub);font-size:12px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.note .h .pinw{display:inline-flex;color:var(--imp);margin-right:5px;vertical-align:-2px}.note .h .pinw svg{width:15px;height:15px}
+svg.pin{fill:currentColor;stroke:none}
+.pinb[aria-pressed=true] svg.pin{color:var(--acct)}
 /* 홈: 상자 안 줄 간격을 좁게 */
 #view.home .list.pinbox .note{padding:9px 0}
 #view.home .list.pinbox .note .chips:empty{display:none}
@@ -499,7 +503,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.22.5"></script>
-<script type="module" src="app.js?v=1.22.5"></script>
+<script src="parser.js?v=1.23.0"></script>
+<script type="module" src="app.js?v=1.23.0"></script>
 </body>
 </html>
