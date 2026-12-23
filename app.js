@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.26.2';
+const APP_VERSION = '1.27.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -875,7 +875,7 @@ function shSettings() {
     <li><code>1/23 ~ 1/30 크루즈</code> → 여러 날 일정, <code>엄마 생신 3/15</code> → 매년 기념일</li>
     <li>첫 줄 <code>부부 모임 17일</code>, 둘째 줄 <code>장소 Kyoto 7시</code> → 한 일정으로 묶여요</li>
     <li><code>[ ] 우유 사기</code> → 할 일. 홈에서 체크해요</li>
-    <li>일정 카드의 <b>🚩 중요</b> → 홈 '중요'에 나오고 달력 점이 빨개져요. <b>일정 보내기</b> → 카톡·문자로 글과 달력 파일</li>
+    <li>일정 카드의 <b>🚩 중요</b> → 홈 '중요'에 나오고 달력 점이 빨개져요. <b>일정 보내기</b> → 카톡·문자로 글과 '달력에 넣기' 링크</li>
     <li>메모의 <b>고정</b> → 홈 맨 위에 늘 보여요. <b>공유</b>를 켜면 같이 쓰는 사람과 함께 봐요</li>
     <li><code>3시쯤?</code>, <code>토요일이나 일요일</code> → 애매하면 물어봐요</li></ul>` : `<ul>
     <li><code>tomorrow 3pm dentist</code>, <code>Tuesday 6pm gym</code> → event. "tomorrow" is saved as the real date</li>
@@ -883,7 +883,7 @@ function shSettings() {
     <li><code>Jan 23 - 30 cruise</code> → multi-day event, <code>Mom birthday 3/15</code> → yearly anniversary</li>
     <li>A date on one line and a time on the next → one event</li>
     <li><code>[ ] buy milk</code> → to-do. Check it off on Home</li>
-    <li><b>🚩 Important</b> on an event card → shows under Important on Home, red dot on the calendar. <b>Send event</b> → text plus a calendar file</li>
+    <li><b>🚩 Important</b> on an event card → shows under Important on Home, red dot on the calendar. <b>Send event</b> → text plus add-to-calendar links</li>
     <li><b>Pin</b> a note to keep it at the top of Home. Turn on <b>Share</b> to see it together</li>
     <li><code>around 3pm?</code>, <code>Saturday or Sunday</code> → asks you to confirm when unsure</li></ul>`}</div>
   <div class="set"><h3>${L('내 데이터', 'My data')}</h3><p>${L('언제든 전부 들고 나갈 수 있어요.', 'You can take everything with you at any time.')}</p>
@@ -903,14 +903,28 @@ function evShareText(e) {
   const ls = evLines(e).map(plain), when = MK.Repeat.isRange(e) ? `${fullDay(e.date)} ~ ${fullDay(e.end)}` : `${fullDay(e.date)} ${e.time ? tLabel(e.time) : L('종일', 'All day')}`;
   return { title: ls[0], when, rest: ls.slice(1), text: [ls[0], when + (e.repeat ? ` · ${rep(e.repeat)}` : ''), ...ls.slice(1)].join('\n') };
 }
+// 받는 사람이 눌러서 자기 달력에 넣는 링크 두 개: 아이폰 달력(메모콕의 /add) · 구글 캘린더
+function evAddLinks(e, x) {
+  const D = s => s.replace(/-/g, ''), T = t => t.replace(':', ''), multi = MK.Repeat.isRange(e);
+  const rr = e.repeat ? MK.Repeat.rrule(e.repeat) : '';
+  const q = new URLSearchParams({ t: x.title, d: D(e.date) });
+  if (e.time) q.set('s', T(e.time)); if (e.endTime) q.set('e', T(e.endTime)); if (multi) q.set('n', D(e.end));
+  if (rr) q.set('r', rr); if (x.rest.length) q.set('x', x.rest.join('\n'));
+  const base = location.origin.startsWith('http') ? location.origin : 'https://memokok.pages.dev';
+  const apple = `${base}/add?${q}`;
+  let dates;
+  if (e.time) { const st = e.time, et = e.endTime || (h => `${MK.pad(Math.min(23, h + 1))}:${h >= 23 ? '59' : st.slice(3)}`)(+st.slice(0, 2)); dates = `${D(e.date)}T${T(st)}00/${D(multi ? e.end : e.date)}T${T(et)}00`; }
+  else dates = `${D(e.date)}/${D(MK.ymd(MK.addDays(MK.fromYmd(multi ? e.end : e.date), 1)))}`;
+  const g = new URLSearchParams({ action: 'TEMPLATE', text: x.title, dates, details: x.rest.join('\n') });
+  if (rr) g.set('recur', 'RRULE:' + rr);
+  return { apple, google: `https://calendar.google.com/calendar/render?${g}` };
+}
 async function sendEv(e) {
-  const x = evShareText(e), file = new File([icsOf([e], x.rest.join('\n'))], fname(x.title) + '.ics', { type: 'text/calendar' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: x.title, text: x.text, files: [file] }); return; }
-    if (navigator.share) { await navigator.share({ title: x.title, text: x.text }); return; }
-  } catch (err) { if (err && err.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(x.text); toast(L('일정 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'Copied. Paste it into a message.')); }
-  catch { download(file.name, icsOf([e], x.rest.join('\n')), 'text/calendar'); }
+  const x = evShareText(e), k = evAddLinks(e, x);
+  const text = `${x.text}\n\n📅 ${L('아이폰 달력에 넣기', 'Add to Apple Calendar')}: ${k.apple}\n📅 ${L('구글 캘린더에 넣기', 'Add to Google Calendar')}: ${k.google}`;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast(L('일정 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'Copied. Paste it into a message.')); }
+  catch { toast(L('보내기를 할 수 없어요.', 'Could not share.')); }
 }
 function icsOf(evs, desc) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MemoKok//KO', 'CALSCALE:GREGORIAN'];
