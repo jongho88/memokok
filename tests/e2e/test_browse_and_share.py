@@ -43,3 +43,19 @@ def test_join_by_link_then_get_kicked(t):
 
 
 
+
+
+def test_shared_mark_is_small_blue_initial(t):
+    # 공유 표시: '공유' 글자 칩 대신, 제목 앞 파란 동그라미에 쓴 사람 첫 글자
+    pg = t.page()
+    t.settings(pg); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg)
+    t.tab(pg, 'today')
+    pg.click('[data-act=cmpShare]')
+    t.save(pg, '오늘 오후 3시 장보기')
+    assert pg.locator('.chip.shc').count() == 0
+    assert pg.inner_text('.evr .t .shdot') == '종'
+    t.tab(pg, 'notes')
+    row = pg.locator('.note', has_text='장보기')
+    assert row.locator('.h .shdot').inner_text() == '종' and row.locator('.ndot').count() == 0
+    assert '공유' not in row.inner_text()
+    pg.screenshot(path='/home/claude/prev/share-dot.png')
