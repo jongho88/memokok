@@ -80,3 +80,13 @@ def test_help_matches_current_features(t):
     assert '#교회' not in h and '@민수' not in h  # 없앤 기능
     assert '중요' in h and '일정 보내기' in h and '고정' in h
     pg.locator('.set.help').screenshot(path='/home/claude/prev/help.png')
+
+
+def test_no_theme_setting_always_white(t):
+    pg = t.page()
+    pg.emulate_media(color_scheme='dark')
+    pg.reload(); pg.wait_for_timeout(300)
+    bg = pg.eval_on_selector('body', 'e => getComputedStyle(e).backgroundColor')
+    assert bg == 'rgb(255, 255, 255)', bg
+    t.settings(pg)
+    assert '화면 테마' not in pg.inner_text('#sheet') and pg.locator('#sheet [data-skin]').count() == 0

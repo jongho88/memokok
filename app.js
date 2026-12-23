@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.25.6';
+const APP_VERSION = '1.26.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -24,6 +24,7 @@ const LOC = () => LANG === 'ko' ? 'ko-KR' : 'en-US';
 const spanDays = (a, b) => Math.round((MK.fromYmd(b) - MK.fromYmd(a)) / 864e5) + 1;
 const dayN = n => L(n + '일', n + (n === 1 ? ' day' : ' days'));
 const cnt = n => L(n + '개', String(n));
+let nShown = 50; // 메모 탭에서 지금 그린 메모 수
 let S = null, tab = 'today', calM = null, calSel = null, calAll = true, query = '', nFilter = 'all', nView = 'all', sheetCtx = null;
 
 // 기기 저장·로그인 기다리기·동기화는 store.js가, 일정 공유(가족 공간)는 space.js가 맡아요. (서버는 cloud.js, 기기 저장소는 localStorage)
@@ -398,13 +399,21 @@ function vNotes() {
   nFilter = 'all';
   const head = `<h1>${L('메모', 'Notes')}</h1>${searchBox()}<div id="qres">`;
   const empty = `<div class="empty">${L('찾는 메모가 없어요.', 'No matching notes.')}</div>`;
-  const rows = ns.map(n => noteRow(n, dq ? '' : raw, { meta: true })).join('');
+  const rows = q ? ns.map(n => noteRow(n, dq ? '' : raw, { meta: true })).join('') : '';
   if (q) {
     const info = dq ? L(`${dq.label}에 쓰거나 일정이 있는 메모 ${ns.length}개`, `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} written or scheduled ${dq.label.match(/^\d|^[A-Z]/) ? 'in' : ''} ${dq.label}`) : L(`${ns.length}개 찾음`, `${ns.length} found`);
     return `${head}<p class="muted">${esc(info)}</p><div class="list">${rows || empty}</div></div>`;
   }
   if (!ns.length) return `${head}${empty}</div>`;
-  return `${head}<div class="list">${rows}</div></div>`;
+  // 메모가 많아도 빠르게: 50개씩 그리고, 끝에 닿으면 자동으로 50개 더. 달이 바뀌는 곳엔 작은 '11월' 글자
+  const show = ns.slice(0, nShown), thisM = (d => d.getFullYear() * 12 + d.getMonth())(todayD());
+  let prevM = thisM, out = '';
+  for (const n of show) {
+    const d = new Date(n.c || n.u), m = d.getFullYear() * 12 + d.getMonth();
+    if (m !== prevM) out += `<div class="mdiv">${esc(d.getFullYear() === todayD().getFullYear() ? L(`${d.getMonth() + 1}월`, d.toLocaleDateString('en-US', { month: 'long' })) : L(`${d.getFullYear()}년 ${d.getMonth() + 1}월`, d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })))}</div>`;
+    prevM = m; out += noteRow(n, '', { meta: true });
+  }
+  return `${head}<div class="list">${out}</div>${ns.length > nShown ? `<div id="moreNotes" class="muted" style="text-align:center;padding:14px 0">${L('불러오는 중…', 'Loading…')}</div>` : ''}</div>`;
 }
 // 지난 일정은 뒤로 (순서는 그대로 유지)
 const pastLast = (list, done) => [...list.filter(e => !done(e)), ...list.filter(done)];
@@ -846,8 +855,6 @@ function shSpace() {
     <div class="btns" style="margin-top:10px">${full ? `<span class="muted">${L('6명이 모두 찼어요.', 'The space is full (6 people).')}</span>` : `<button class="btn sm kakao" data-act="spInvite">${L('카톡으로 초대', 'Send invite')}</button><button class="btn line sm" data-act="spInviteLink">${L('초대 링크 복사', 'Copy invite link')}</button>`}<button class="btn sm danger" data-act="spLeave">${L('공유 취소', 'Stop sharing')}</button></div></div>`;
 }
 function shSettings() {
-  const sk = S.skin || 'auto';
-  const skins = [['auto', L('자동', 'Auto'), 'linear-gradient(90deg,#fff 50%,#111 50%)'], ['light', L('기본', 'Light'), '#fff'], ['dark', L('다크', 'Dark'), '#16171a'], ['paper', L('종이', 'Paper'), '#f7f2e6'], ['mint', L('민트', 'Mint'), '#dcf3e8']];
   const tr = S.notes.filter(n => n.del).sort((a, b) => b.del - a.del);
   const TRASH_SHOW = 8;
   const trShown = trashAll ? tr : tr.slice(0, TRASH_SHOW);
@@ -860,7 +867,6 @@ function shSettings() {
     <div class="btns"><button class="btn sm kakao" data-act="kakao">${L('카톡으로 보내기', 'Share the app')}</button><button class="btn line sm" data-act="qr">${L('QR 코드 보기', 'Show QR code')}</button><button class="btn line sm" data-act="copyLink">${L('링크 복사', 'Copy link')}</button></div></div>
   ${user ? shSpace() : ''}
   <div class="set"><h3>${L('공휴일 표시', 'Holidays')}</h3><p>${L('달력에 공휴일과 기념일을 보여 줘요. 쉬는 날은 빨간 숫자로 나와요.', 'Show holidays and special days on the calendar. Days off are shown in red.')}</p><div class="segs">${[['off', L('끔', 'Off')], ['us', L('🇺🇸 미국', '🇺🇸 US')], ['kr', L('🇰🇷 한국', '🇰🇷 Korea')], ['both', L('미국+한국', 'US + Korea')]].map(([v, l]) => `<button data-hol="${v}" aria-pressed="${holMode() === v}">${l}</button>`).join('')}</div></div>
-  <div class="set"><h3>${L('화면 테마', 'Theme')}</h3><p>${L('자동은 기기 설정을 따라가요.', 'Auto follows your device setting.')}</p><div class="skins">${skins.map(([v, l, bg]) => `<button data-skin="${v}" aria-pressed="${sk === v}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div></div>
   <div class="set help"><h3>${L('쓰는 법', 'How to use')}</h3>${LANG === 'ko' ? `<ul>
     <li><code>내일 오후 3시 치과</code>, <code>담주 화욜 세시 반</code> → 일정. 저장하면 "내일"은 <code>12/24(목)</code>처럼 날짜로 바뀌어요</li>
     <li><code>매주 수요일 7시</code>, <code>매달 1일</code>, <code>3개월마다 에어필터 12/20</code> → 반복 일정</li>
@@ -1089,7 +1095,7 @@ function seed() {
   S.notes.forEach(n => syncNote(n));
   save();
 }
-function applySkin() { const s = S.skin || 'auto'; if (s === 'auto') document.documentElement.removeAttribute('data-skin'); else document.documentElement.dataset.skin = s; }
+function applySkin() { document.documentElement.dataset.skin = 'light'; } // 화면 테마는 없앴어요: 늘 기본 흰 화면
 
 /* ---------- render ---------- */
 function vGate() {
@@ -1214,6 +1220,14 @@ function saveEditNow(n) {
   toast(added > 0 ? L(`일정 ${added}개를 새로 만들었어요.`, `${added} new event${added > 1 ? 's' : ''} created.`) : L('저장했어요.', 'Saved.'));
   return true;
 }
+// 메모 탭 끝(#moreNotes)이 보이면 50개 더 그려요
+let moreIO = null;
+function watchMore() {
+  if (moreIO) { moreIO.disconnect(); moreIO = null; }
+  const m = $('#moreNotes'); if (!m || !('IntersectionObserver' in window)) return;
+  moreIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { moreIO.disconnect(); moreIO = null; nShown += 50; const y = window.scrollY; render(); window.scrollTo(0, y); } }, { rootMargin: '400px 0px' });
+  moreIO.observe(m);
+}
 function render() {
   dbg('render');
   if (!shownDay) shownDay = MK.ymd(todayD());
@@ -1234,6 +1248,7 @@ function render() {
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : tab === 'support' ? vSupport() : vNotes();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('#fab').hidden = !(tab === 'today' || tab === 'notes');
+  watchMore();
   if ($('#cmp')) {
     $('#cmp').value = draft; $('#cmpChips').innerHTML = cmpChipsHTML(draft); cmpFit(true);
     if (wheel && wheel.id === CMPW) { const box = $('#cmpWheel'); box.innerHTML = wheelHTML(); box.hidden = false; wheelInit(); }
@@ -1261,7 +1276,7 @@ document.addEventListener('click', ev => {
   }
   if (d.nf) { nFilter = d.nf; nView = 'all'; render(); return; }
   if (d.nv) { nView = nView === d.nv ? 'all' : d.nv; render(); return; }
-  if (d.tab) { tab = d.tab; backToCal = null; if (sheetCtx) { sheetCtx = null; sheetShow(false); } render(); window.scrollTo(0, 0); return; }
+  if (d.tab) { tab = d.tab; nShown = 50; backToCal = null; if (sheetCtx) { sheetCtx = null; sheetShow(false); } render(); window.scrollTo(0, 0); return; }
   if (d.tag) { openSheet({ type: 'col', kind: 'tag', key: d.tag }); return; }
   if (d.per) { openSheet({ type: 'col', kind: 'per', key: d.per }); return; }
   if (d.note && !d.act) { openSheet({ type: 'note', id: d.note }); return; }

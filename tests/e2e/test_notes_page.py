@@ -77,3 +77,18 @@ def test_search_by_date_words(t):
         got = {x.split(' | ')[0] for x in t.texts(pg, '#view .note .nt')}
         assert got == want, (q, got)
     assert '에 쓰거나 일정이 있는 메모' in pg.inner_text('#view .muted')
+
+
+def test_many_notes_load_50_at_a_time_with_month_marks(t):
+    pg = t.page()
+    t.save(pg, '첫 메모')
+    t.set_state(pg, D + "S.notes=[]; const base=D(2026,12,9); for (let i=0;i<120;i++){ const c=base-i*86400000*4; S.notes.push({id:'m'+i,text:'메모 '+i,c,u:c,del:null,ign:[],acc:[]}); }")
+    t.tab(pg, 'notes')
+    assert pg.locator('#view .note').count() == 50 and pg.locator('#moreNotes').count() == 1
+    assert t.texts(pg, '.mdiv')[:2] == ['11월', '10월'], t.texts(pg, '.mdiv')
+    pg.evaluate("document.querySelector('#moreNotes').scrollIntoView()"); pg.wait_for_timeout(500)
+    assert pg.locator('#view .note').count() == 100, pg.locator('#view .note').count()
+    pg.evaluate("document.querySelector('#moreNotes').scrollIntoView()"); pg.wait_for_timeout(500)
+    assert pg.locator('#view .note').count() == 120 and pg.locator('#moreNotes').count() == 0
+    assert '2026년' not in ' '.join(t.texts(pg, '.mdiv')) and any('2026' not in x and '2025' in x for x in t.texts(pg, '.mdiv'))
+    pg.evaluate("window.scrollTo(0,0)"); pg.screenshot(path='/home/claude/prev/many.png')
