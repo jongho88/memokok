@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.20.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -121,7 +121,7 @@ function todos() {
 // 중요 표시: 일정은 e.imp, 할 일은 메모의 n.imp(할 일 글자로 만든 열쇠 목록)에 둬요. 체크해도(글 앞 [ ]→[x]) 그대로
 const tdKey = line => MK.hash((line || '').replace(MK.TODO_RE, '').trim());
 const isImpTd = (n, i) => !!(n.imp && n.imp.includes(tdKey(n.text.split('\n')[i])));
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pole" d="M5.5 21V3.5"/><path d="M5.5 4.5c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.4 0v9c-2 1.3-4.2 1.3-6.4 0s-4.4-1.3-6.6 0z"/></svg>'; // 깃발 (아이폰 메일처럼)
 const pend = new Set();   // 오늘 화면에서 막 체크해서 '확인'을 기다리는 할 일
 function toggleTodo(noteId, i) {
   const n = noteById(noteId); const L = n.text.split('\n');
@@ -1336,7 +1336,7 @@ document.addEventListener('click', ev => {
       toast(on ? L('즐겨찾기에서 뺐어요.', 'Removed from favorites.') : L('모음 맨 앞에 보여요.', 'Shown first in Browse.')); break; }
     case 'ngrp': { const k = el.dataset.k; if (nOpen.has(k)) nOpen.delete(k); else nOpen.add(k); render(); break; }
     case 'sendEv': { const e = S.ev[el.dataset.id]; if (e) sendEv(e); break; }
-    case 'impEv': { const e = S.ev[el.dataset.id]; if (!e) break; e.imp = !e.imp; bump(); save(); render(); toast(e.imp ? L('중요 일정으로 표시했어요.', 'Marked important.') : L('중요 표시를 뺐어요.', 'Unmarked.')); break; }
+    case 'impEv': { const e = S.ev[el.dataset.id]; if (!e) break; e.imp = !e.imp; bump(); save(); render(); toast(e.imp ? L('깃발을 달았어요. 중요 일정이에요.', 'Flagged as important.') : L('깃발을 뗐어요.', 'Unflagged.')); break; }
     case 'impTd': { const [id, i] = el.dataset.k.split(':'), n = noteById(id); if (!n) break; const k = tdKey(n.text.split('\n')[+i]), a = new Set(n.imp || []);
       if (a.has(k)) a.delete(k); else a.add(k); n.imp = [...a]; n.u = Date.now(); save(); render(); break; }
     case 'pin': { const n = noteById(sheetCtx && sheetCtx.id); if (!n) break; const me = myId(), on = isPinned(n);
