@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -114,10 +114,14 @@ function todos() {
   const out = [];
   for (const n of live()) n.text.split('\n').forEach((line, i) => {
     const r = MK.read(line, new Date(n.c)); if (!r.todo) return;
-    out.push({ n, i, done: r.todo.done, text: r.title, raw: line.replace(MK.TODO_RE, ''), due: r.when ? r.when.date : null });
+    out.push({ n, i, done: r.todo.done, text: r.title, raw: line.replace(MK.TODO_RE, ''), due: r.when ? r.when.date : null, imp: !!(n.imp && n.imp.includes(tdKey(line))) });
   });
   return out;
 }
+// 중요 표시: 일정은 e.imp, 할 일은 메모의 n.imp(할 일 글자로 만든 열쇠 목록)에 둬요. 체크해도(글 앞 [ ]→[x]) 그대로
+const tdKey = line => MK.hash((line || '').replace(MK.TODO_RE, '').trim());
+const isImpTd = (n, i) => !!(n.imp && n.imp.includes(tdKey(n.text.split('\n')[i])));
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
 const pend = new Set();   // 오늘 화면에서 막 체크해서 '확인'을 기다리는 할 일
 function toggleTodo(noteId, i) {
   const n = noteById(noteId); const L = n.text.split('\n');
@@ -244,9 +248,9 @@ function evRow(e, ds, opts = {}) {
   if (e.kind === 'anniv') meta.push(`<span class="chip">${L('기념일', 'Anniversary')}</span>`);
   if (MK.Repeat.isRange(e)) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
-  return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
+  return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''} ${e.imp ? 'imp' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
-    <div class="b">${evHead(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
+    <div class="b">${e.imp ? evHead(e).replace('<div class="ttl">', `<div class="ttl"><i class="istar" role="img" aria-label="${L('중요', 'Important')}"></i>`) : evHead(e)}${meta.length ? `<div class="chips">${meta.join('')}</div>` : ''}${log}</div></div>`;
 }
 // hl: 찾는 글자에 형광펜 (메모 페이지 검색에서만 넘겨요. .map(noteRow)로 부르면 숫자가 들어오니 문자열일 때만)
 function noteRow(n, hl, side) {
@@ -266,7 +270,7 @@ function todoRow(t) {
   if (t.done && pend.has(t.n.id + ':' + t.i)) return `<div class="todo pend"><button class="cb on" data-tg="${t.n.id}:${t.i}" aria-label="${L('체크 취소', 'Uncheck')}"></button>
     <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span><button class="btn sm okb" data-ok="${t.n.id}:${t.i}">${L('확인', 'Done')}</button></div>`;
   return `<div class="todo"><button class="cb ${t.done ? 'on' : ''}" data-tg="${t.n.id}:${t.i}" aria-label="${L('완료 표시', 'Mark done')}"></button>
-    <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span>${t.due ? `<span class="due ${over ? 'over' : ''}">${over ? L('지남 · ', 'Overdue · ') : ''}${esc(fmtDay(t.due))}</span>` : ''}</div>`;
+    <span class="tx" data-note="${t.n.id}">${esc(t.text)}</span>${t.due ? `<span class="due ${over ? 'over' : ''}">${over ? L('지남 · ', 'Overdue · ') : ''}${esc(fmtDay(t.due))}</span>` : ''}<button class="star" data-act="impTd" data-k="${t.n.id}:${t.i}" aria-pressed="${!!t.imp}" aria-label="${L('중요', 'Important')}">${STAR}</button></div>`;
 }
 
 /* ---------- views ---------- */
@@ -282,7 +286,11 @@ function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
   const todayEv = occOn(t);
   const ann = annivSoon();
-  const tds = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
+  const allTd = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
+  const tds = allTd.filter(x => !x.imp), impTd = allTd.filter(x => x.imp);
+  // 중요: 중요 표시한 할 일 + 앞으로의 중요 일정(오늘 것은 오늘 일정에 빨간 별로 나와서 빼요)
+  const impEv = evLive().filter(e => e.imp).map(e => ({ e, d: nextOcc(e, MK.addDays(t, 1)) })).filter(x => x.d && !todayEv.some(y => y.id === x.e.id)).sort((a, b) => a.d - b.d);
+  const impN = impTd.filter(x => !x.done).length + impEv.length;
   let up = '';
   for (let i = 1; i <= 7; i++) {
     const d = MK.addDays(t, i), evs = occOn(d).filter(e => !(e.repeat === 'daily'));
@@ -291,13 +299,14 @@ function vToday() {
   const recent = live().sort((a, b) => b.u - a.u).slice(0, 3), first = !live().length;
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
-  <div class="composer"><textarea id="cmp" rows="4" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임 #교회 @민수', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
+  <div class="composer"><textarea id="cmp" rows="4" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
     <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
     <div class="row crow">${qrowHTML()}${hasSp() ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
   ${ann.length ? `<h2 class="hd hd1"><b>${L('다가오는 기념일', 'Upcoming anniversaries')}</b></h2><div class="dday">${ann.map(x => `<button data-note="${x.e.noteId}"><b>${x.n === 0 ? 'D-DAY' : 'D-' + x.n}</b><span>${esc(x.e.title)}</span></button>`).join('')}</div>` : ''}
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `<h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
   ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing scheduled today. Try typing "tomorrow 3pm dentist" above.')}</div>`}
+  ${impTd.length || impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b>${impN ? `<span>${cnt(impN)}</span>` : ''}</h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}${impTd.map(todoRow).join('')}</div>` : ''}
   ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.slice(0, 8).map(todoRow).join('')}</div>` : ''}
   ${up ? `<h2 class="hd hd1"><b>${L('다가오는 한 주 일정', 'Next 7 days')}</b></h2><div class="upc">${up}</div>` : ''}
   ${recent.length ? `<h2 class="hd hd2"><b>${L('최근 메모', 'Recent notes')}</b><button class="link" data-tab="notes">${L('전체 보기', 'See all')}</button></h2><div class="list">${recent.map(noteRow).join('')}</div>` : ''}`}`;
@@ -405,7 +414,7 @@ function vNotes() {
   if (pins.length) out += grpHead('pin', L('고정', 'Pinned'), pins.length, false) + `<div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>`;
   const row = (g, n) => noteRow(n, '', g.side && g.side.get(n.id));
   // 할 일: 오늘 화면처럼 한 줄씩 체크 (막 체크한 것은 '확인' 누를 때까지 남아요)
-  const tds = todos().filter(x => !isPinned(x.n) && (!x.done || pend.has(x.n.id + ':' + x.i))).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
+  const tds = todos().filter(x => !isPinned(x.n) && (!x.done || pend.has(x.n.id + ':' + x.i))).sort((a, b) => (b.imp - a.imp) || (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
   if (tds.length) out += grpHead('todo', L('할 일', 'To-dos'), tds.filter(x => !x.done).length, false) + `<div class="list">${tds.map(todoRow).join('')}</div>`;
   for (const g of noteGroups(act)) {
     if (g.k === 'todo') continue;
@@ -439,7 +448,7 @@ function calParts() {
     const rg = evs.filter(MK.Repeat.isRange), pts = evs.filter(e => !MK.Repeat.isRange(e));
     const rs = rg.some(e => e.date === ds), re_ = rg.some(e => e.end === ds);
     const ln = rg.length ? `<span class="ln${rs && re_ ? ' cv' : rs ? ' s sv' : re_ ? ' e ev' : ''}${rg.every(evShared) ? ' shd' : ''}"></span>` : '';
-    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${tw >= 0 && wk === tw ? 'tw' : tw >= 0 && wk < tw ? 'pw' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span class="dnum">${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
+    cells += `<button class="day ${d.getMonth() !== calM.getMonth() ? 'out' : ''} ${tw >= 0 && wk === tw ? 'tw' : tw >= 0 && wk < tw ? 'pw' : ''} ${ds === MK.ymd(t) ? 'today' : ''} ${!calAll && ds === calSel ? 'sel' : ''} ${hd.some(h => h.off) ? 'hol' : ''}" data-day="${ds}" aria-label="${esc(fullDay(ds))}${hd.length ? ', ' + esc(hd.map(h => h.name).join(', ')) : ''}, ${L('일정 ' + evs.length + '개', evs.length + (evs.length === 1 ? ' event' : ' events'))}"><span class="dnum">${d.getDate()}</span><div class="dots">${pts.slice(0, 3).map(e => `<i class="${e.imp ? 'imp' : evShared(e) ? 'shd' : e.kind === 'anniv' ? 'a' : ''}"></i>`).join('')}${pts.length > 3 ? '<b class="more">+</b>' : ''}</div>${ln}</button>`;
   }
   const sd = MK.fromYmd(calSel), evs = occOn(sd);
   let monthList = '', monthPast = '', monthN = 0;
@@ -683,6 +692,7 @@ function shNote(c) {
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
   ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${evHead(e)}</div>
+    <div class="edr"><label>${L('중요', 'Important')}</label><button class="sw" data-act="impEv" data-id="${e.id}" aria-pressed="${!!e.imp}" aria-label="${L('중요', 'Important')}"></button></div>
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label>${whBtn(e, 'start')}</div>${wheel && wheel.id === e.id && wheel.which === 'start' ? wheelHTML() : ''}
     <div class="edr"><label>${L('끝', 'End')}</label>${whBtn(e, 'end')}</div>${wheel && wheel.id === e.id && wheel.which === 'end' ? wheelHTML() : ''}
@@ -1308,6 +1318,9 @@ document.addEventListener('click', ev => {
       setFavTags(on ? f.filter(x => x !== k) : [...f, k]); renderSheet(); render();
       toast(on ? L('즐겨찾기에서 뺐어요.', 'Removed from favorites.') : L('모음 맨 앞에 보여요.', 'Shown first in Browse.')); break; }
     case 'ngrp': { const k = el.dataset.k; if (nOpen.has(k)) nOpen.delete(k); else nOpen.add(k); render(); break; }
+    case 'impEv': { const e = S.ev[el.dataset.id]; if (!e) break; e.imp = !e.imp; bump(); save(); render(); toast(e.imp ? L('중요 일정으로 표시했어요.', 'Marked important.') : L('중요 표시를 뺐어요.', 'Unmarked.')); break; }
+    case 'impTd': { const [id, i] = el.dataset.k.split(':'), n = noteById(id); if (!n) break; const k = tdKey(n.text.split('\n')[+i]), a = new Set(n.imp || []);
+      if (a.has(k)) a.delete(k); else a.add(k); n.imp = [...a]; n.u = Date.now(); save(); render(); break; }
     case 'pin': { const n = noteById(sheetCtx && sheetCtx.id); if (!n) break; const me = myId(), on = isPinned(n);
       n.pins = on ? (n.pins || []).filter(x => x !== me) : [...(n.pins || []), me]; save(); render();
       { // 삭제처럼 버튼 자리에서 바로 알려 줘요 (아래쪽 알림 대신)
