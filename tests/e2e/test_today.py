@@ -93,7 +93,9 @@ def test_note_opens_as_sheet_with_plain_icons(t):
     assert pg.eval_on_selector('#sheet [data-act=pin]', 'e => getComputedStyle(e).borderTopWidth') == '0px'
     assert pg.eval_on_selector('#sheet [data-act=trash]', 'e => getComputedStyle(e).color') == pg.eval_on_selector('body', 'e => getComputedStyle(e).color')  # 휴지통은 글자색(검정)
     pg.click('[data-act=pin]'); pg.wait_for_timeout(100)
-    assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'true' and pg.locator('#sheet [data-act=pin] svg').count() == 1  # 설명 글 없이 색만
+    assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'true' and pg.inner_text('#sheet [data-act=pin]') == '고정'
+    ord_ = pg.eval_on_selector_all('#sheet .ntop .tb', 'bs => bs.map(b => b.dataset.act)')
+    assert ord_ == ['trash', 'pin'], ord_  # 휴지통 → 고정 순서
     pg.wait_for_timeout(300); pg.screenshot(path='/home/claude/prev/note-sheet.png')
     pg.click('[data-act=pin]'); pg.wait_for_timeout(100)
     assert pg.get_attribute('[data-act=pin]', 'aria-pressed') == 'false'
