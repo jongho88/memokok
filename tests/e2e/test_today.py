@@ -302,3 +302,19 @@ def test_important_todo_and_event(t):
     pg.click('.todo .okb'); pg.wait_for_timeout(120)
     n = [x for x in t.state(pg)['notes'] if '세금' in x['text']][0]
     assert n['imp'] and '[x]' in n['text'], n
+
+
+def test_send_event_shares_text_and_calendar_file(t):
+    pg = t.page()
+    t.save(pg, '이종화 장로님 부부 모임 17일\n장소: Kyoto Japanese Restaurant 7시')
+    pg.evaluate("""() => { window.__sh = null; navigator.canShare = () => true;
+      navigator.share = async d => { window.__sh = { title: d.title, text: d.text, files: await Promise.all((d.files || []).map(async f => ({ name: f.name, type: f.type, body: await f.text() }))) }; }; }""")
+    t.open_note(pg, '부부 모임')
+    pg.click('[data-act=sendEv]'); pg.wait_for_timeout(300)
+    sh = pg.evaluate('window.__sh')
+    assert sh['text'].split('\n') == ['이종화 장로님 부부 모임', '12월 17일 목요일 오후 7:00', '장소: Kyoto Japanese Restaurant'], sh['text']
+    f = sh['files'][0]
+    assert f['name'].endswith('.ics') and f['type'] == 'text/calendar'
+    assert 'DTSTART:20261217T190000' in f['body'] and 'SUMMARY:이종화 장로님 부부 모임' in f['body'], f['body']
+    assert 'DESCRIPTION:장소: Kyoto Japanese Restaurant' in f['body']
+    pg.screenshot(path='/home/claude/prev/send-event.png')

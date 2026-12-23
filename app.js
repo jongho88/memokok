@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.20.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -692,6 +692,7 @@ function shNote(c) {
   ${sg.map(s => `<div class="box"><div class="tt">${L('애매한 날짜가 있어요', 'Unclear date')}</div><div class="muted" style="margin-bottom:8px">${L(`“${esc(s.line.trim())}” → ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}로 넣을까요? 넣은 뒤에 날짜를 고칠 수 있어요.`, `Add “${esc(s.line.trim())}” as ${esc(fmtDay(s.p.date))} ${esc(tLabel(s.p.time))}? You can change the date afterwards.`)}</div>
     <div class="btns"><button class="btn sm" data-acc="${s.key}">${L('일정으로 추가', 'Add as event')}</button><button class="btn sm ghost" data-ign="${s.key}">${L('무시', 'Ignore')}</button></div></div>`).join('')}
   ${evs.map(e => `<div class="edc${e.time || e.endTime ? '' : ' ad'}"><div class="edt">${evHead(e)}</div>
+    <button class="btn line sm sendev" data-act="sendEv" data-id="${e.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>${L('일정 보내기', 'Send event')}</button>
     <div class="edr"><label>${L('중요', 'Important')}</label><button class="sw" data-act="impEv" data-id="${e.id}" aria-pressed="${!!e.imp}" aria-label="${L('중요', 'Important')}"></button></div>
     <div class="edr"><label>${L('종일', 'All day')}</label><button class="sw" data-act="allday" data-id="${e.id}" aria-pressed="${!(e.time || e.endTime)}" aria-label="${L('종일', 'All day')}"></button></div>
     <div class="edr"><label>${L('시작', 'Start')}</label>${whBtn(e, 'start')}</div>${wheel && wheel.id === e.id && wheel.which === 'start' ? wheelHTML() : ''}
@@ -890,7 +891,22 @@ function shSettings() {
 }
 
 /* ---------- export ---------- */
-function icsOf(evs) {
+// 일정 보내기: 카톡·문자로 글 + 달력 파일(.ics). 받는 사람은 파일을 눌러 자기 달력에 넣어요 (메모콕이 없어도 돼요)
+function evShareText(e) {
+  const plain = x => x.replace(/<br>/g, '\n').replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|apos);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[k]));
+  const ls = evLines(e).map(plain), when = MK.Repeat.isRange(e) ? `${fullDay(e.date)} ~ ${fullDay(e.end)}` : `${fullDay(e.date)} ${e.time ? tLabel(e.time) : L('종일', 'All day')}`;
+  return { title: ls[0], when, rest: ls.slice(1), text: [ls[0], when + (e.repeat ? ` · ${rep(e.repeat)}` : ''), ...ls.slice(1)].join('\n') };
+}
+async function sendEv(e) {
+  const x = evShareText(e), file = new File([icsOf([e], x.rest.join('\n'))], fname(x.title) + '.ics', { type: 'text/calendar' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: x.title, text: x.text, files: [file] }); return; }
+    if (navigator.share) { await navigator.share({ title: x.title, text: x.text }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(x.text); toast(L('일정 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'Copied. Paste it into a message.')); }
+  catch { download(file.name, icsOf([e], x.rest.join('\n')), 'text/calendar'); }
+}
+function icsOf(evs, desc) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MemoKok//KO', 'CALSCALE:GREGORIAN'];
   const st = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   for (const e of evs) {
@@ -906,6 +922,7 @@ function icsOf(evs) {
     else if (multi) L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.end), 1)).replace(/-/g, '')}`);
     else L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${MK.ymd(MK.addDays(MK.fromYmd(e.date), 1)).replace(/-/g, '')}`);
     if (e.repeat) L.push('RRULE:' + MK.Repeat.rrule(e.repeat));
+    if (desc) L.push('DESCRIPTION:' + desc.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n'));
     L.push('END:VEVENT');
   }
   L.push('END:VCALENDAR'); return L.join('\r\n');
@@ -1318,6 +1335,7 @@ document.addEventListener('click', ev => {
       setFavTags(on ? f.filter(x => x !== k) : [...f, k]); renderSheet(); render();
       toast(on ? L('즐겨찾기에서 뺐어요.', 'Removed from favorites.') : L('모음 맨 앞에 보여요.', 'Shown first in Browse.')); break; }
     case 'ngrp': { const k = el.dataset.k; if (nOpen.has(k)) nOpen.delete(k); else nOpen.add(k); render(); break; }
+    case 'sendEv': { const e = S.ev[el.dataset.id]; if (e) sendEv(e); break; }
     case 'impEv': { const e = S.ev[el.dataset.id]; if (!e) break; e.imp = !e.imp; bump(); save(); render(); toast(e.imp ? L('중요 일정으로 표시했어요.', 'Marked important.') : L('중요 표시를 뺐어요.', 'Unmarked.')); break; }
     case 'impTd': { const [id, i] = el.dataset.k.split(':'), n = noteById(id); if (!n) break; const k = tdKey(n.text.split('\n')[+i]), a = new Set(n.imp || []);
       if (a.has(k)) a.delete(k); else a.add(k); n.imp = [...a]; n.u = Date.now(); save(); render(); break; }
