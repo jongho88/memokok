@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.27.2';
+const APP_VERSION = '1.27.3';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -268,7 +268,10 @@ function noteRow(n, hl, o = {}) {
   const nevs = evsOf(n.id), nev = nevs.length;
   // 공유 메모는 파란 첫 글자 동그라미 하나로 (일정 점도 겸해요)
   const dot = isShared(n) ? shDot(n) : nev ? `<i class="ndot ${nevs.every(e => e.kind === 'anniv') ? 'a' : ''}" role="img" aria-label="${L('일정 있음', 'Has events')}"></i>` : '';
-  return `<button class="note" data-note="${n.id}"><div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${dot}${o.meta && isPinned(n) ? `<i class="pinw" role="img" aria-label="${L('고정', 'Pinned')}">${PIN}</i>` : ''}${H(esc(h))}</span>${o.meta ? `<small class="nwr" aria-label="${L('쓴 날짜 ', 'Written ')}${esc(writtenAt(n))}">${esc(writtenAt(n))}</small>` : ''}</div>
+  const pin = o.meta && isPinned(n) ? `<i class="pinw" role="img" aria-label="${L('고정', 'Pinned')}">${PIN}</i>` : '';
+  // 메모 탭: 표시는 왼쪽 칸에 종류별 자리(점 자리 · 핀 자리)로 — 표시가 있든 없든 제목이 같은 곳에서 시작해요
+  const mk = o.meta ? `<span class="mk"><span class="m1">${dot}</span><span class="m2">${pin}</span></span>` : '';
+  return `<button class="note${o.meta ? ' gut' : ''}" data-note="${n.id}">${mk}<div class="h"><span class="nt${isDone(NL[0]) ? ' dn' : ''}">${o.meta ? '' : dot}${H(esc(h))}</span>${o.meta ? `<small class="nwr" aria-label="${L('쓴 날짜 ', 'Written ')}${esc(writtenAt(n))}">${esc(writtenAt(n))}</small>` : ''}</div>
     ${NL.slice(1).join('').trim() ? `<div class="s">${rest}</div>` : ''}<div class="chips">${repChips(n)}</div></button>`;
 }
 function todoRow(t) {

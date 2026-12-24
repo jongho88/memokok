@@ -42,7 +42,9 @@ def test_pin_stays_in_place_with_gray_pin(t):
     names = t.texts(pg, '#view .note .nt')
     assert names.index('가게 점검 메모') == 6  # 위로 올라가지 않고 제자리
     row = pg.locator('#view .note', has_text='가게 점검')
-    assert row.locator('.nt .pinw').count() == 1 and pg.locator('#view .note .pinw').count() == 1  # 메모 글 앞, 빨간 핀
+    assert row.locator('.mk .m2 .pinw').count() == 1 and pg.locator('#view .note .pinw').count() == 1  # 왼쪽 표시 칸의 핀 자리, 빨간 핀
+    xs = pg.eval_on_selector_all('#view .note .nt', 'es => [...new Set(es.map(e => Math.round(e.getBoundingClientRect().left)))]')
+    assert len(xs) == 1, xs  # 표시가 있든 없든 제목은 같은 자리에서 시작
     n = [n for n in t.state(pg)['notes'] if n['text'] == '가게 점검 메모'][0]
     assert n['pins'] == ['test-u1'] and n['u'] < 1796000000000  # 내 아이디로만, 고친 시간은 안 바뀜
     t.tab(pg, 'today')

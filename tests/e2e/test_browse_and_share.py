@@ -59,6 +59,6 @@ def test_shared_mark_is_small_blue_initial(t):
     pg.wait_for_timeout(100); pg.screenshot(path='/home/claude/prev/cal-share.png', full_page=True); t.tab(pg, 'today')
     t.tab(pg, 'notes')
     row = pg.locator('.note', has_text='장보기')
-    assert row.locator('.h .shdot').inner_text() == '종' and row.locator('.ndot').count() == 0
+    assert row.locator('.mk .m1 .shdot').inner_text() == '종' and row.locator('.ndot').count() == 0  # 왼쪽 표시 칸의 점 자리
     assert '공유' not in row.inner_text()
     pg.screenshot(path='/home/claude/prev/share-dot.png')

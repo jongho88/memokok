@@ -252,8 +252,14 @@ mark.hit{background:var(--wk);color:inherit;border-radius:3px;padding:0 1px}
 .list.pinbox{background:var(--sandbg);border-radius:14px;padding:0 12px} /* 고정 메모: 모래색 둥근 상자 */
 .mdiv{font-size:12px;font-weight:700;color:var(--sub);padding:16px 0 4px;letter-spacing:.02em} /* 메모 탭: 달이 바뀌는 곳 */
 .mdiv+.note{border-top:0}
+/* 메모 탭: 왼쪽 표시 칸 — 점 자리와 핀 자리가 줄마다 같은 곳, 제목·둘째 줄은 모두 같은 곳에서 시작 */
+.note.gut{position:relative;padding-left:38px}
+.note.gut .mk{position:absolute;left:0;top:14px;height:1.55em;display:flex;align-items:center}
+.note.gut .mk>span{display:flex;align-items:center;justify-content:center}
+.note.gut .m1{width:18px}.note.gut .m2{width:18px}
+.note.gut .mk .ndot,.note.gut .mk .shdot,.note.gut .mk .pinw{margin:0;top:0;vertical-align:0}
 .note .h .nwr{flex:none;margin-left:10px;color:var(--sub);font-size:12px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
-.note .h .pinw{display:inline-flex;color:var(--imp);margin-right:5px;vertical-align:-2px}.note .h .pinw svg{width:15px;height:15px}
+.note .pinw{display:inline-flex;color:var(--imp);margin-right:5px;vertical-align:-2px}.note .pinw svg{width:15px;height:15px}
 svg.pin{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .pinb[aria-pressed=true] svg.pin{color:var(--imp)}
 /* 홈: 상자 안 줄 간격을 좁게 */
@@ -535,7 +541,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.27.2"></script>
-<script type="module" src="app.js?v=1.27.2"></script>
+<script src="parser.js?v=1.27.3"></script>
+<script type="module" src="app.js?v=1.27.3"></script>
 </body>
 </html>
