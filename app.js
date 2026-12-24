@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.27.1';
+const APP_VERSION = '1.27.2';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -284,7 +284,7 @@ function todoRow(t) {
 function welcomeCard() {
   const ex = [[L('내일 3시 치과', 'tomorrow 3pm dentist'), L('일정이 달력에 들어가요', 'Goes on your calendar')],
     ['☐ ' + L('우유 사기', 'buy milk'), L('할 일로 모여요', 'Becomes a to-do')],
-    [L('금요일 7시 교회 모임 #교회 @민수', 'Friday 7pm church #church @sam'), L('태그·사람으로도 찾아요', 'Find it by tag or person')]];
+    [L('매주 수요일 7시 성경공부', 'every Wed 7pm Bible study'), L('반복 일정도 돼요', 'Repeats work too')]];
   return `<div class="welcome"><h2>${L('이렇게 적어 보세요', 'Try writing like this')}</h2><p>${L('누르면 입력창에 들어가요. 날짜와 시간은 알아서 읽어요.', 'Tap one to put it in the box. Dates and times are read for you.')}</p>
     <div class="wex">${ex.map(([v, h]) => `<button type="button" data-act="cmpIns" data-v="${esc(v)}"><span class="wt">${v.startsWith('☐ ') ? `<i class="mcb" aria-hidden="true"></i>${esc(v.slice(2))}` : esc(v)}</span><small>${esc(h)}</small></button>`).join('')}</div></div>`;
 }
@@ -299,7 +299,7 @@ function vToday() {
   const first = !live().length;
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
-  <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임', 'Jot it down!  e.g. Friday 7pm church meetup #church @sam')}"></textarea>
+  <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임', 'Jot it down!  e.g. Friday 7pm church meetup')}"></textarea>
     <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
     <div class="row crow">${qrowHTML()}${hasSp() ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
@@ -1090,15 +1090,15 @@ function seed() {
   const t = todayD(), a = MK.addDays(t, 10), y = MK.addDays(t, -1), base = Date.now();
   const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
   const texts = [
-    '[ ] 세탁기 수리 업체 전화\n[ ] 금요일까지 세금 서류 제출 #지출\n[x] 현관 전구 교체',
-    `${md(y)} 오전 10시 거래처 미팅 @박사장 #일\n견적서를 다시 보내 달라고 하심`,
-    '매달 1일 렌트비 #지출',
-    'Thursday 6pm gym #운동',
-    '다음 주 화요일 3시쯤 @김집사 심방 #교회',
-    `@엄마 생신 ${md(a)}\n선물은 스카프 생각 중 #가족`,
-    '토요일 12시 @민수 점심\n이사 고민 중이라고 함. 동네 추천해 주기',
-    '매주 수요일 저녁 7시 성경공부 #교회\n이번 주 범위는 요한복음 3장',
-    '내일 오후 3시 치과 정기검진 #건강\n[ ] 보험카드 챙기기'
+    '[ ] 세탁기 수리 업체 전화\n[ ] 금요일까지 세금 서류 제출\n[x] 현관 전구 교체',
+    `${md(y)} 오전 10시 거래처 미팅 박사장님\n견적서를 다시 보내 달라고 하심`,
+    '매달 1일 렌트비',
+    'Thursday 6pm gym',
+    '다음 주 화요일 3시쯤 김집사 심방',
+    `엄마 생신 ${md(a)}\n선물은 스카프 생각 중`,
+    '토요일 12시 민수 점심\n이사 고민 중이라고 함. 동네 추천해 주기',
+    '매주 수요일 저녁 7시 성경공부\n이번 주 범위는 요한복음 3장',
+    '내일 오후 3시 치과 정기검진\n[ ] 보험카드 챙기기'
   ];
   S = store.reset({ notes: [], ev: {}, skin: S ? S.skin : 'auto', sample: true, seeded: true });
   texts.forEach((tx, i) => { const n = { id: uid() + i, text: tx, c: base - (texts.length - i) * 3600e3, u: base - (texts.length - i) * 3600e3, del: null, ign: [], acc: [] }; S.notes.unshift(n); });
@@ -1119,7 +1119,7 @@ function vGate() {
 // 로그인 전 화면 데모: 일정 3줄을 쓰고 '콕 저장' → 일정 칩이 달력 날짜로 쏙 들어가요. (날짜는 오늘 기준으로 자동)
 const gdItems = () => {
   const t = todayD(), W = WDS();
-  const E = LANG === 'ko' ? [['7시', '교회 모임 #교회', '19:00'], ['10시', '치과', '10:00'], ['12시', '식사 약속 @민수', '12:00']] : [['7pm', 'church meetup #church', '19:00'], ['10am', 'dentist', '10:00'], ['12pm', 'lunch @sam', '12:00']];
+  const E = LANG === 'ko' ? [['7시', '교회 모임', '19:00'], ['10시', '치과', '10:00'], ['12시', '식사 약속', '12:00']] : [['7pm', 'church meetup', '19:00'], ['10am', 'dentist', '10:00'], ['12pm', 'lunch', '12:00']];
   return [1, 4, 10].map((n, i) => {
     const d = MK.addDays(t, n), md = `${d.getMonth() + 1}/${d.getDate()}`, f = fmtT(E[i][2]);
     return { ds: MK.ymd(d), text: `${md} ${W[d.getDay()]} ${E[i][0]} ${E[i][1]}`, chip: LANG === 'ko' ? `${md}(${W[d.getDay()]}) ${f.ap} ${f.hm}` : `${W[d.getDay()]} ${md} · ${f.hm} ${f.ap}` };
