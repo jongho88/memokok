@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.27.8';
+const APP_VERSION = '1.27.9';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -53,6 +53,7 @@ function fmtDay(s) {
   return diff === 0 ? L('오늘', 'Today') : diff === 1 ? L('내일', 'Tomorrow') : diff === 2 ? L('모레', base) : yr + base;
 }
 const fullDay = s => { const d = MK.fromYmd(s); return LANG === 'ko' ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${WDS()[d.getDay()]}요일` : d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
+const dayShort = s => { const d = MK.fromYmd(s), md = `${d.getMonth() + 1}/${d.getDate()}`; return LANG === 'ko' ? `${md} ${WDS()[d.getDay()]}` : `${WDS()[d.getDay()]} ${md}`; };
 function fmtT(t) { if (!t) return null; let [h, m] = t.split(':').map(Number); const ap = h < 12 ? L('오전', 'AM') : L('오후', 'PM'); h = h % 12 || 12; return { ap, hm: `${h}:${MK.pad(m)}` }; }
 const tLabel = t => { const f = fmtT(t); return f ? (LANG === 'ko' ? `${f.ap} ${f.hm}` : `${f.hm} ${f.ap}`) : L('종일', 'All day'); };
 
@@ -244,7 +245,7 @@ function evRow(e, ds, opts = {}) {
   if (opts.showDay) meta.push(`<span class="chip">${esc(fmtDay(ds))}</span>`);
   if (e.repeat && e.kind !== 'anniv') meta.push(`<span class="chip">${rep(e.repeat)}</span>`);
   if (e.kind === 'anniv') meta.push(`<span class="chip">${L('기념일', 'Anniversary')}</span>`);
-  if (MK.Repeat.isRange(e)) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(`<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
+  if (MK.Repeat.isRange(e)) { const tot = spanDays(e.date, e.end), nth = spanDays(e.date, ds); meta.unshift(opts.compact ? `<span class="chip ev">~${shortD(e.end)}</span>` : `<span class="chip ev">${shortD(e.date)} ~ ${shortD(e.end)} · ${L(`${nth}/${tot}일째`, `Day ${nth}/${tot}`)}</span>`); }
   const log = e.logs[ds] ? `<div class="log"><b>${L('기록', 'Log')}</b>${esc(e.logs[ds])}</div>` : '';
   return `<div class="evr ${e.kind === 'anniv' ? 'anniv' : ''} ${sh ? 'sh' : ''} ${past ? 'past' : ''} ${e.imp ? 'imp' : ''}" role="button" tabindex="0" data-note="${e.noteId}">
     <div class="t">${f ? `<small>${f.ap}</small><b>${f.hm}</b>` : `<b class="all">${L('종일', 'All day')}</b>`}${e.endTime && !e.end ? `<small>~ ${esc(fmtT(e.endTime).hm)}</small>` : ''}</div>
@@ -445,7 +446,7 @@ function calParts() {
       const ds = MK.ymd(d), list = occOn(d).filter(e => e.repeat !== 'daily' && !(MK.Repeat.isRange(e) && ds !== MK.ymd(MK.fromYmd(e.date) > ms ? MK.fromYmd(e.date) : ms)));
       if (!list.length) continue; monthN += list.length;
       const isPast = ds < ts, done = e => isPast || (ds === ts && e.time && e.time < nowHM());
-      const row = `<div class="daylab${isPast ? ' past' : ''}">${esc(fullDay(ds))}</div><div class="list">${pastLast(list, done).map(e => evRow(e, ds, { past: done(e) })).join('')}</div>`;
+      const row = `<div class="daylab${isPast ? ' past' : ''}">${esc(dayShort(ds))}</div><div class="list">${pastLast(list, done).map(e => evRow(e, ds, { past: done(e), compact: true })).join('')}</div>`;
       if (isPast) monthPast += row; else monthList += row; // 오늘·앞으로 먼저, 지난 날은 맨 뒤로
     }
     monthList += monthPast;
@@ -456,7 +457,7 @@ function calParts() {
   `<div class="grid">${cells}${tw >= 0 ? `<div class="wkband" style="grid-row:${tw + 1}/${tw + 2};grid-column:1/-1" aria-hidden="true"></div>` : ''}</div>
   <h2><b>${calAll ? (LANG === 'ko' ? `${calM.getMonth() + 1}월 일정` : calM.toLocaleDateString('en-US', { month: 'long' }) + ' events') : esc(fullDay(calSel))}</b><button class="todaybtn${!calAll && calSel === MK.ymd(todayD()) ? ' dim' : ''}" data-cal="0" aria-label="${L('오늘로', 'Go to today')}"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h22" stroke="currentColor" stroke-width="2"/><path d="M9 3v4M19 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="14" y="21.2" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${todayD().getDate()}</text></svg></button></h2>
   ${!calAll && holPills(calSel) ? `<div class="hols">${holPills(calSel)}</div>` : ''}
-  ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${(() => { const done = e => calSel < MK.ymd(todayD()) || (calSel === MK.ymd(todayD()) && e.time && e.time < nowHM()); return pastLast(evs, done).map(e => evRow(e, calSel, { past: done(e) })).join(''); })()}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
+  ${calAll ? (monthN ? `<div class="upc">${monthList}</div>` : `<div class="empty">${L('이달에는 일정이 없어요.', 'No events this month.')}</div>`) : evs.length ? `<div class="upc"><div class="list">${(() => { const done = e => calSel < MK.ymd(todayD()) || (calSel === MK.ymd(todayD()) && e.time && e.time < nowHM()); return pastLast(evs, done).map(e => evRow(e, calSel, { past: done(e), compact: true })).join(''); })()}</div></div>` : `<div class="empty">${L('이날은 일정이 없어요.', 'No events this day.')}</div>`}
   ${!calAll && calSel >= MK.ymd(todayD()) ? `<button class="btn line addday" data-act="addDay">+ ${L('일정 추가', 'Add on this day')}</button>` : ''}
 `];
 }

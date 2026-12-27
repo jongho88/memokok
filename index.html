@@ -219,7 +219,18 @@ button,a,[data-act],[role=button],.share-tg,.ibtn{touch-action:manipulation}
 .evr.past{opacity:.6}
 .daylab span{color:var(--sub);font-weight:500;margin-left:6px}
 .upc .daylab{margin:0;padding:12px 0 2px;border-top:1px solid var(--line)}.upc .daylab:first-child{border-top:0;padding-top:4px}
-.upc .evr{border-top:0;position:relative}.upc .evr+.evr::before{content:'';position:absolute;top:0;left:80px;right:0;height:1px;background:var(--line)} /* 다가오는 한 주: 날짜 사이 긴 선, 같은 날 일정 사이 짧은 선 */
+.upc .evr{border-top:0;position:relative}
+/* 달력 목록: 일정 하나를 한 줄로 (시간 · 제목 · 장소) — 넘치면 …, 누르면 전체 */
+.upc .evr{padding:6px 0;gap:10px;align-items:center}
+.upc .evr .t{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:3px;padding-top:0}
+.upc .evr .t small{font-size:11px}.upc .evr .t b{font-size:15px}.upc .evr .t b.all{font-size:13px}
+.upc .evr .b{flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:8px;min-width:0;height:20px;overflow:hidden;white-space:nowrap}
+.upc .evr .b>*{max-width:100%;line-height:20px}
+.upc .evr .b>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.upc .evr .ttl{flex:0 1 auto}
+.upc .evr .det,.upc .evr .log{flex:1 1 5em;margin:0;font-size:13px}.upc .evr .det br{display:none}
+.upc .evr .chips{flex:0 0 auto;flex-wrap:nowrap;gap:4px}.upc .evr .chip{font-size:11px;padding:0 7px;line-height:18px}
+.upc .evr+.evr::before{content:'';position:absolute;top:0;left:80px;right:0;height:1px;background:var(--line)} /* 다가오는 한 주: 날짜 사이 긴 선, 같은 날 일정 사이 짧은 선 */
 .tdev,.empty.tdev{background:var(--sandbg);border-radius:14px}.list.tdev{padding:0 12px}.list.tdev>.evr:first-child{border-top:0} /* 오늘 일정: 입력창과 같은 옅은 모래색 */
 .empty{padding:18px;border-radius:14px;background:var(--soft);color:var(--sub);font-size:13px;text-align:center;text-wrap:pretty}
 .dday{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -554,7 +565,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.27.8"></script>
-<script type="module" src="app.js?v=1.27.8"></script>
+<script src="parser.js?v=1.27.9"></script>
+<script type="module" src="app.js?v=1.27.9"></script>
 </body>
 </html>
