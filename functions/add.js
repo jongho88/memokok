@@ -19,5 +19,5 @@ export function onRequestGet({ request }) {
   if (r) L.push('RRULE:' + r);
   if (x) L.push('DESCRIPTION:' + esc(x));
   L.push('END:VEVENT', 'END:VCALENDAR');
-  return new Response(L.join('\r\n'), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'inline; filename="memokok.ics"', 'cache-control': 'no-store' } });
+  return new Response(L.join('\r\n'), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'inline; filename="event.ics"', 'cache-control': 'no-store' } });
 }
