@@ -303,6 +303,10 @@ svg.pin{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stro
 .caltr{position:relative;will-change:transform}
 .caltr.anim{transition:transform .28s cubic-bezier(.22,.8,.3,1)}
 .calpg.nb{position:absolute;top:0;width:100%}
+/* 달력 고정: 위로 올리면 달 제목·요일·날짜 칸은 남고 일정 목록만 지나가요 (높이는 calStick()이 재요) */
+#view>.cal-h{position:sticky;top:var(--toph,56px);z-index:4;background:var(--bg);margin:0;padding:4px 0 8px}
+#view>.grid.wds{position:sticky;top:calc(var(--toph,56px) + var(--calhh,56px));z-index:4;background:var(--bg)}
+.calpg>.grid{position:sticky;top:var(--calgt,148px);z-index:3;background:var(--bg);padding-bottom:4px}
 .grid{position:relative}.grid .day{z-index:1}
 .wkband{position:absolute;inset:-8px -4px;background:linear-gradient(to bottom,transparent,var(--wk) 30%,var(--wk) 70%,transparent);pointer-events:none;z-index:0}
 .day.tw{font-size:calc(16px + 2pt)}
@@ -549,7 +553,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.27.6"></script>
-<script type="module" src="app.js?v=1.27.6"></script>
+<script src="parser.js?v=1.27.7"></script>
+<script type="module" src="app.js?v=1.27.7"></script>
 </body>
 </html>

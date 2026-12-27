@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.27.6';
+const APP_VERSION = '1.27.7';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -492,6 +492,13 @@ function vSupport() {
   </div>
   <p class="sup-thx">${L('메모콕을 사용해 주셔서 진심으로 감사합니다.', 'Thank you for using MemoKok.')}</p></div>`;
 }
+// 고정할 위치: 위 제목줄 → 달 제목 → 요일 → 날짜 칸 순으로 바로 아래에 붙어요.
+function calStick() {
+  const h = document.querySelector('#view>.cal-h'), w = document.querySelector('#view>.wds'); if (!h || !w) return;
+  const top = document.querySelector('.top').offsetHeight, s = document.documentElement.style;
+  s.setProperty('--toph', top + 'px'); s.setProperty('--calhh', h.offsetHeight + 'px'); s.setProperty('--calgt', (top + h.offsetHeight + w.offsetHeight) + 'px');
+}
+addEventListener('resize', calStick);
 function vCal() { const [h, b] = calParts(); return `${h}<div class="calvp"><div class="caltr"><div class="calpg">${b}</div></div></div>`; }
 // 옆 달 한 장 미리 그리기 (넘기는 동안 보이게). 달 상태는 그대로 둬요.
 function calPage(n) { const keep = [calM, calSel, calAll]; moveMonth(n); const b = calParts()[1]; [calM, calSel, calAll] = keep; return b; }
@@ -1259,6 +1266,7 @@ function render() {
   const draft = $('#cmp') ? $('#cmp').value : cmpKeep; if (draft !== cmpKeep) keepDraft(draft); // 다른 탭에 다녀와도 쓰던 글을 지켜요
   v.classList.toggle('home', tab === 'today');
   v.innerHTML = tab === 'today' ? vToday() : tab === 'notes' ? vNotes() : tab === 'cal' ? vCal() : tab === 'support' ? vSupport() : vNotes();
+  calStick();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('#fab').hidden = !(tab === 'today' || tab === 'notes');
   watchMore();
