@@ -35,14 +35,12 @@ function links(ev, origin) {
 export function onRequestGet({ request, params }) {
   const u = new URL(request.url), ev = decode(String(params.code || ''));
   const page = (title, desc, body) => new Response(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${H(title)}</title><meta property="og:title" content="${H(title)}"><meta property="og:description" content="${H(desc)}"><meta property="og:site_name" content="메모콕 MemoKok"><meta property="og:type" content="website"><meta property="og:image" content="${u.origin}/icons/share.png"><meta name="theme-color" content="#ec4f2a">
+<title>${H(title)}</title><meta property="og:title" content="${H(title)}"><meta property="og:description" content="${H(desc)}"><meta property="og:type" content="website"><link rel="icon" href="data:,"><link rel="apple-touch-icon" href="data:,"><meta name="theme-color" content="#ec4f2a">
 <style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f5f5f2;color:#16171a;font:17px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
-main{max-width:440px;margin:0 auto;padding:28px 18px 40px}.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#6b6e75}.logo i{width:10px;height:10px;border-radius:50%;background:#ec4f2a;box-shadow:0 0 0 4px #ffece5}
-.card{background:#fff;border-radius:18px;padding:22px 20px;margin:18px 0 20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}h1{font-size:24px;line-height:1.25;margin:0 0 8px}.w{color:#c23a19;font-weight:700}.x{color:#6b6e75;white-space:pre-line;margin-top:10px;font-size:16px}
-a.b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:14px;text-decoration:none;font-weight:700;margin-bottom:10px}a.p{background:#ec4f2a;color:#fff}a.s{background:#fff;color:#16171a;border:1px solid #e8e8e4}
-p.m{color:#6b6e75;font-size:13px;text-align:center;margin-top:18px}p.m a{color:#6b6e75}</style></head><body><main><div class="logo"><i></i>메모콕</div>${body}<p class="m"><a href="${u.origin}/">메모콕으로 보냈어요 · memokok.pages.dev</a></p></main></body></html>`,
+main{max-width:440px;margin:0 auto;padding:28px 18px 40px}.card{background:#fff;border-radius:18px;padding:22px 20px;margin:18px 0 20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}h1{font-size:24px;line-height:1.25;margin:0 0 8px}.w{color:#c23a19;font-weight:700}.x{color:#6b6e75;white-space:pre-line;margin-top:10px;font-size:16px}
+a.b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:14px;text-decoration:none;font-weight:700;margin-bottom:10px}a.p{background:#ec4f2a;color:#fff}a.s{background:#fff;color:#16171a;border:1px solid #e8e8e4}</style></head><body><main>${body}</main></body></html>`,
     { status: ev ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-  if (!ev) return page('메모콕', '일정을 찾을 수 없어요', '<div class="card"><h1>일정을 찾을 수 없어요</h1><div class="x">링크가 잘렸거나 잘못된 것 같아요. 보낸 사람에게 다시 보내 달라고 해 주세요.</div></div>');
+  if (!ev) return page('일정', '일정을 찾을 수 없어요', '<div class="card"><h1>일정을 찾을 수 없어요</h1><div class="x">링크가 잘렸거나 잘못된 것 같아요. 보낸 사람에게 다시 보내 달라고 해 주세요.</div></div>');
   const w = when(ev), k = links(ev, u.origin), K = ko(ev.t + ev.x);
   return page(`${ev.t} · ${w}`, ev.x || (K ? '눌러서 내 달력에 넣기' : 'Tap to add to your calendar'),
     `<div class="card"><h1>${H(ev.t)}</h1><div class="w">${H(w)}</div>${ev.x ? `<div class="x">${H(ev.x)}</div>` : ''}</div>
