@@ -282,7 +282,7 @@ def test_month_title_size(t):
     pg = t.page()
     t.save(pg, '12/15 3시 약속')
     t.tab(pg, 'cal')
-    assert pg.evaluate("getComputedStyle(document.querySelector('.cal-h b')).fontSize") == '27px'
+    assert pg.evaluate("getComputedStyle(document.querySelector('.cal-h b')).fontSize") == '25px'
     pg.screenshot(path='/tmp/calh.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
 
 
