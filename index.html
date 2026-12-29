@@ -115,11 +115,8 @@ h2 b{color:var(--ink);font-size:15px}
 /* 홈 입력란: 흰 카드 + 마이크 · 가는 선 · 둥근 버튼 */
 .composer:has(#cmp){background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 12px;box-shadow:0 8px 24px -14px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.04);transition:border-color .25s}
 .composer:has(#cmp):focus-within{border-color:var(--acc)}
-#cmp{padding-right:38px}
-.micb{position:absolute;top:8px;right:8px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--sub)}
-.micb[aria-pressed=true]{background:var(--accs);color:var(--acct)}
-.micb svg,.qic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.micb svg{width:22px;height:22px}.qic{width:17px;height:17px;flex:none}
+.qic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.qic{width:17px;height:17px;flex:none}
 .composer:has(#cmp) .crow{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;gap:8px}
 .composer:has(#cmp) .crow .chip.qk,.composer:has(#cmp) .crow .share-tg{min-height:38px;padding:0 14px 0 12px;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:14px}
 .composer:has(#cmp) .crow .share-tg[aria-pressed=true]{border-color:var(--sh);color:var(--sh);background:var(--shs)}
@@ -575,7 +572,7 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.28.0"></script>
-<script type="module" src="app.js?v=1.28.0"></script>
+<script src="parser.js?v=1.28.1"></script>
+<script type="module" src="app.js?v=1.28.1"></script>
 </body>
 </html>
