@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.27.11';
+const APP_VERSION = '1.28.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -168,7 +168,7 @@ function chipsFor(text, base, tap, nid) {
 // 입력창 칩: 읽은 결과 (일정 칩은 눌러서 바퀴로 고쳐요)
 const cmpChipsHTML = txt => txt.trim() ? chipsFor(txt, null, true) : '';
 // 빠른 입력 줄: 할 일 — 입력창 안에 고정 (키보드 위에 붙이면 아이폰에서 흔들려서)
-const qrowHTML = () => `<div class="qrow">${[['chk', '<i class="mcb" aria-hidden="true"></i>' + L('할 일', 'To-do')]].map(([q, lab]) => `<button type="button" class="chip qk" data-act="qIns" data-q="${q}">${lab}</button>`).join('')}</div>`;
+const qrowHTML = () => `<div class="qrow">${[['chk', '<svg class="qic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/></svg>' + L('할 일', 'To-do')]].map(([q, lab]) => `<button type="button" class="chip qk" data-act="qIns" data-q="${q}">${lab}</button>`).join('')}</div>`;
 function qInsert(t, q) {
   if (!t) return;
   const v = t.value, a = t.selectionStart ?? v.length, z = t.selectionEnd ?? v.length; let pos;
@@ -304,8 +304,9 @@ function vToday() {
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
   ${S.sample ? `<div class="sample">${L('예시 메모가 들어 있어요.', 'Sample notes are included.')} <button data-act="clearSample">${L('예시 지우기', 'Clear samples')}</button></div>` : ''}
   <div class="composer"><textarea id="cmp" rows="3" aria-label="${L('메모 입력', 'New note')}" placeholder="${L('생각나는 대로 콕!  예) 금요일 7시 교회 모임', 'Jot it down!  e.g. Friday 7pm church meetup')}"></textarea>
+    <button type="button" class="micb" data-act="mic" aria-pressed="false" aria-label="${L('말로 입력', 'Dictate')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
     <div class="chips" id="cmpChips"></div><div id="cmpWheel" class="cmpwh" hidden></div>
-    <div class="row crow">${qrowHTML()}${hasSp() ? `<button class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><i></i>${L('공유', 'Share')}</button>` : ''}<button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
+    <div class="row crow">${qrowHTML()}<button type="button" class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><svg class="qic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.3 10.8 7.4-4.1M8.3 13.2l7.4 4.1"/></svg>${L('공유', 'Share')}</button><button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `${pins.length ? `<h2 class="hd hd1"><b>${L('고정', 'Pinned')}</b><span>${cnt(pins.length)}</span></h2><div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>` : ''}
   <h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
@@ -931,6 +932,25 @@ async function sendEv(e) {
   try { await navigator.clipboard.writeText(text); toast(L('일정 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'Copied. Paste it into a message.')); }
   catch { toast(L('보내기를 할 수 없어요.', 'Could not share.')); }
 }
+async function sendText(text) {
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast(L('글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'Copied. Paste it into a message.')); }
+  catch { toast(L('보내기를 할 수 없어요.', 'Could not share.')); }
+}
+// 마이크: 누르면 듣고, 다시 누르면 멈춰요. 안 되는 기기에서는 키보드 마이크를 안내해요.
+let rec = null;
+function mic(btn) {
+  if (rec) { rec.stop(); return; }
+  const ta = $('#cmp'), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const fallback = () => { ta.focus(); toast(L('키보드의 마이크를 눌러 말해 주세요.', 'Tap the microphone on your keyboard.')); };
+  if (!SR) return fallback();
+  const base = ta.value && !/\s$/.test(ta.value) ? ta.value + ' ' : ta.value;
+  const r = new SR(); r.lang = LANG === 'ko' ? 'ko-KR' : 'en-US'; r.interimResults = true; r.continuous = false;
+  r.onresult = ev => { ta.value = base + [...ev.results].map(x => x[0].transcript).join(''); ta.dispatchEvent(new Event('input', { bubbles: true })); };
+  r.onerror = ev => { if (ev.error !== 'aborted' && ev.error !== 'no-speech') fallback(); };
+  r.onend = () => { rec = null; btn.setAttribute('aria-pressed', 'false'); };
+  try { r.start(); rec = r; btn.setAttribute('aria-pressed', 'true'); } catch (e) { fallback(); }
+}
 function icsOf(evs, desc) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MemoKok//KO', 'CALSCALE:GREGORIAN'];
   const st = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -1080,13 +1100,16 @@ function saveComposer() {
   const ta = $('#cmp'), at = new Date(); if (!ta.value.trim()) { ta.focus(); return; }
   const text = ta.value.replace(/\s+$/, '').split('\n').map(l => MK.absolutize(l, at)).join('\n'); // "내일" → "12/24(목)"
 
-  const n = { id: uid(), text, c: +at, u: +at, del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: cmpShare };
+  // 공유: 함께 쓰는 공간이 있으면 거기에, 없으면 저장하자마자 보내기 창을 열어요
+  const send = cmpShare && !hasSp();
+  const n = { id: uid(), text, c: +at, u: +at, del: null, ign: [], acc: [], by: user ? user.uid : null, shareOn: cmpShare && hasSp() };
   shareRule(n); cmpShare = false; S.notes.unshift(n); const r = syncNote(n); save(); ta.value = ''; keepDraft('');
   if (backToCal) {
     const ds = r.created.length ? r.created[0].date : backToCal, d = MK.fromYmd(ds);
     backToCal = null; tab = 'cal'; calSel = ds; calAll = false; calM = new Date(d.getFullYear(), d.getMonth(), 1);
     render(); window.scrollTo(0, 0);
   } else render();
+  if (send) { if (r.created.length) sendEv(r.created[0]); else sendText(text); }
   if (r.created.length) {
     const e = r.created[0];
     toast(`${e.kind === 'anniv' ? L('기념일', 'Anniversary') : L('일정', 'Event')} ${L('추가: ', 'added: ')}${fmtDay(e.date)}${e.end ? ' ~ ' + shortD(e.end) : ''} ${e.time ? tLabel(e.time) : ''} ${evTitle(e.title)}${r.created.length > 1 ? L(` 외 ${r.created.length - 1}개`, ` +${r.created.length - 1} more`) : ''}`, L('취소', 'Undo'), () => {
@@ -1320,7 +1343,8 @@ document.addEventListener('click', ev => {
   if (d.restore) { noteById(d.restore).del = null; save(); renderSheet(); toast(L('메모를 복원했어요.', 'Note restored.')); return; }
   if (d.purge) { if (el.dataset.sure) { S.notes = S.notes.filter(x => x.id !== d.purge); for (const e of Object.values(S.ev)) if (e.noteId === d.purge) delete S.ev[e.id]; save(); renderSheet(); } else { el.dataset.sure = 1; el.textContent = L('정말 삭제?', 'Delete for good?'); } return; }
   switch (d.act) {
-    case 'saveCmp': saveComposer(); break;
+    case 'saveCmp': if (rec) rec.abort(); saveComposer(); break;
+    case 'mic': mic(el); break;
     case 'addDay': {
       const d = MK.fromYmd(calSel), y = d.getFullYear() !== todayD().getFullYear();
       const txt = LANG === 'ko' ? `${y ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ` : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}) }) + ' ';

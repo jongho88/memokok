@@ -280,10 +280,10 @@ def _one_row(pg):
 
 
 def test_quick_pills_and_save_on_one_row(t):
-    # 할 일(·공유)·저장 버튼이 한 줄에
+    # 할 일·공유·저장 버튼이 한 줄에
     for width in (390, 360):
         pg = t.page(width=width)
-        assert _one_row(pg) == 2
+        assert _one_row(pg) == 3
         if width == 390: pg.screenshot(path='/tmp/crow_plain.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 330})
     pg = t.page()
     t.settings(pg); pg.click('[data-act=spCreate]'); pg.wait_for_timeout(200); t.close_sheet(pg); t.tab(pg, 'today')
@@ -407,3 +407,16 @@ def test_delete_from_sheet_shakes_and_falls(t):
     assert an == 'fall'
     pg.wait_for_timeout(1100)
     assert pg.is_hidden('#sheet') and pg.locator('#view .note').count() == 0
+
+
+def test_share_on_save_opens_send_sheet(t):
+    # 함께 쓰는 공간이 없으면: 공유를 켜고 저장하면 바로 보내기 창
+    pg = t.page()
+    pg.evaluate("() => { window.__s = []; navigator.share = async d => { window.__s.push(d.text) } }")
+    for text in ('12월 20일 3시 주차 봉사', '우유 사기'):
+        pg.click('[data-act=cmpShare]'); t.save(pg, text)
+    sent = pg.evaluate('window.__s')
+    assert len(sent) == 2 and '/e/' in sent[0] and sent[1] == '우유 사기', sent
+    assert pg.get_attribute('[data-act=cmpShare]', 'aria-pressed') == 'false'
+    t.save(pg, '그냥 메모')
+    assert len(pg.evaluate('window.__s')) == 2

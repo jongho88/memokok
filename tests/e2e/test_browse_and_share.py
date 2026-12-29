@@ -24,7 +24,7 @@ def test_create_invite_and_leave_space(t):
     assert pg.evaluate("localStorage.getItem('memokok.sp')") is None
     t.close_sheet(pg)
     t.tab(pg, 'today')
-    assert pg.locator('[data-act=cmpShare]').count() == 0
+    assert pg.locator('[data-act=cmpShare]').count() == 1  # 공간이 없어도 공유(보내기) 버튼은 있어요
 
 
 def test_join_by_link_then_get_kicked(t):
