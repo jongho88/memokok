@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>받아쓰기 시험</title>
+<style>body{font:16px/1.5 -apple-system,sans-serif;margin:0 auto;max-width:480px;padding:24px 18px;color:#17181c}button{width:100%;min-height:56px;border:0;border-radius:999px;background:#c93d1c;color:#fff;font-size:17px}button[aria-pressed=true]{background:#17181c}button:disabled{opacity:.5}textarea{box-sizing:border-box;width:100%;min-height:110px;margin:6px 0 18px;padding:12px;border:1px solid #ddd;border-radius:14px;font:inherit}p{color:#666;font-size:14px}</style></head><body>
+<h2>받아쓰기 비교</h2>
+<p>같은 문장을 두 방법으로 말해 보세요. 예) 1월 3일 일요일 이종화 장로님 부부 저녁식사</p>
+<button id="b" type="button" aria-pressed="false">Whisper: 눌러서 말하기</button>
+<textarea id="w" placeholder="Whisper 결과"></textarea>
+<label for="k">키보드 마이크: 아래 칸을 누르고 키보드의 🎤</label>
+<textarea id="k" placeholder="키보드 마이크 결과"></textarea>
+<p>Whisper는 녹음이 Cloudflare 서버로 전송돼요. 한 번에 30초까지.</p>
+<script>
+const b = document.getElementById('b'), w = document.getElementById('w'), label = b.textContent; let rec = null, tm;
+b.onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  b.disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true }), chunks = [];
+    const r = new MediaRecorder(stream, { audioBitsPerSecond: 64000 });
+    r.ondataavailable = e => chunks.push(e.data);
+    r.onstop = async () => {
+      clearTimeout(tm); rec = null; stream.getTracks().forEach(t => t.stop());
+      b.setAttribute('aria-pressed', 'false'); b.disabled = true; b.textContent = '글로 바꾸는 중…';
+      const t0 = Date.now();
+      try {
+        const res = await fetch('/stt-api', { method: 'POST', body: new Blob(chunks, { type: r.mimeType }) });
+        const j = await res.json();
+        w.value = j.error || j.text + `\n(${((Date.now() - t0) / 1000).toFixed(1)}초 걸림)`;
+      } catch (e) { w.value = '연결 실패: ' + e.message; }
+      b.disabled = false; b.textContent = label;
+    };
+    r.start(); rec = r; tm = setTimeout(() => r.state === 'recording' && r.stop(), 30000);
+    b.setAttribute('aria-pressed', 'true'); b.textContent = '말하는 중… 누르면 끝';
+  } catch (e) { w.value = '마이크를 켤 수 없어요: ' + e.message; }
+  b.disabled = false;
+};
+</script></body></html>

@@ -6,7 +6,7 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  if (u.origin === location.origin && (u.pathname.startsWith('/add') || u.pathname.startsWith('/e/'))) return; // 일정 받기 링크는 서버가 직접 (달력 파일)
+  if (u.origin === location.origin && (u.pathname.startsWith('/add') || u.pathname.startsWith('/e/') || u.pathname.startsWith('/stt'))) return; // 일정 받기 링크는 서버가 직접 (달력 파일)
   if (u.origin === location.origin) {
     e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
   } else if (u.hostname === 'www.gstatic.com' || u.hostname === 'cdn.jsdelivr.net') {
