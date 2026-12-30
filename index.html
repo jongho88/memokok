@@ -567,12 +567,22 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .qr{width:min(260px,70vw);aspect-ratio:1;margin:0 auto 12px;background:#fff;border-radius:16px;padding:8px;display:grid;place-items:center}
 .qr svg{width:100%;height:100%}.qrurl{font-weight:500;margin:4px 0 14px;overflow-wrap:anywhere}
 .toast button{color:var(--acct);font-weight:500;min-height:36px;padding:0 8px;white-space:nowrap}
+/* 겨울 입력창(winter.js): 쓰지 않을 때만 얼음 연못 */
+.composer.winter:has(#cmp){overflow:visible}.composer.winter #cmp{min-height:96px}
+.composer.winter #cmp,.composer.winter .chips,.composer.winter .cmpwh,.composer.winter .crow{position:relative;z-index:2}
+.icecv{position:absolute;left:-1px;top:-37px;z-index:1;pointer-events:none;image-rendering:pixelated;transition:opacity .5s}
+.composer.winter:focus-within .icecv,.composer.winter.has .icecv{opacity:0}
+.composer.winter:has(#cmp):not(:focus-within):not(.has){border:2px solid #7fbbe3;padding:13px 13px 11px;background:radial-gradient(120% 90% at 50% 40%,#e6f5fe 0%,#cbe8fa 55%,#aed8f4 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 26px rgba(255,255,255,.9),0 10px 26px -14px rgba(40,110,170,.5)}
+.composer.winter:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(50,92,128,.8)}
+.composer.winter:not(:focus-within):not(.has) .crow{border-top-color:transparent}
+.composer.winter:not(:focus-within):not(.has) .crow .chip.qk,.composer.winter:not(:focus-within):not(.has) .crow .share-tg[aria-pressed=false]{background:rgba(255,255,255,.6);border-color:#fff}
 </style>
 <div id="shBack" data-act="close" aria-hidden="true"></div><div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.28.1"></script>
-<script type="module" src="app.js?v=1.28.1"></script>
+<script src="parser.js?v=1.29.0"></script>
+<script src="winter.js?v=1.29.0" defer></script>
+<script type="module" src="app.js?v=1.29.0"></script>
 </body>
 </html>
