@@ -4,6 +4,9 @@
 <p>같은 문장을 두 방법으로 말해 보세요. 예) 1월 3일 일요일 이종화 장로님 부부 저녁식사</p>
 <button id="b" type="button" aria-pressed="false">Whisper: 눌러서 말하기</button>
 <textarea id="w" placeholder="Whisper 결과"></textarea>
+<p id="s"></p>
+<button id="t" type="button">정리하기</button>
+<textarea id="r" placeholder="정리한 결과 (위 Whisper 글을 정리해요. 비어 있으면 키보드 칸의 글)"></textarea>
 <label for="k">키보드 마이크: 아래 칸을 누르고 키보드의 🎤</label>
 <textarea id="k" placeholder="키보드 마이크 결과"></textarea>
 <p>Whisper는 녹음이 Cloudflare 서버로 전송돼요. 한 번에 30초까지.</p>
@@ -23,7 +26,7 @@ b.onclick = async () => {
       try {
         const res = await fetch('/stt-api', { method: 'POST', body: new Blob(chunks, { type: r.mimeType }) });
         const j = await res.json();
-        w.value = j.error || j.text + `\n(${((Date.now() - t0) / 1000).toFixed(1)}초 걸림)`;
+        w.value = j.error || j.text; w.placeholder = '말소리를 못 들었어요'; document.getElementById('s').textContent = `${((Date.now() - t0) / 1000).toFixed(1)}초 걸림`;
       } catch (e) { w.value = '연결 실패: ' + e.message; }
       b.disabled = false; b.textContent = label;
     };
@@ -31,5 +34,16 @@ b.onclick = async () => {
     b.setAttribute('aria-pressed', 'true'); b.textContent = '말하는 중… 누르면 끝';
   } catch (e) { w.value = '마이크를 켤 수 없어요: ' + e.message; }
   b.disabled = false;
+};
+const t = document.getElementById('t');
+t.onclick = async () => {
+  const out = document.getElementById('r'), text = (w.value || document.getElementById('k').value).trim();
+  if (!text) { out.value = '먼저 말하거나 적어 주세요.'; return; }
+  t.disabled = true; t.textContent = '정리하는 중…';
+  try {
+    const res = await fetch('/tidy-api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    const j = await res.json(); out.value = j.error || j.text;
+  } catch (e) { out.value = '연결 실패: ' + e.message; }
+  t.disabled = false; t.textContent = '정리하기';
 };
 </script></body></html>

@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
   if (!b.length || b.length > MAX) return say({ error: '녹음이 비었거나 너무 길어요.' }, 400);
   let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   try {
-    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language: 'ko' });
+    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language: 'ko', vad_filter: true });
     return say({ text: (r.text || '').trim() });
   } catch (e) { return say({ error: '받아쓰기 실패: ' + String(e && e.message || e).slice(0, 200) }, 502); }
 }
