@@ -567,22 +567,29 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .qr{width:min(260px,70vw);aspect-ratio:1;margin:0 auto 12px;background:#fff;border-radius:16px;padding:8px;display:grid;place-items:center}
 .qr svg{width:100%;height:100%}.qrurl{font-weight:500;margin:4px 0 14px;overflow-wrap:anywhere}
 .toast button{color:var(--acct);font-weight:500;min-height:36px;padding:0 8px;white-space:nowrap}
-/* 겨울 입력창(winter.js): 쓰지 않을 때만 얼음 연못 */
-.composer.winter:has(#cmp){overflow:visible}.composer.winter #cmp{min-height:96px}
-.composer.winter #cmp,.composer.winter .chips,.composer.winter .cmpwh,.composer.winter .crow{position:relative;z-index:2}
-.icecv{position:absolute;left:-1px;top:-37px;z-index:1;pointer-events:none;image-rendering:pixelated;transition:opacity .5s}
-.composer.winter:focus-within .icecv,.composer.winter.has .icecv{opacity:0}
-.composer.winter:has(#cmp):not(:focus-within):not(.has){border:2px solid #7fbbe3;padding:13px 13px 11px;background:radial-gradient(120% 90% at 50% 40%,#e6f5fe 0%,#cbe8fa 55%,#aed8f4 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 26px rgba(255,255,255,.9),0 10px 26px -14px rgba(40,110,170,.5)}
-.composer.winter:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(50,92,128,.8)}
-.composer.winter:not(:focus-within):not(.has) .crow{border-top-color:transparent}
-.composer.winter:not(:focus-within):not(.has) .crow .chip.qk,.composer.winter:not(:focus-within):not(.has) .crow .share-tg[aria-pressed=false]{background:rgba(255,255,255,.6);border-color:#fff}
+/* 계절 입력창(season.js): 쓰지 않을 때만 계절 장면 */
+.composer.season:has(#cmp){overflow:visible}.composer.season #cmp{min-height:96px}
+.composer.season #cmp,.composer.season .chips,.composer.season .cmpwh,.composer.season .crow{position:relative;z-index:2}
+.sncv{position:absolute;left:-1px;top:-37px;z-index:1;pointer-events:none;image-rendering:pixelated;transition:opacity .5s}
+.composer.season:focus-within .sncv,.composer.season.has .sncv{opacity:0}
+.composer.season:has(#cmp):not(:focus-within):not(.has){border-width:2px;padding:13px 13px 11px}
+.composer.season.winter:has(#cmp):not(:focus-within):not(.has){border-color:#7fbbe3;background:radial-gradient(120% 90% at 50% 40%,#e6f5fe 0%,#cbe8fa 55%,#aed8f4 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 26px rgba(255,255,255,.9),0 10px 26px -14px rgba(40,110,170,.5)}
+.composer.season.winter:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(50,92,128,.8)}
+.composer.season.spring:has(#cmp):not(:focus-within):not(.has){border-color:#9ccb77;background:linear-gradient(#e4f4ff 0%,#f3fbee 30%,#d6efbc 45%,#c4e6a4 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 26px rgba(255,255,255,.9),0 10px 26px -14px rgba(80,140,60,.5)}
+.composer.season.spring:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(58,92,70,.8)}
+.composer.season.summer:has(#cmp):not(:focus-within):not(.has){border-color:#49b6d6;background:linear-gradient(#d8f1ff 0%,#f4fbff 40%,#9fe0ee 41%,#6fcbe2 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 26px rgba(255,255,255,.9),0 10px 26px -14px rgba(20,120,160,.5)}
+.composer.season.summer:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(36,86,112,.85)}
+.composer.season.autumn:has(#cmp):not(:focus-within):not(.has){border-color:#d9a441;background:linear-gradient(#e3f1fc 0%,#fff8e8 32%,#f8e2a4 46%,#efcf7c 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),inset 0 0 26px rgba(255,255,255,.9),0 10px 26px -14px rgba(160,110,30,.5)}
+.composer.season.autumn:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(105,76,36,.85)}
+.composer.season:has(#cmp):not(:focus-within):not(.has) .crow{border-top-color:transparent}
+.composer.season:has(#cmp):not(:focus-within):not(.has) .crow .chip.qk,.composer.season:has(#cmp):not(:focus-within):not(.has) .crow .share-tg[aria-pressed=false]{background:rgba(255,255,255,.6);border-color:#fff}
 </style>
 <div id="shBack" data-act="close" aria-hidden="true"></div><div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.29.0"></script>
-<script src="winter.js?v=1.29.0" defer></script>
-<script type="module" src="app.js?v=1.29.0"></script>
+<script src="parser.js?v=1.30.0"></script>
+<script src="season.js?v=1.30.0" defer></script>
+<script type="module" src="app.js?v=1.30.0"></script>
 </body>
 </html>
