@@ -568,7 +568,8 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .qr svg{width:100%;height:100%}.qrurl{font-weight:500;margin:4px 0 14px;overflow-wrap:anywhere}
 .toast button{color:var(--acct);font-weight:500;min-height:36px;padding:0 8px;white-space:nowrap}
 /* 계절 입력창(season.js): 쓰지 않을 때만 계절 장면 */
-.composer.season:has(#cmp){overflow:visible}.composer.season #cmp{min-height:96px}
+.composer.season:has(#cmp){overflow:visible}
+.composer.season.attop:has(#cmp):not(:focus-within):not(.has){z-index:5} /* 연이 날짜 위로 날아요 */.composer.season #cmp{min-height:96px}
 .composer.season #cmp,.composer.season .chips,.composer.season .cmpwh,.composer.season .crow{position:relative;z-index:2}
 .sncv{position:absolute;left:-1px;top:-37px;z-index:1;pointer-events:none;image-rendering:pixelated;transition:opacity .5s}
 .composer.season:focus-within .sncv,.composer.season.has .sncv{opacity:0}
@@ -588,8 +589,8 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.30.0"></script>
-<script src="season.js?v=1.30.0" defer></script>
-<script type="module" src="app.js?v=1.30.0"></script>
+<script src="parser.js?v=1.31.0"></script>
+<script src="season.js?v=1.31.0" defer></script>
+<script type="module" src="app.js?v=1.31.0"></script>
 </body>
 </html>

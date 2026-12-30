@@ -319,6 +319,7 @@ function frame(ms) {
     c.appendChild(cv); drawn = false;
   }
   c.classList.add('season', name); c.classList.toggle('has', ta.value.trim() !== '');
+  c.classList.toggle('attop', window.scrollY < 3); // 맨 위에 있을 때만 날짜 위로 (내려가면 날짜 줄 밑으로 지나가요)
   if (!c.offsetWidth) return;
   var key = c.offsetWidth + 'x' + c.offsetHeight;
   if (key !== size) { size = key; build(c.offsetWidth, c.offsetHeight); drawn = false; }

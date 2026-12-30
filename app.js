@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -294,11 +294,20 @@ function welcomeCard() {
 }
 function vToday() {
   const t = todayD(), ts = MK.ymd(t), hm = nowHM();
-  const todayEv = occOn(t);
+  // 오늘부터 7일. 매일 반복과 여러 날 일정은 한 번만 보여 줘요 (같은 줄이 일곱 번 쌓이지 않게)
+  const once = new Set();
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = MK.addDays(t, i), ds = MK.ymd(d);
+    const list = occOn(d).filter(e => !(once.has(e.id) && (e.repeat === 'daily' || MK.Repeat.isRange(e))));
+    list.forEach(e => once.add(e.id));
+    return { i, d, ds, list };
+  }).filter(x => x.list.length);
+  const weekIds = new Set(week.flatMap(x => x.list.map(e => e.id))), weekN = week.reduce((n, x) => n + x.list.length, 0);
+  const weekDay = x => (x.i === 0 ? L('오늘 ', 'Today ') : x.i === 1 ? L('내일 ', 'Tomorrow ') : '') + dayShort(x.ds);
   const allTd = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
   const tds = allTd;
-  // 홈: 입력창 → 고정 → 오늘 일정 → 중요(앞으로의 깃발 일정) → 할 일. 할 일에는 깃발이 없어요
-  const impEv = evLive().filter(e => e.imp).map(e => ({ e, d: nextOcc(e, MK.addDays(t, 1)) })).filter(x => x.d && !todayEv.some(y => y.id === x.e.id)).sort((a, b) => a.d - b.d);
+  // 홈: 입력창 → 고정 → 일주일 일정 → 중요(앞으로의 깃발 일정) → 할 일. 할 일에는 깃발이 없어요
+  const impEv = evLive().filter(e => e.imp).map(e => ({ e, d: nextOcc(e, MK.addDays(t, 7)) })).filter(x => x.d && !weekIds.has(x.e.id)).sort((a, b) => a.d - b.d);
   const pins = live().filter(isPinned).sort((a, b) => b.u - a.u);
   const first = !live().length;
   return `<h1 class="stk">${(d => esc(L(`${d.getMonth() + 1}월 ${d.getDate()}일 ${d.toLocaleDateString('ko-KR', { weekday: 'long' })}`, `${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { weekday: 'long' })}`)))(MK.fromYmd(ts))}</h1>
@@ -308,8 +317,8 @@ function vToday() {
     <div class="row crow">${qrowHTML()}<button type="button" class="share-tg" data-act="cmpShare" aria-pressed="${cmpShare}"><svg class="qic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.3 10.8 7.4-4.1M8.3 13.2l7.4 4.1"/></svg>${L('공유', 'Share')}</button><button class="btn" data-act="saveCmp">${L('저장', 'Save')}</button></div></div>
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `${pins.length ? `<h2 class="hd hd1"><b>${L('고정', 'Pinned')}</b><span>${cnt(pins.length)}</span></h2><div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>` : ''}
-  <h2 class="hd hd2"><b>${L('오늘 일정', 'Today')}</b>${todayEv.length ? `<span>${cnt(todayEv.length)}</span>` : ''}</h2>
-  ${todayEv.length ? `<div class="list tdev">${todayEv.map(e => evRow(e, ts, { past: e.time && e.time < hm })).join('')}</div>` : `<div class="empty tdev">${L('오늘은 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing today. Try typing “dentist tomorrow 3pm” above.')}</div>`}
+  <h2 class="hd hd2"><b>${L('일주일 일정', 'Next 7 days')}</b>${weekN ? `<span>${cnt(weekN)}</span>` : ''}</h2>
+  ${week.length ? `<div class="list tdev upc">${week.map(x => `<div class="daylab">${esc(weekDay(x))}</div>${x.list.map(e => evRow(e, x.ds, { past: x.i === 0 && e.time && e.time < hm, compact: true })).join('')}`).join('')}</div>` : `<div class="empty tdev">${L('일주일 동안 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing in the next 7 days. Try typing “dentist tomorrow 3pm” above.')}</div>`}
   ${impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b><span>${cnt(impEv.length)}</span></h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}</div>` : ''}
   ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.map(todoRow).join('')}</div>` : ''}`}`;
 }

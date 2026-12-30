@@ -231,7 +231,8 @@ def test_day_rolls_over_after_midnight(t):
     from zoneinfo import ZoneInfo
     pg = t.page(now=datetime(2026, 12, 9, 23, 58, tzinfo=ZoneInfo('America/New_York')))
     t.save(pg, '내일 3시 치과')
-    assert t.texts(pg, '.tdev .evr') == []
+    assert [r.split(' | ')[-1] for r in t.texts(pg, '.tdev .evr')] == ['치과']  # 내일 일정도 일주일 목록에 보여요
+    assert '내일' in pg.inner_text('.tdev')
     t.tab(pg, 'cal')
     assert pg.evaluate("document.querySelector('.day.today').dataset.day") == '2026-12-09'
     pg.clock.fast_forward('03:00')  # 켜 둔 채로 자정을 넘김
@@ -239,6 +240,7 @@ def test_day_rolls_over_after_midnight(t):
     assert pg.evaluate("document.querySelector('.day.today').dataset.day") == '2026-12-10'
     t.tab(pg, 'today')
     assert [r.split(' | ')[-1] for r in t.texts(pg, '.tdev .evr')] == ['치과']
+    assert '오늘' in pg.inner_text('.tdev')  # 자정이 지나면 '내일'이 '오늘'이 돼요
 
 
 def test_range_starting_today_is_not_drawn_as_second_circle(t):

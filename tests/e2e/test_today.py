@@ -305,7 +305,7 @@ def test_important_event_flag(t):
     # 중요(깃발)는 일정에만: 일정 카드의 중요 스위치 → 오늘 화면 '중요', 제목 앞 깃발, 달력 빨간 점. 할 일에는 깃발이 없어요
     pg = t.page()
     t.save(pg, '[ ] 우유 사기')
-    t.save(pg, '12/15 병원 3시')
+    t.save(pg, '12/25 병원 3시')
     assert pg.locator('.todo .star').count() == 0
     assert pg.locator('h2.hd.imp').count() == 0  # 깃발 일정이 없으면 중요 칸도 없어요
     t.open_note(pg, '병원')
@@ -313,16 +313,16 @@ def test_important_event_flag(t):
     assert list(t.state(pg)['ev'].values())[0]['imp'] is True
     t.close_sheet(pg); t.tab(pg, 'today')
     hds = t.texts(pg, 'h2.hd b')
-    assert hds.index('오늘 일정') < hds.index('중요') < hds.index('할 일'), hds
+    assert hds.index('일주일 일정') < hds.index('중요') < hds.index('할 일'), hds
     imp = pg.locator('h2.hd.imp + .list').inner_text()
-    assert '병원' in imp and '12/15' in imp and '우유' not in imp, imp
+    assert '병원' in imp and '12/25' in imp and '우유' not in imp, imp
     assert pg.locator('h2.hd.imp + .list .evr.imp .istar').count() == 1
     t.tab(pg, 'cal')
-    assert pg.locator('.day[data-day="2026-12-15"] .dots i.imp').count() == 1
+    assert pg.locator('.day[data-day="2026-12-25"] .dots i.imp').count() == 1
 
 
 def test_home_has_only_pinned_important_todo(t):
-    # 홈: 입력창 → 고정 → 중요(오늘 일정 + 깃발 일정) → 할 일. 한 주 일정·기념일·최근 메모는 없어요
+    # 홈: 입력창 → 고정 → 일주일 일정 → 중요(그 뒤의 깃발 일정) → 할 일. 최근 메모는 없어요
     pg = t.page()
     t.save(pg, '집 주소 메모')
     t.save(pg, '[ ] 우유 사기')
@@ -330,9 +330,9 @@ def test_home_has_only_pinned_important_todo(t):
     t.save(pg, '내일 저녁 7시 모임')
     t.open_note(pg, '집 주소'); pg.click('[data-act=pin]'); pg.wait_for_timeout(100); t.close_sheet(pg)
     t.tab(pg, 'today')
-    assert t.texts(pg, 'h2.hd b') == ['고정', '오늘 일정', '할 일'], t.texts(pg, 'h2.hd b')
+    assert t.texts(pg, 'h2.hd b') == ['고정', '일주일 일정', '할 일'], t.texts(pg, 'h2.hd b')
     today = pg.locator('.list.tdev').inner_text()
-    assert '치과' in today and '모임' not in today, today  # 내일 일정은 깃발이 없으면 홈에 안 나와요
+    assert '치과' in today and '모임' in today, today  # 내일 일정도 일주일 안이라 보여요
     assert pg.inner_text('.tabs [data-tab=today] .tl') == '홈'
     pg.screenshot(path='/home/claude/prev/home.png', full_page=True)
 
@@ -420,3 +420,14 @@ def test_share_on_save_opens_send_sheet(t):
     assert pg.get_attribute('[data-act=cmpShare]', 'aria-pressed') == 'false'
     t.save(pg, '그냥 메모')
     assert len(pg.evaluate('window.__s')) == 2
+
+
+def test_home_week_shows_seven_days_once(t):
+    # 가짜 오늘: 12/9(수) → 12/15까지
+    pg = t.page()
+    for x in ('12월 15일 3시 안과', '12월 16일 3시 미용실', '매일 아침 8시 약 먹기'):
+        t.save(pg, x)
+    t.tab(pg, 'today')
+    week = pg.locator('.list.tdev').inner_text()
+    assert '안과' in week and '미용실' not in week, week  # 7일째까지만
+    assert week.count('약 먹기') == 1, week  # 매일 반복은 한 번만
