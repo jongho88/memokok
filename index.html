@@ -584,13 +584,19 @@ body.gate .tabs,body.gate .top .iconbtn{display:none}
 .composer.season.autumn:not(:focus-within):not(.has) #cmp::placeholder{color:rgba(105,76,36,.85)}
 .composer.season:has(#cmp):not(:focus-within):not(.has) .crow{border-top-color:transparent}
 .composer.season:has(#cmp):not(:focus-within):not(.has) .crow .chip.qk,.composer.season:has(#cmp):not(:focus-within):not(.has) .crow .share-tg[aria-pressed=false]{background:rgba(255,255,255,.6);border-color:#fff}
+/* 홈 일주일 일정: 날짜·시간·제목이 한 줄에. 날짜는 그날 첫 줄에만 */
+.wkr{display:flex;align-items:center;gap:6px}.wkr.first:not(:first-child){border-top:1px solid var(--line)}
+.wkr .wkd{flex:0 0 48px;font-size:13px;font-weight:500;white-space:nowrap}
+#view.home .list.tdev .wkr>.evr{flex:1;min-width:0;border-top:0;grid-template-columns:auto 1fr}
+#view.home .list.tdev .wkr>.evr .t{width:66px;min-width:66px;flex:0 0 66px;flex-wrap:nowrap;white-space:nowrap}
+#view.home .list.tdev .wkr>.evr .t b:not(.all){font-size:15px}
 </style>
 <div id="shBack" data-act="close" aria-hidden="true"></div><div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
 <div id="dlg" class="dlg" hidden><div class="card" id="dlgIn"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="parser.js?v=1.31.0"></script>
-<script src="season.js?v=1.31.0" defer></script>
-<script type="module" src="app.js?v=1.31.0"></script>
+<script src="parser.js?v=1.31.1"></script>
+<script src="season.js?v=1.31.1" defer></script>
+<script type="module" src="app.js?v=1.31.1"></script>
 </body>
 </html>

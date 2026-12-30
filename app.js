@@ -2,7 +2,7 @@ import { Cloud, appUrl, kakaoJsKey } from './cloud.js';
 import { holidaysOn } from './holidays.js';
 import { createStore, browserStorage } from './store.js';
 import { createSpaceModule } from './space.js';
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.31.1';
 {
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 const $ = s => document.querySelector(s);
@@ -303,7 +303,7 @@ function vToday() {
     return { i, d, ds, list };
   }).filter(x => x.list.length);
   const weekIds = new Set(week.flatMap(x => x.list.map(e => e.id))), weekN = week.reduce((n, x) => n + x.list.length, 0);
-  const weekDay = x => (x.i === 0 ? L('오늘 ', 'Today ') : x.i === 1 ? L('내일 ', 'Tomorrow ') : '') + dayShort(x.ds);
+  const weekDay = x => x.i === 0 ? L('오늘', 'Today') : x.i === 1 ? L('내일', 'Tmrw') : dayShort(x.ds);
   const allTd = todos().filter(x => !x.done || pend.has(x.n.id + ':' + x.i)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.n.c || 0) - (a.n.c || 0) || a.i - b.i);
   const tds = allTd;
   // 홈: 입력창 → 고정 → 일주일 일정 → 중요(앞으로의 깃발 일정) → 할 일. 할 일에는 깃발이 없어요
@@ -318,7 +318,7 @@ function vToday() {
   ${holPills(ts) ? `<div class="hols" style="margin-top:14px">${holPills(ts)}</div>` : ''}
   ${first ? welcomeCard() : `${pins.length ? `<h2 class="hd hd1"><b>${L('고정', 'Pinned')}</b><span>${cnt(pins.length)}</span></h2><div class="list pinbox">${pins.map(n => noteRow(n)).join('')}</div>` : ''}
   <h2 class="hd hd2"><b>${L('일주일 일정', 'Next 7 days')}</b>${weekN ? `<span>${cnt(weekN)}</span>` : ''}</h2>
-  ${week.length ? `<div class="list tdev upc">${week.map(x => `<div class="daylab">${esc(weekDay(x))}</div>${x.list.map(e => evRow(e, x.ds, { past: x.i === 0 && e.time && e.time < hm, compact: true })).join('')}`).join('')}</div>` : `<div class="empty tdev">${L('일주일 동안 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing in the next 7 days. Try typing “dentist tomorrow 3pm” above.')}</div>`}
+  ${week.length ? `<div class="list tdev upc">${week.map(x => x.list.map((e, k) => `<div class="wkr${k ? '' : ' first'}"><span class="wkd">${k ? '' : esc(weekDay(x))}</span>${evRow(e, x.ds, { past: x.i === 0 && e.time && e.time < hm, compact: true })}</div>`).join('')).join('')}</div>` : `<div class="empty tdev">${L('일주일 동안 일정이 없어요. 위에 "내일 3시 치과"처럼 적어 보세요.', 'Nothing in the next 7 days. Try typing “dentist tomorrow 3pm” above.')}</div>`}
   ${impEv.length ? `<h2 class="hd hd3 imp"><b class="imph">${L('중요', 'Important')}</b><span>${cnt(impEv.length)}</span></h2><div class="list">${impEv.map(x => evRow(x.e, MK.ymd(x.d), { showDay: true })).join('')}</div>` : ''}
   ${tds.length ? `<h2 class="hd hd3"><b>${L('할 일', 'To-do')}</b>${tds.some(x => !x.done) ? `<span>${cnt(tds.filter(x => !x.done).length)}</span>` : ''}</h2><div class="list">${tds.map(todoRow).join('')}</div>` : ''}`}`;
 }
